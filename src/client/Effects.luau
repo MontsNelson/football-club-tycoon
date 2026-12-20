@@ -84,6 +84,16 @@ function Effects.onFx(msg: any)
 		UI.bigText("DODGED!", Color3.fromRGB(180, 255, 180), 0.8)
 	elseif kind == "Countdown" then
 		local n = tonumber(msg.seconds) or 3
+		-- face the goal we attack (+X) so "W" runs toward it
+		task.delay(0.15, function()
+			local char = game:GetService("Players").LocalPlayer.Character
+			local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
+			local cam = workspace.CurrentCamera
+			if root and cam then
+				local p = root.Position
+				cam.CFrame = CFrame.lookAt(p + Vector3.new(-16, 9, 0), p + Vector3.new(12, 0, 0))
+			end
+		end)
 		task.spawn(function()
 			for i = n, 1, -1 do
 				UI.bigText(tostring(i), Color3.new(1, 1, 1), 0.9)

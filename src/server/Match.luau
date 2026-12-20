@@ -5,6 +5,7 @@
 -- every kick/claim/tackle is validated here.
 
 local Players = game:GetService("Players")
+local PhysicsService = game:GetService("PhysicsService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
@@ -76,6 +77,7 @@ type State = {
 	lastKickAt: number,
 	shotId: number,
 	fireShotId: number,
+	cpuWakeAt: number,
 	folder: Folder,
 }
 
@@ -116,6 +118,7 @@ local function makeBall()
 	b.CustomPhysicalProperties = PhysicalProperties.new(0.35, 0.5, 0.55, 1, 1)
 	b.Anchored = true
 	b.CanCollide = true
+	b.CollisionGroup = "FPBall"
 	b.CFrame = CFrame.new(center())
 	local a0 = Instance.new("Attachment")
 	a0.Position = Vector3.new(0, 0.5, 0)
@@ -199,28 +202,110 @@ local function applyKick(s: State, a: Agent, vel: Vector3, pos: Vector3?)
 end
 
 ---------------------------------------------------------------- rigs
-local function makeRig(name: string, primary: Color3, secondary: Color3, skin: Color3): Model?
-	local desc = Instance.new("HumanoidDescription")
-	desc.HeadColor = skin
-	desc.LeftArmColor = skin
-	desc.RightArmColor = skin
-	desc.TorsoColor = primary
-	desc.LeftLegColor = secondary
-	desc.RightLegColor = secondary
-	local ok, rig = pcall(function()
-		return Players:CreateHumanoidModelFromDescription(desc, Enum.HumanoidRigType.R15)
-	end)
-	if not ok or not rig then
-		warn("[Match] rig failed:", rig)
-		return nil
+-- Rig template: fetched once at startup (with timeout); a hand-built R6 rig is the fallback,
+-- so a slow avatar service can never block a match from starting.
+local rigTemplate: Model? = nil
+
+local function buildFallbackRig(): Model
+	local m = Instance.new("Model")
+	local function p(name: string, size: Vector3): Part
+		local part = Instance.new("Part")
+		part.Name = name
+		part.Size = size
+		part.Material = Enum.Material.SmoothPlastic
+		part.TopSurface = Enum.SurfaceType.Smooth
+		part.BottomSurface = Enum.SurfaceType.Smooth
+		part.Parent = m
+		return part
 	end
+	local root = p("HumanoidRootPart", Vector3.new(2, 2, 1))
+	root.Transparency = 1
+	local torso = p("Torso", Vector3.new(2, 2, 1))
+	local head = p("Head", Vector3.new(2, 1, 1))
+	local la = p("Left Arm", Vector3.new(1, 2, 1))
+	local ra = p("Right Arm", Vector3.new(1, 2, 1))
+	local ll = p("Left Leg", Vector3.new(1, 2, 1))
+	local rl = p("Right Leg", Vector3.new(1, 2, 1))
+	local mesh = Instance.new("SpecialMesh")
+	mesh.MeshType = Enum.MeshType.Head
+	mesh.Scale = Vector3.new(1.25, 1.25, 1.25)
+	mesh.Parent = head
+	local function joint(name: string, p0: BasePart, p1: BasePart, c0: CFrame, c1: CFrame)
+		local j = Instance.new("Motor6D")
+		j.Name = name
+		j.Part0 = p0
+		j.Part1 = p1
+		j.C0 = c0
+		j.C1 = c1
+		j.Parent = p0
+	end
+	joint("RootJoint", root, torso, CFrame.new(), CFrame.new())
+	joint("Neck", torso, head, CFrame.new(0, 1, 0), CFrame.new(0, -0.5, 0))
+	joint("Left Shoulder", torso, la, CFrame.new(-1, 0.5, 0), CFrame.new(0.5, 0.5, 0))
+	joint("Right Shoulder", torso, ra, CFrame.new(1, 0.5, 0), CFrame.new(-0.5, 0.5, 0))
+	joint("Left Hip", torso, ll, CFrame.new(-1, -1, 0), CFrame.new(-0.5, 1, 0))
+	joint("Right Hip", torso, rl, CFrame.new(1, -1, 0), CFrame.new(0.5, 1, 0))
+	local hum = Instance.new("Humanoid")
+	hum.RigType = Enum.HumanoidRigType.R6
+	hum.Parent = m
+	m.PrimaryPart = root
+	return m
+end
+
+local function prefetchRig()
+	local done = false
+	task.spawn(function()
+		local ok, rig = pcall(function()
+			return Players:CreateHumanoidModelFromDescription(Instance.new("HumanoidDescription"), Enum.HumanoidRigType.R15)
+		end)
+		if ok and rig and not rigTemplate then
+			rigTemplate = rig
+		end
+		done = true
+	end)
+	task.delay(6, function()
+		if not done and not rigTemplate then
+			warn("[Match] avatar service slow; using built-in rig")
+			rigTemplate = buildFallbackRig()
+		end
+	end)
+end
+
+local function colorRig(rig: Model, primary: Color3, secondary: Color3, skin: Color3)
+	for _, d in rig:GetDescendants() do
+		if d:IsA("BasePart") and d.Name ~= "HumanoidRootPart" then
+			local n = d.Name
+			if string.find(n, "Torso") then
+				d.Color = primary
+			elseif string.find(n, "Leg") or string.find(n, "Foot") then
+				d.Color = secondary
+			else
+				d.Color = skin
+			end
+		elseif d:IsA("BodyColors") or d:IsA("Accessory") or d:IsA("Shirt") or d:IsA("Pants") then
+			d:Destroy()
+		end
+	end
+end
+
+local function makeRig(name: string, primary: Color3, secondary: Color3, skin: Color3): Model?
+	local t0 = os.clock()
+	while not rigTemplate and os.clock() - t0 < 7 do
+		task.wait(0.1)
+	end
+	local template = rigTemplate or buildFallbackRig()
+	local rig = template:Clone()
 	rig.Name = name
+	colorRig(rig, primary, secondary, skin)
 	local hum = rig:FindFirstChildOfClass("Humanoid") :: Humanoid
 	hum.DisplayName = name
 	hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.Viewer
 	hum.NameDisplayDistance = 60
 	hum.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
 	hum.BreakJointsOnDeath = false
+	for _, st in { Enum.HumanoidStateType.FallingDown, Enum.HumanoidStateType.Ragdoll, Enum.HumanoidStateType.Seated } do
+		hum:SetStateEnabled(st, false)
+	end
 	return rig
 end
 
@@ -281,6 +366,14 @@ local function newAgent(kind: "player" | "cpu", id: string, model: Model, team: 
 		aiThinkAt = 0,
 		aiWeave = 0,
 	}
+end
+
+local function setGroup(model: Model)
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.CollisionGroup = "FPChars"
+		end
+	end
 end
 
 local function goalX(team: number): number
@@ -386,6 +479,13 @@ local function finish(s: State, reason: string?)
 	end
 	if p then
 		sendState(s)
+		if p.Character then
+			for _, d in p.Character:GetDescendants() do
+				if d:IsA("BasePart") and d.CollisionGroup == "FPChars" then
+					d.CollisionGroup = "Default"
+				end
+			end
+		end
 		p:SetAttribute("InMatch", nil)
 		p:SetAttribute("MatchTeam", nil)
 		p:SetAttribute("MatchFrozen", nil)
@@ -411,7 +511,7 @@ local function finish(s: State, reason: string?)
 end
 
 ---------------------------------------------------------------- start
-function Match.request(player: Player)
+local function requestImpl(player: Player)
 	if player:GetAttribute("InMatch") then
 		return
 	end
@@ -447,6 +547,8 @@ function Match.request(player: Player)
 		return
 	end
 	cpuRig.Parent = folder
+	setGroup(cpuRig)
+	setGroup(char)
 
 	local home = newAgent("player", "P" .. player.UserId, char, 1, player)
 	local away = newAgent("cpu", "CPU", cpuRig, 2, nil)
@@ -474,6 +576,7 @@ function Match.request(player: Player)
 		lastKickAt = 0,
 		shotId = 0,
 		fireShotId = -1,
+		cpuWakeAt = 0,
 		folder = folder,
 	}
 	state = s
@@ -517,6 +620,24 @@ function Match.request(player: Player)
 	end)
 end
 
+local starting: { [Player]: boolean } = {}
+function Match.request(player: Player)
+	if starting[player] then
+		return
+	end
+	starting[player] = true
+	print(`[Match] request from {player.Name}`)
+	local ok, err = pcall(requestImpl, player)
+	starting[player] = nil
+	if not ok then
+		warn("[Match] failed to start:", err)
+		NotifyR:FireClient(player, { text = "Couldn't start the match, try again.", kind = "error" })
+		if state and state.home.player == player then
+			finish(state, "error")
+		end
+	end
+end
+
 ---------------------------------------------------------------- per-frame logic
 local function agents(s: State): { Agent }
 	return { s.home, s.away }
@@ -546,7 +667,7 @@ local function cpuKick(s: State, a: Agent)
 end
 
 local function updateCpu(s: State, a: Agent, dt: number)
-	if isStunned(a) or s.phase ~= "play" then
+	if isStunned(a) or s.phase ~= "play" or now() < s.cpuWakeAt then
 		return
 	end
 	local diff = M.Difficulty[s.difficulty]
@@ -555,7 +676,7 @@ local function updateCpu(s: State, a: Agent, dt: number)
 	if s.owner == a then
 		local gx = goalX(a.team)
 		local distGoal = math.abs(gx - p.X)
-		if distGoal < 32 and now() > a.kickReadyAt then
+		if distGoal < diff.shootRange and now() > a.kickReadyAt then
 			cpuKick(s, a)
 			return
 		end
@@ -701,6 +822,7 @@ local function step(dt: number)
 	if s.phase == "countdown" then
 		if t >= s.phaseEnd then
 			s.phase = "play"
+			s.cpuWakeAt = t + M.Difficulty[s.difficulty].reaction
 			setFrozen(s, false)
 			releaseBall()
 			sendState(s)
@@ -756,7 +878,7 @@ local function step(dt: number)
 	elseif not ball.Anchored then
 		-- server-side auto claim (fallback for players; main path for CPU)
 		for _, a in agents(s) do
-			if not isStunned(a) and not (s.lastKicker == a and t - s.lastKickAt < 0.35) then
+			if not isStunned(a) and not (s.lastKicker == a and t - s.lastKickAt < 0.35) and not (a.kind == "cpu" and t < s.cpuWakeAt) then
 				local d = (flat(ball.Position) - flat(a.root.Position)).Magnitude
 				local range = if a.kind == "cpu" then 3.4 else 3.0
 				if d < range and ball.Position.Y < A.GroundY + 4 then
@@ -926,6 +1048,10 @@ end
 function Match.init(deps: { getIncome: (Player) -> number, teleportHome: (Player) -> () })
 	Match.getIncome = deps.getIncome
 	Match.teleportHome = deps.teleportHome
+	PhysicsService:RegisterCollisionGroup("FPBall")
+	PhysicsService:RegisterCollisionGroup("FPChars")
+	PhysicsService:CollisionGroupSetCollidable("FPBall", "FPChars", false)
+	prefetchRig()
 	makeBall()
 	ball.Parent = nil
 	Net.event("Kick").OnServerEvent:Connect(onKick)

@@ -76,11 +76,11 @@ Config.Match = {
 	DribbleImmune = 0.6,
 	-- CPU difficulty
 	Difficulty = {
-		Easy = { walk = 14, keeperSave = 0.3, tacklePerSec = 0.5, shotSpeed = 72 },
-		Medium = { walk = 16, keeperSave = 0.45, tacklePerSec = 0.9, shotSpeed = 85 },
-		Hard = { walk = 18, keeperSave = 0.6, tacklePerSec = 1.4, shotSpeed = 98 },
+		Easy = { walk = 12, keeperSave = 0.3, tacklePerSec = 0.35, shotSpeed = 62, shootRange = 22, reaction = 1.4 },
+		Medium = { walk = 14.5, keeperSave = 0.45, tacklePerSec = 0.7, shotSpeed = 78, shootRange = 26, reaction = 1.0 },
+		Hard = { walk = 16.5, keeperSave = 0.6, tacklePerSec = 1.1, shotSpeed = 92, shootRange = 30, reaction = 0.6 },
 	},
-	OwnKeeperSave = 0.5,
+	OwnKeeperSave = 0.6,
 	-- Rewards (multiplied by your income per second, with a floor)
 	WinIncomeSeconds = 90,
 	WinMinCash = 100,

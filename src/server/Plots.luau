@@ -138,12 +138,17 @@ end
 
 local function makePad(player: Player, def: Config.PadDef, slotIndex: number): BasePart
 	local o = owners[player] :: Owned
-	local x = -48 + (slotIndex - 1) * 12
-	local cf = o.slot.cf * CFrame.new(x, 0.25, 98)
+	-- row centred in front of the spawn, alternating left/right: 0, +11, -11, +22...
+	local k = slotIndex - 1
+	local x = (if k % 2 == 1 then 1 else -1) * math.ceil(k / 2) * 11
+	local cf = o.slot.cf * CFrame.new(x, 0.25, 86)
 	local pad = Build.part(o.slot.pads, Vector3.new(8, 0.5, 8), cf, C.Red, { name = def.id, touch = true, material = Enum.Material.Neon })
 	pad:SetAttribute("Price", def.price)
 	Build.billboard(pad, `{def.name}\n{if def.price == 0 then "FREE" else Format.cash(def.price)}`, 4, nil, 26)
-	local debounce = false
+	local debounce = true
+	task.delay(1.5, function()
+		debounce = false
+	end)
 	pad.Touched:Connect(function(hit)
 		if debounce then
 			return
@@ -197,9 +202,9 @@ local function buildSafeAndMatchPad(player: Player)
 	local o = owners[player] :: Owned
 	local at = atFn(o.slot)
 	-- Club Safe
-	local safe = Build.part(o.slot.pads, Vector3.new(6, 5, 6), at(-20, 2.5, 78), C.Dark, { name = "Safe" })
-	Build.part(safe, Vector3.new(6.2, 1, 6.2), at(-20, 5.5, 78), C.Yellow)
-	local collect = Build.part(o.slot.pads, Vector3.new(10, 0.5, 10), at(-20, 0.25, 86), C.Yellow, { name = "CollectPad", touch = true, material = Enum.Material.Neon })
+	local safe = Build.part(o.slot.pads, Vector3.new(6, 5, 6), at(-22, 2.5, 64), C.Dark, { name = "Safe" })
+	Build.part(safe, Vector3.new(6.2, 1, 6.2), at(-22, 5.5, 64), C.Yellow)
+	local collect = Build.part(o.slot.pads, Vector3.new(10, 0.5, 10), at(-22, 0.25, 73), C.Yellow, { name = "CollectPad", touch = true, material = Enum.Material.Neon })
 	o.safeLabel = Build.billboard(safe, "CLUB SAFE\n$0", 6, C.Yellow, 28)
 	local cd = false
 	collect.Touched:Connect(function(hit)
@@ -220,24 +225,28 @@ local function buildSafeAndMatchPad(player: Player)
 		end)
 	end)
 	-- Play match pad
-	local mp = Build.part(o.slot.pads, Vector3.new(12, 0.5, 12), at(30, 0.25, 82), C.Blue, { name = "MatchPad", touch = true, material = Enum.Material.Neon })
+	local mp = Build.part(o.slot.pads, Vector3.new(12, 0.5, 12), at(58, 0.25, 80), C.Blue, { name = "MatchPad", touch = true, material = Enum.Material.Neon })
 	Build.billboard(mp, "⚽ PLAY MATCH\nvs CPU", 5, Color3.fromRGB(180, 220, 255), 28)
+	-- Position check instead of Touched: reliable even when the player stands still on the pad.
 	local mcd = false
-	mp.Touched:Connect(function(hit)
-		if mcd then
-			return
+	task.spawn(function()
+		while mp.Parent and player.Parent do
+			task.wait(0.25)
+			local char = player.Character
+			local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
+			if root and not mcd and not player:GetAttribute("InMatch") then
+				local rel = mp.CFrame:PointToObjectSpace(root.Position)
+				if math.abs(rel.X) < 6.5 and math.abs(rel.Z) < 6.5 and rel.Y < 8 and rel.Y > -2 then
+					mcd = true
+					if Plots.onMatchPad then
+						Plots.onMatchPad(player)
+					end
+					task.delay(4, function()
+						mcd = false
+					end)
+				end
+			end
 		end
-		local char = hit:FindFirstAncestorOfClass("Model")
-		if not char or Players:GetPlayerFromCharacter(char) ~= player then
-			return
-		end
-		mcd = true
-		if Plots.onMatchPad then
-			Plots.onMatchPad(player)
-		end
-		task.delay(3, function()
-			mcd = false
-		end)
 	end)
 end
 
