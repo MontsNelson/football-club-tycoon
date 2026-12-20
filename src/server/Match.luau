@@ -392,7 +392,7 @@ local function sendState(s: State)
 		phase = s.phase,
 		score = s.score,
 		timeLeft = s.timeLeft,
-		home = p.DisplayName,
+		home = (p:GetAttribute("ClubName") :: string?) or p.DisplayName,
 		away = s.club.name,
 		team = 1,
 	})

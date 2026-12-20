@@ -10,6 +10,7 @@ local World = require(script.World)
 local Data = require(script.Data)
 local Plots = require(script.Plots)
 local Match = require(script.Match)
+local Club = require(script.Club)
 
 local _ = Net -- creates the remotes
 
@@ -20,6 +21,7 @@ Match.init({
 	teleportHome = Plots.teleportHome,
 })
 Plots.onMatchPad = Match.request
+Club.init()
 Data.init()
 
 ---------------------------------------------------------------- creator title

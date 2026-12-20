@@ -9,10 +9,14 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local UI = require(script.UI)
 local Effects = require(script.Effects)
 local Controls = require(script.Controls)
+local ClubUI = require(script.ClubUI)
+local Guide = require(script.Guide)
 
 UI.init()
 Effects.init()
 Controls.init()
+ClubUI.init()
+Guide.init()
 
 Net.event("Notify").OnClientEvent:Connect(function(msg)
 	if type(msg) ~= "table" or type(msg.text) ~= "string" then

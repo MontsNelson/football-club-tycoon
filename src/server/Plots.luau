@@ -4,6 +4,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Format = require(ReplicatedStorage.Shared.Format)
@@ -31,14 +32,17 @@ local slotTaken: { [number]: Player } = {}
 -- Hook set by init so the match pad can start a match without a require cycle.
 Plots.onMatchPad = nil :: ((player: Player) -> ())?
 
-local function themeFor(player: Player): Builders.Theme
-	-- MVP: colour from the player's id; the club creator (M2) replaces this.
-	local rng = Random.new(math.abs(player.UserId) + 7)
-	local h = rng:NextNumber()
+local function themeFor(d: Data.PlayerData): Builders.Theme
+	local cols = Config.ClubColors
 	return {
-		primary = Color3.fromHSV(h, 0.65, 0.85),
-		secondary = Color3.fromHSV((h + 0.5) % 1, 0.55, 0.95),
+		primary = cols[d.Club.Primary] or cols[1],
+		secondary = cols[d.Club.Secondary] or cols[10],
+		name = if d.Club.Name ~= "" then d.Club.Name else nil,
 	}
+end
+
+local function clubTitle(player: Player, d: Data.PlayerData): string
+	return if d.Club.Name ~= "" then d.Club.Name else `{player.DisplayName}'s Club`
 end
 
 local function atFn(slot: World.PlotSlot): Builders.At
@@ -133,6 +137,13 @@ local function tryBuy(player: Player, id: string)
 	buildFacility(player, id, true)
 	player:SetAttribute("IncomePerSecond", Plots.incomePerSecond(player))
 	Notify:FireClient(player, { text = `Built {def.name}! +{Format.cash(def.income)}/s`, kind = "buy" })
+	if id == Config.FinalPad then
+		Notify:FireClient(player, {
+			text = "🏟️ STADIUM COMPLETE! Your club is the pride of Division 5. Promotion to Division 4 is coming soon!",
+			kind = "popup",
+		})
+		Notify:FireAllClients({ text = `{clubTitle(player, d)} finished their stadium! 🎉`, kind = "info" })
+	end
 	refreshPads(player)
 end
 
@@ -144,7 +155,7 @@ local function makePad(player: Player, def: Config.PadDef, slotIndex: number): B
 	local cf = o.slot.cf * CFrame.new(x, 0.25, 86)
 	local pad = Build.part(o.slot.pads, Vector3.new(8, 0.5, 8), cf, C.Red, { name = def.id, touch = true, material = Enum.Material.Neon })
 	pad:SetAttribute("Price", def.price)
-	Build.billboard(pad, `{def.name}\n{if def.price == 0 then "FREE" else Format.cash(def.price)}`, 4, nil, 26)
+	Build.billboard(pad, `{def.name}\n{if def.price == 0 then "FREE" else Format.cash(def.price)}  (+{Format.cash(def.income)}/s)`, 4, nil, 26)
 	local debounce = true
 	task.delay(1.5, function()
 		debounce = false
@@ -195,6 +206,10 @@ refreshPads = function(player: Player)
 			break
 		end
 		o.pads[def.id] = makePad(player, def, i)
+	end
+	-- the cheapest pad is marked; the client draws a guide beam to it
+	if list[1] then
+		o.pads[list[1].id]:SetAttribute("Next", true)
 	end
 end
 
@@ -263,10 +278,20 @@ local function claim(player: Player, d: Data.PlayerData)
 		return
 	end
 	slotTaken[slot.index] = player
-	owners[player] = { slot = slot, theme = themeFor(player), pads = {} }
+	if Config.DebugOwnAllInStudio and RunService:IsStudio() then
+		for _, def in Config.Pads do
+			if def.id ~= Config.FinalPad then
+				d.Owned[def.id] = true
+			end
+		end
+		d.Cash = math.max(d.Cash, 400000)
+		Data.sync(player)
+	end
+	owners[player] = { slot = slot, theme = themeFor(d), pads = {} }
 	player:SetAttribute("PlotIndex", slot.index)
+	player:SetAttribute("ClubName", clubTitle(player, d))
 	for _, t in slot.signTexts do
-		t.Text = string.upper(`{player.DisplayName}'s Club`)
+		t.Text = string.upper(clubTitle(player, d))
 	end
 	for _, def in Config.Pads do
 		if d.Owned[def.id] then
@@ -319,6 +344,26 @@ local function release(player: Player)
 	end
 	slotTaken[o.slot.index] = nil
 	owners[player] = nil
+end
+
+-- Re-theme the whole plot after the club creator changed name or colours.
+function Plots.applyClub(player: Player)
+	local o = owners[player]
+	local d = Data.get(player)
+	if not o or not d then
+		return
+	end
+	o.theme = themeFor(d)
+	player:SetAttribute("ClubName", clubTitle(player, d))
+	for _, t in o.slot.signTexts do
+		t.Text = string.upper(clubTitle(player, d))
+	end
+	o.slot.facilities:ClearAllChildren()
+	for _, def in Config.Pads do
+		if d.Owned[def.id] then
+			buildFacility(player, def.id, false)
+		end
+	end
 end
 
 function Plots.init()

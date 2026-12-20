@@ -1,0 +1,241 @@
+--!strict
+-- Club creator window (name + two colours) and the HUD "Club" button that reopens it.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Net = require(ReplicatedStorage.Shared.Net)
+
+local player = Players.LocalPlayer
+local SetClub = Net.event("SetClub")
+
+local ClubUI = {}
+
+local FONT = Enum.Font.FredokaOne
+local gui: ScreenGui
+local window: Frame
+local nameBox: TextBox
+local preview: TextLabel
+local previewStripe: Frame
+local title: TextLabel
+local skipButton: TextButton
+local swatches: { { [number]: TextButton } } = { {}, {} }
+local chosen = { 1, 10 }
+local suggestion = ""
+local isFirst = false
+
+local function corner(parent: Instance, r: number?)
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0, r or 12)
+	c.Parent = parent
+end
+
+local function stroke(parent: Instance, thickness: number?, color: Color3?)
+	local s = Instance.new("UIStroke")
+	s.Thickness = thickness or 2
+	s.Color = color or Color3.fromRGB(20, 20, 30)
+	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	s.Parent = parent
+end
+
+local function text(parent: Instance, t: string, size: UDim2, pos: UDim2, color: Color3?): TextLabel
+	local l = Instance.new("TextLabel")
+	l.BackgroundTransparency = 1
+	l.Size = size
+	l.Position = pos
+	l.Font = FONT
+	l.Text = t
+	l.TextScaled = true
+	l.TextColor3 = color or Color3.new(1, 1, 1)
+	l.Parent = parent
+	return l
+end
+
+local function button(parent: Instance, t: string, size: UDim2, pos: UDim2, color: Color3): TextButton
+	local b = Instance.new("TextButton")
+	b.Size = size
+	b.Position = pos
+	b.BackgroundColor3 = color
+	b.Font = FONT
+	b.Text = t
+	b.TextScaled = true
+	b.TextColor3 = Color3.new(1, 1, 1)
+	b.AutoButtonColor = true
+	b.Parent = parent
+	corner(b, 10)
+	return b
+end
+
+local function refresh()
+	local c1 = Config.ClubColors[chosen[1]]
+	local c2 = Config.ClubColors[chosen[2]]
+	preview.Text = if nameBox.Text ~= "" then string.upper(nameBox.Text) else string.upper(suggestion)
+	preview.TextColor3 = c2
+	preview.Parent.BackgroundColor3 = c1
+	previewStripe.BackgroundColor3 = c2
+	for row = 1, 2 do
+		for i, b in swatches[row] do
+			local s = b:FindFirstChildOfClass("UIStroke") :: UIStroke
+			s.Thickness = if i == chosen[row] then 4 else 1
+			s.Color = if i == chosen[row] then Color3.fromRGB(255, 230, 80) else Color3.fromRGB(20, 20, 30)
+		end
+	end
+end
+
+local function swatchRow(y: number, row: number)
+	text(window, if row == 1 then "Main colour" else "Second colour", UDim2.fromOffset(150, 24), UDim2.fromOffset(20, y), Color3.fromRGB(220, 225, 240)).TextXAlignment = Enum.TextXAlignment.Left
+	for i, col in Config.ClubColors do
+		local b = Instance.new("TextButton")
+		b.Size = UDim2.fromOffset(30, 30)
+		b.Position = UDim2.fromOffset(20 + (i - 1) * 36, y + 28)
+		b.BackgroundColor3 = col
+		b.Text = ""
+		b.Parent = window
+		corner(b, 15)
+		stroke(b, 1)
+		b.Activated:Connect(function()
+			chosen[row] = i
+			refresh()
+		end)
+		swatches[row][i] = b
+	end
+end
+
+local function close()
+	window.Visible = false
+end
+
+function ClubUI.init()
+	gui = Instance.new("ScreenGui")
+	gui.Name = "ClubCreator"
+	gui.ResetOnSpawn = false
+	gui.DisplayOrder = 10
+	gui.Parent = player:WaitForChild("PlayerGui")
+
+	window = Instance.new("Frame")
+	window.AnchorPoint = Vector2.new(0.5, 0.5)
+	window.Position = UDim2.fromScale(0.5, 0.5)
+	window.Size = UDim2.fromOffset(470, 420)
+	window.BackgroundColor3 = Color3.fromRGB(32, 36, 54)
+	window.Visible = false
+	window.Parent = gui
+	corner(window, 18)
+	stroke(window, 3)
+	local scale = Instance.new("UIScale")
+	scale.Parent = window
+	local function fit()
+		local cam = workspace.CurrentCamera
+		if cam then
+			local v = cam.ViewportSize
+			scale.Scale = math.min(1, (v.X - 20) / 470, (v.Y - 40) / 420)
+		end
+	end
+	fit()
+	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(fit)
+
+	title = text(window, "CREATE YOUR CLUB", UDim2.new(1, -40, 0, 40), UDim2.fromOffset(20, 12), Color3.fromRGB(255, 220, 80))
+
+	-- preview banner
+	local banner = Instance.new("Frame")
+	banner.Size = UDim2.new(1, -40, 0, 56)
+	banner.Position = UDim2.fromOffset(20, 60)
+	banner.Parent = window
+	corner(banner, 10)
+	previewStripe = Instance.new("Frame")
+	previewStripe.Size = UDim2.new(1, 0, 0, 8)
+	previewStripe.Position = UDim2.new(0, 0, 1, -8)
+	previewStripe.BorderSizePixel = 0
+	previewStripe.Parent = banner
+	preview = text(banner, "", UDim2.new(1, -20, 1, -16), UDim2.fromOffset(10, 4))
+
+	nameBox = Instance.new("TextBox")
+	nameBox.Size = UDim2.new(1, -100, 0, 44)
+	nameBox.Position = UDim2.fromOffset(20, 128)
+	nameBox.BackgroundColor3 = Color3.fromRGB(240, 242, 250)
+	nameBox.Font = FONT
+	nameBox.PlaceholderText = "Club name"
+	nameBox.Text = ""
+	nameBox.TextScaled = true
+	nameBox.TextColor3 = Color3.fromRGB(30, 30, 40)
+	nameBox.ClearTextOnFocus = false
+	nameBox.Parent = window
+	corner(nameBox, 10)
+	local pad = Instance.new("UIPadding")
+	pad.PaddingLeft = UDim.new(0, 10)
+	pad.PaddingRight = UDim.new(0, 10)
+	pad.PaddingTop = UDim.new(0, 6)
+	pad.PaddingBottom = UDim.new(0, 6)
+	pad.Parent = nameBox
+	nameBox:GetPropertyChangedSignal("Text"):Connect(function()
+		if #nameBox.Text > Config.ClubNameMax then
+			nameBox.Text = nameBox.Text:sub(1, Config.ClubNameMax)
+		end
+		refresh()
+	end)
+
+	local dice = button(window, "🎲", UDim2.fromOffset(60, 44), UDim2.new(1, -78, 0, 128), Color3.fromRGB(90, 110, 200))
+	dice.Activated:Connect(function()
+		local a = Config.ClubWordsA[math.random(#Config.ClubWordsA)]
+		local b = Config.ClubWordsB[math.random(#Config.ClubWordsB)]
+		nameBox.Text = `{a} {b}`
+		chosen[1] = math.random(#Config.ClubColors)
+		repeat
+			chosen[2] = math.random(#Config.ClubColors)
+		until chosen[2] ~= chosen[1]
+		refresh()
+	end)
+
+	swatchRow(186, 1)
+	swatchRow(256, 2)
+
+	local create = button(window, "CREATE CLUB ✔", UDim2.fromOffset(250, 50), UDim2.new(0.5, -125 + 60, 1, -66), Color3.fromRGB(70, 200, 100))
+	create.Activated:Connect(function()
+		local name = nameBox.Text
+		if name == "" then
+			name = suggestion
+		end
+		SetClub:FireServer({ name = name, primary = chosen[1], secondary = chosen[2] })
+		close()
+	end)
+	skipButton = button(window, "Skip", UDim2.fromOffset(100, 50), UDim2.new(0.5, -125 - 60, 1, -66), Color3.fromRGB(110, 115, 135))
+	skipButton.Activated:Connect(function()
+		if isFirst then
+			SetClub:FireServer({ random = true, primary = chosen[1], secondary = chosen[2] })
+		end
+		close()
+	end)
+
+	-- HUD button to edit the club later
+	local hud = player.PlayerGui:WaitForChild("HUD")
+	local edit = button(hud, "🏟️ Club", UDim2.fromOffset(96, 36), UDim2.new(1, -106, 0, 48), Color3.fromRGB(90, 110, 200))
+	stroke(edit, 2)
+	edit.Activated:Connect(function()
+		if player:GetAttribute("InMatch") then
+			return
+		end
+		SetClub:FireServer({ open = true })
+	end)
+
+	Net.event("OpenClub").OnClientEvent:Connect(function(msg)
+		if type(msg) ~= "table" then
+			return
+		end
+		suggestion = if type(msg.suggestion) == "string" then msg.suggestion else "My Club"
+		nameBox.Text = if type(msg.name) == "string" then msg.name else ""
+		chosen[1] = if Config.ClubColors[msg.primary] then msg.primary else 1
+		chosen[2] = if Config.ClubColors[msg.secondary] then msg.secondary else 10
+		isFirst = msg.first == true
+		title.Text = if msg.first then "CREATE YOUR CLUB" else "EDIT YOUR CLUB"
+		skipButton.Text = if msg.first then "Skip" else "Cancel"
+		refresh()
+		window.Visible = true
+	end)
+end
+
+-- On first join "Skip" gives a random club name; when editing, "Cancel" just closes.
+function ClubUI.isOpen(): boolean
+	return window ~= nil and window.Visible
+end
+
+return ClubUI

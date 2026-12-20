@@ -25,21 +25,70 @@ export type PadDef = {
 	income: number, -- Cash per second added once owned
 }
 
--- Ordered main path + a couple of branches (SnackKiosk, Scoreboard).
+-- Division 5 build path (~50 min for a new player without matches; tuned with a
+-- simulation: prices grow about x1.36 per step, payback time grows from ~7 s to ~22 min).
+-- Main path: pitch -> stands -> roof -> VIP boxes -> Stadium Finish. Side branches: decor and extras.
 Config.Pads = {
 	{ id = "DirtPitch", name = "Dirt Pitch", price = 0, requires = nil, income = 1 },
 	{ id = "TicketBooth", name = "Ticket Booth", price = 10, requires = "DirtPitch", income = 2 },
-	{ id = "Benches", name = "Team Benches", price = 40, requires = "TicketBooth", income = 3 },
-	{ id = "GrassPitch", name = "Grass Pitch", price = 120, requires = "Benches", income = 6 },
-	{ id = "Cones", name = "Training Cones", price = 260, requires = "GrassPitch", income = 8 },
-	{ id = "SnackKiosk", name = "Snack Kiosk", price = 450, requires = "GrassPitch", income = 12 },
-	{ id = "LockerRoom", name = "Locker Room", price = 700, requires = "Cones", income = 15 },
-	{ id = "Floodlights", name = "Floodlights", price = 1500, requires = "LockerRoom", income = 22 },
-	{ id = "SmallStand", name = "Main Stand", price = 3200, requires = "Floodlights", income = 40 },
-	{ id = "Scoreboard", name = "Scoreboard", price = 5000, requires = "SmallStand", income = 55 },
-	{ id = "FanShop", name = "Fan Shop", price = 7500, requires = "SmallStand", income = 70 },
-	{ id = "Academy", name = "Youth Academy", price = 12000, requires = "FanShop", income = 110 },
+	{ id = "Benches", name = "Team Benches", price = 20, requires = "TicketBooth", income = 3 },
+	{ id = "Flags", name = "Club Flags", price = 30, requires = "TicketBooth", income = 3 },
+	{ id = "GrassPitch", name = "Grass Pitch", price = 40, requires = "Benches", income = 3 },
+	{ id = "Trees", name = "Trees", price = 55, requires = "Benches", income = 3 },
+	{ id = "Cones", name = "Training Cones", price = 75, requires = "GrassPitch", income = 3 },
+	{ id = "Fountain", name = "Fountain", price = 100, requires = "GrassPitch", income = 3 },
+	{ id = "SnackKiosk", name = "Snack Kiosk", price = 140, requires = "GrassPitch", income = 3 },
+	{ id = "LockerRoom", name = "Locker Room", price = 190, requires = "Cones", income = 3 },
+	{ id = "PracticeGoals", name = "Practice Goals", price = 250, requires = "Cones", income = 3 },
+	{ id = "BurgerStand", name = "Burger Stand", price = 350, requires = "SnackKiosk", income = 4 },
+	{ id = "Floodlights", name = "Floodlights", price = 470, requires = "LockerRoom", income = 4 },
+	{ id = "Gym", name = "Club Gym", price = 640, requires = "LockerRoom", income = 4 },
+	{ id = "SmallStand", name = "Main Stand", price = 870, requires = "Floodlights", income = 5 },
+	{ id = "Parking", name = "Car Park", price = 1200, requires = "Floodlights", income = 6 },
+	{ id = "MedicalRoom", name = "Medical Room", price = 1600, requires = "Gym", income = 7 },
+	{ id = "ClubStatue", name = "Club Statue", price = 2200, requires = "SmallStand", income = 8 },
+	{ id = "Academy", name = "Youth Academy", price = 3000, requires = "SmallStand", income = 10 },
+	{ id = "EastStand", name = "East Stand", price = 4100, requires = "SmallStand", income = 12 },
+	{ id = "ClubBus", name = "Club Bus", price = 5500, requires = "Parking", income = 14 },
+	{ id = "FanShop", name = "Fan Shop", price = 7500, requires = "EastStand", income = 17 },
+	{ id = "NorthStand", name = "North Stand", price = 10000, requires = "EastStand", income = 20 },
+	{ id = "YouthDorms", name = "Youth Dorms", price = 14000, requires = "Academy", income = 25 },
+	{ id = "Scoreboard", name = "Scoreboard", price = 19000, requires = "NorthStand", income = 31 },
+	{ id = "PressBox", name = "Press Box", price = 26000, requires = "EastStand", income = 39 },
+	{ id = "SouthStand", name = "South Stand", price = 35000, requires = "NorthStand", income = 47 },
+	{ id = "MerchStall", name = "Merch Stall", price = 47000, requires = "FanShop", income = 58 },
+	{ id = "TicketGates", name = "Ticket Gates", price = 65000, requires = "SouthStand", income = 74 },
+	{ id = "BigScreen", name = "Big Screen", price = 88000, requires = "Scoreboard", income = 92 },
+	{ id = "TrophyRoom", name = "Trophy Room", price = 120000, requires = "SouthStand", income = 115 },
+	{ id = "Roof", name = "Stadium Roof", price = 160000, requires = "TrophyRoom", income = 142 },
+	{ id = "VIPBoxes", name = "VIP Boxes", price = 220000, requires = "Roof", income = 181 },
+	{ id = "StadiumFinish", name = "Stadium Finish", price = 300000, requires = "VIPBoxes", income = 230 },
 } :: { PadDef }
+
+Config.FinalPad = "StadiumFinish"
+-- Studio-only testing aid: start with every facility built. Has no effect in a live game.
+Config.DebugOwnAllInStudio = false
+
+---------------------------------------------------------------- club creator
+Config.ClubNameMin = 3
+Config.ClubNameMax = 22
+Config.ClubColors = {
+	Color3.fromRGB(220, 40, 50), -- red
+	Color3.fromRGB(255, 140, 30), -- orange
+	Color3.fromRGB(255, 210, 40), -- yellow
+	Color3.fromRGB(60, 190, 80), -- green
+	Color3.fromRGB(30, 150, 140), -- teal
+	Color3.fromRGB(80, 180, 255), -- sky
+	Color3.fromRGB(30, 60, 170), -- navy
+	Color3.fromRGB(130, 60, 200), -- purple
+	Color3.fromRGB(240, 100, 170), -- pink
+	Color3.fromRGB(245, 245, 245), -- white
+	Color3.fromRGB(40, 40, 45), -- black
+	Color3.fromRGB(150, 150, 160), -- silver
+}
+-- Random club names are built only from these words, so they never need filtering.
+Config.ClubWordsA = { "Thunder", "Rocket", "Golden", "Iron", "Rapid", "Royal", "Lightning", "Storm", "Crystal", "Shadow", "Blazing", "Mighty", "Lucky", "Turbo", "Cosmic", "Wild" }
+Config.ClubWordsB = { "Rovers", "United", "Strikers", "Comets", "Lions", "Falcons", "Wanderers", "Dragons", "Rangers", "Stars", "Titans", "Wolves", "Sharks", "Athletic", "Phoenix", "Kickers" }
 
 Config.PadById = {} :: { [string]: PadDef }
 for _, p in Config.Pads do

@@ -13,6 +13,8 @@ local EVENTS = {
 	"Tackle", -- client -> server: ()
 	"Dribble", -- client -> server: ()
 	"Power", -- client -> server: (velocity, ballPos)
+	"OpenClub", -- server -> client: { name, primary, secondary, first }
+	"SetClub", -- client -> server: { name?, primary, secondary, random? }
 }
 
 local Net = {}

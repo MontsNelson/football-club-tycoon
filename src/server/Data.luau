@@ -21,6 +21,8 @@ local TEMPLATE = {
 	TotalEarned = 0,
 	Powers = { FireShot = 1 } :: { [string]: number },
 	Equipped = "FireShot",
+	-- Club identity from the club creator. Name "" = not created yet.
+	Club = { Name = "", Primary = 1, Secondary = 10 },
 	LastOnline = 0,
 	PurchaseIds = {} :: { [string]: boolean }, -- ProcessReceipt idempotency (M5)
 }
@@ -32,13 +34,29 @@ local Store = ProfileStore.New("FootballPowers_Player_v1", TEMPLATE)
 local Data = {}
 
 local profiles: { [Player]: any } = {}
-local loadedEvent = Instance.new("BindableEvent")
-local releasingEvent = Instance.new("BindableEvent")
+-- Minimal signal. (A BindableEvent would deep-copy the data table, so listeners
+-- would edit a copy instead of the live profile data.)
+type Listener = (Player, PlayerData) -> ()
+local function signal()
+	local listeners: { Listener } = {}
+	return {
+		Connect = function(_self: any, fn: Listener)
+			table.insert(listeners, fn)
+		end,
+		Fire = function(player: Player, d: PlayerData)
+			for _, fn in listeners do
+				task.spawn(fn, player, d)
+			end
+		end,
+	}
+end
+local loadedSignal = signal()
+local releasingSignal = signal()
 
--- Fires (player, data) once the profile is ready.
-Data.Loaded = loadedEvent.Event
+-- Fires (player, data) once the profile is ready. `data` is the live table.
+Data.Loaded = loadedSignal
 -- Fires (player, data) right before the profile session ends.
-Data.Releasing = releasingEvent.Event
+Data.Releasing = releasingSignal
 
 function Data.get(player: Player): PlayerData?
 	local profile = profiles[player]
@@ -156,13 +174,13 @@ local function onPlayerAdded(player: Player)
 	profiles[player] = profile
 	makeLeaderstats(player)
 	Data.sync(player)
-	loadedEvent:Fire(player, profile.Data)
+	loadedSignal.Fire(player, profile.Data)
 end
 
 local function onPlayerRemoving(player: Player)
 	local profile = profiles[player]
 	if profile then
-		releasingEvent:Fire(player, profile.Data)
+		releasingSignal.Fire(player, profile.Data)
 		profile.Data.LastOnline = os.time()
 		profile:EndSession()
 		profiles[player] = nil

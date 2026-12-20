@@ -25,3 +25,9 @@ Third-party: ProfileStore (Apache-2.0) in `src/server/Vendor`, license in `third
 - 1v1 vs CPU rival club: charged kick with auto-aim, tackle, dribble burst, sprint with stamina, Fire Shot power, beatable keepers
 - PC / controller / mobile buttons
 - Creator title + chat tag
+
+## Milestone 2 status
+- Full Division 5 build path: 34 facilities (4 stands, roof, VIP boxes, Stadium Finish + decor and extras). Tuned to ~50 min without matches.
+- Club creator on first join: name (TextService-filtered), 2 club colours; reopen with the "Club" button. Colours re-theme the whole stadium.
+- Guide beam + arrow to the next pad; pads show price and income.
+- Testing aid: set `Config.DebugOwnAllInStudio = true` to start with everything built (Studio only, keep it `false` in commits).
