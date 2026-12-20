@@ -16,6 +16,7 @@ local PlayUI = {}
 
 local lobby: any = {}
 local challengeSize = 1
+local difficulty = "Easy"
 
 local function fmt(sec: number): string
 	sec = math.max(0, math.floor(sec))
@@ -23,39 +24,62 @@ local function fmt(sec: number): string
 end
 
 function PlayUI.init()
-	local gui, win = W.window("Play", "⚽ PLAY A MATCH", 560, 470)
+	local gui, win = W.window("Play", "⚽ PLAY A MATCH", 560, 540)
 
-	-- VS CPU
+	-- VS CPU: pick a level (harder pays more), then a size
 	W.text(win, "VS CPU CLUB — your best footballers are your teammates", UDim2.new(1, -24, 0, 22), UDim2.fromOffset(12, 56), Color3.fromRGB(200, 205, 225))
-	for i, size in Config.TeamSizes do
-		local b = W.button(win, `{size}v{size}`, UDim2.fromOffset(160, 40), UDim2.fromOffset(20 + (i - 1) * 176, 82), W.BLUE)
+	local LEVELS = {
+		{ id = "Easy", label = "🟢 Easy", color = Color3.fromRGB(60, 170, 80) },
+		{ id = "Medium", label = "🟡 Medium", color = Color3.fromRGB(215, 160, 30) },
+		{ id = "Hard", label = "🔴 Hard", color = Color3.fromRGB(200, 60, 60) },
+	}
+	local levelButtons = {}
+	local rewardText = W.text(win, "", UDim2.new(1, -24, 0, 20), UDim2.fromOffset(12, 122), Color3.fromRGB(255, 220, 90))
+	local function pickLevel(id: string)
+		difficulty = id
+		for lid, b in levelButtons do
+			b.BackgroundTransparency = if lid == id then 0 else 0.65
+		end
+		local d = Config.Match.Difficulty[id]
+		rewardText.Text = `Win reward: x{d.cashMult} cash and {d.winTokens} 🎟️ Scout Tokens`
+	end
+	for i, lv in LEVELS do
+		local b = W.button(win, lv.label, UDim2.fromOffset(160, 34), UDim2.fromOffset(20 + (i - 1) * 176, 84), lv.color)
+		levelButtons[lv.id] = b
 		b.Activated:Connect(function()
-			LobbyR:FireServer({ action = "cpu", size = size })
+			pickLevel(lv.id)
+		end)
+	end
+	pickLevel(difficulty)
+	for i, size in Config.TeamSizes do
+		local b = W.button(win, `{size}v{size}`, UDim2.fromOffset(160, 40), UDim2.fromOffset(20 + (i - 1) * 176, 148), W.BLUE)
+		b.Activated:Connect(function()
+			LobbyR:FireServer({ action = "cpu", size = size, difficulty = difficulty })
 			win.Visible = false
 		end)
 	end
 
 	-- QUICK MATCH
-	W.text(win, "QUICK MATCH VS PLAYERS — CPU fills empty spots", UDim2.new(1, -24, 0, 22), UDim2.fromOffset(12, 134), Color3.fromRGB(200, 205, 225))
+	W.text(win, "QUICK MATCH VS PLAYERS — CPU fills empty spots", UDim2.new(1, -24, 0, 22), UDim2.fromOffset(12, 200), Color3.fromRGB(200, 205, 225))
 	for i, size in Config.TeamSizes do
-		local b = W.button(win, `{size}v{size}`, UDim2.fromOffset(160, 40), UDim2.fromOffset(20 + (i - 1) * 176, 160), W.GREEN)
+		local b = W.button(win, `{size}v{size}`, UDim2.fromOffset(160, 40), UDim2.fromOffset(20 + (i - 1) * 176, 226), W.GREEN)
 		b.Activated:Connect(function()
 			LobbyR:FireServer({ action = "quick", size = size })
 		end)
 	end
-	local status = W.text(win, "", UDim2.new(1, -150, 0, 26), UDim2.fromOffset(20, 208), Color3.fromRGB(255, 220, 90), Enum.TextXAlignment.Left)
-	local cancel = W.button(win, "Cancel", UDim2.fromOffset(110, 30), UDim2.new(1, -130, 0, 206), W.RED)
+	local status = W.text(win, "", UDim2.new(1, -150, 0, 26), UDim2.fromOffset(20, 274), Color3.fromRGB(255, 220, 90), Enum.TextXAlignment.Left)
+	local cancel = W.button(win, "Cancel", UDim2.fromOffset(110, 30), UDim2.new(1, -130, 0, 272), W.RED)
 	cancel.Visible = false
 	cancel.Activated:Connect(function()
 		LobbyR:FireServer({ action = "cancel" })
 	end)
 
 	-- CHALLENGE
-	W.text(win, "CHALLENGE A PLAYER", UDim2.new(0.6, 0, 0, 22), UDim2.fromOffset(12, 248), Color3.fromRGB(200, 205, 225), Enum.TextXAlignment.Left)
-	local sizeB = W.button(win, "Mode: 1v1", UDim2.fromOffset(130, 28), UDim2.new(1, -150, 0, 245), Color3.fromRGB(130, 80, 200))
+	W.text(win, "CHALLENGE A PLAYER", UDim2.new(0.6, 0, 0, 22), UDim2.fromOffset(12, 314), Color3.fromRGB(200, 205, 225), Enum.TextXAlignment.Left)
+	local sizeB = W.button(win, "Mode: 1v1", UDim2.fromOffset(130, 28), UDim2.new(1, -150, 0, 311), Color3.fromRGB(130, 80, 200))
 	local plist = Instance.new("ScrollingFrame")
-	plist.Size = UDim2.new(1, -24, 1, -290)
-	plist.Position = UDim2.fromOffset(12, 280)
+	plist.Size = UDim2.new(1, -24, 1, -356)
+	plist.Position = UDim2.fromOffset(12, 346)
 	plist.BackgroundTransparency = 1
 	plist.ScrollBarThickness = 8
 	plist.Parent = win

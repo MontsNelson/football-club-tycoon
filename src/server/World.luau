@@ -102,14 +102,34 @@ local function buildArena(root: Instance): Model
 		end
 	end
 
-	-- decorative stands along the long sides
+	-- decorative stands along the long sides, with a crowd (simple fans: shirt + head)
 	local seatColors = { C.Red, C.Blue, C.Yellow, C.White }
+	local crowd = Instance.new("Folder")
+	crowd.Name = "Crowd"
+	crowd.Parent = m
+	local SHIRTS = { C.Red, C.Blue, C.Yellow, C.White, Color3.fromRGB(40, 170, 80), Color3.fromRGB(240, 130, 30), Color3.fromRGB(140, 70, 200), Color3.fromRGB(30, 30, 40) }
+	local SKIN = { Color3.fromRGB(255, 220, 180), Color3.fromRGB(230, 180, 130), Color3.fromRGB(180, 120, 80), Color3.fromRGB(120, 80, 50) }
+	local rng = Random.new(7)
+	local function fan(pos: Vector3)
+		if rng:NextNumber() > 0.72 then
+			return
+		end
+		local f = Build.model(crowd, "Fan")
+		local body = Build.part(f, Vector3.new(1.6, 1.8, 1), CFrame.new(pos + Vector3.new(0, 1.4, 0)), SHIRTS[rng:NextInteger(1, #SHIRTS)], { collide = false })
+		body.CastShadow = false
+		local head = Build.part(f, Vector3.new(1.15, 1.15, 1.15), CFrame.new(pos + Vector3.new(0, 2.9, 0)), SKIN[rng:NextInteger(1, #SKIN)], { collide = false })
+		head.Shape = Enum.PartType.Ball
+		head.CastShadow = false
+		f.PrimaryPart = body
+	end
 	for _, sz in { -1, 1 } do
 		for tier = 0, 5 do
 			local d = W + 6 + tier * 4
 			Build.part(m, Vector3.new(2 * L + 20, 2 + tier * 2.2, 4), CFrame.new(0, y + 1 + tier * 1.1, sz * d), C.Concrete, { material = Enum.Material.Concrete })
 			for i = -9, 9 do
 				Build.part(m, Vector3.new(4, 1, 2), CFrame.new(i * 7, y + 2.4 + tier * 2.2, sz * (d - 0.5)), seatColors[(i + tier) % 4 + 1], { collide = false })
+				fan(Vector3.new(i * 7 - 1, y + 2.9 + tier * 2.2, sz * (d - 0.5)))
+				fan(Vector3.new(i * 7 + 1.5, y + 2.9 + tier * 2.2, sz * (d - 0.5)))
 			end
 		end
 	end
@@ -120,7 +140,17 @@ local function buildArena(root: Instance): Model
 			Build.part(m, Vector3.new(4, 2 + tier * 2.2, 2 * W + 8), CFrame.new(sx * d, y + 1 + tier * 1.1, 0), C.Concrete, { material = Enum.Material.Concrete })
 			for i = -5, 5 do
 				Build.part(m, Vector3.new(2, 1, 4), CFrame.new(sx * (d - 0.5), y + 2.4 + tier * 2.2, i * 7), seatColors[(i + tier) % 4 + 1], { collide = false })
+				fan(Vector3.new(sx * (d - 0.5), y + 2.9 + tier * 2.2, i * 7 - 1))
+				fan(Vector3.new(sx * (d - 0.5), y + 2.9 + tier * 2.2, i * 7 + 1.5))
 			end
+		end
+	end
+	-- corner flags
+	for _, sx in { -1, 1 } do
+		for _, sz in { -1, 1 } do
+			Build.part(m, Vector3.new(0.3, 5, 0.3), CFrame.new(sx * L, y + 2.5, sz * W), C.White, { collide = false })
+			local flag = Build.part(m, Vector3.new(0.1, 1.2, 1.6), CFrame.new(sx * L, y + 4.4, sz * W - sz * 0.8), C.Yellow, { collide = false, material = Enum.Material.Fabric })
+			flag.CastShadow = false
 		end
 	end
 	-- roofs over the long stands, on steel pillars

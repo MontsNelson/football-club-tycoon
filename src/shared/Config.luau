@@ -87,8 +87,8 @@ Config.ClubColors = {
 	Color3.fromRGB(150, 150, 160), -- silver
 }
 -- Club crest (badge): shape, pattern and icon, drawn in the club colours.
-Config.CrestShapes = { "Circle", "Shield", "Diamond", "Square" }
-Config.CrestPatterns = { "Plain", "Stripes", "Halves", "Band", "Ring" }
+Config.CrestShapes = { "Circle", "Shield", "Diamond", "Square", "Oval", "Round Shield", "Crown Shield", "Star Circle", "Burst" }
+Config.CrestPatterns = { "Plain", "Stripes", "Halves", "Band", "Ring", "Quarters", "Sash", "Hoops" }
 Config.CrestIcons = { "⚽", "⭐", "🦁", "🐺", "🦅", "🐉", "⚡", "🔥", "👑", "🛡️", "🐂", "🦈", "🐯", "🌙", "💎", "🚀" }
 -- Random club names are built only from these words, so they never need filtering.
 Config.ClubWordsA = { "Thunder", "Rocket", "Golden", "Iron", "Rapid", "Royal", "Lightning", "Storm", "Crystal", "Shadow", "Blazing", "Mighty", "Lucky", "Turbo", "Cosmic", "Wild" }
@@ -130,9 +130,9 @@ Config.Match = {
 	DribbleImmune = 0.6,
 	-- CPU difficulty
 	Difficulty = {
-		Easy = { walk = 12, keeperSave = 0.3, tacklePerSec = 0.35, shotSpeed = 62, shootRange = 22, reaction = 1.4 },
-		Medium = { walk = 14.5, keeperSave = 0.45, tacklePerSec = 0.7, shotSpeed = 78, shootRange = 26, reaction = 1.0 },
-		Hard = { walk = 16.5, keeperSave = 0.6, tacklePerSec = 1.1, shotSpeed = 92, shootRange = 30, reaction = 0.6 },
+		Easy = { walk = 12, keeperSave = 0.3, tacklePerSec = 0.35, shotSpeed = 62, shootRange = 22, reaction = 1.4, cashMult = 1, winTokens = 2 },
+		Medium = { walk = 14.5, keeperSave = 0.45, tacklePerSec = 0.7, shotSpeed = 78, shootRange = 26, reaction = 1.0, cashMult = 1.5, winTokens = 3 },
+		Hard = { walk = 16.5, keeperSave = 0.6, tacklePerSec = 1.1, shotSpeed = 92, shootRange = 30, reaction = 0.6, cashMult = 2.5, winTokens = 5 },
 	},
 	OwnKeeperSave = 0.6,
 	-- Rewards (multiplied by your income per second, with a floor)
@@ -312,46 +312,46 @@ Config.AcademyOdds = { Common = 80, Uncommon = 18, Rare = 2 } :: { [string]: num
 -- Original, made-up footballers (no real players).
 Config.Footballers = {
 	-- Common
-	{ id = "c01", name = "Sprinty Sam", rarity = "Common", pos = "MID", pace = 62, shot = 40, defense = 38 },
-	{ id = "c02", name = "Nutmeg Ned", rarity = "Common", pos = "FWD", pace = 55, shot = 52, defense = 30 },
-	{ id = "c03", name = "Wall Walter", rarity = "Common", pos = "DEF", pace = 40, shot = 30, defense = 60 },
-	{ id = "c04", name = "Safe Hands Sally", rarity = "Common", pos = "GK", pace = 35, shot = 25, defense = 62 },
-	{ id = "c05", name = "Chip Charlie", rarity = "Common", pos = "MID", pace = 50, shot = 55, defense = 40 },
-	{ id = "c06", name = "Corner Cora", rarity = "Common", pos = "MID", pace = 48, shot = 50, defense = 45 },
-	{ id = "c07", name = "Offside Ollie", rarity = "Common", pos = "FWD", pace = 60, shot = 50, defense = 25 },
-	{ id = "c08", name = "Long Throw Lenny", rarity = "Common", pos = "DEF", pace = 45, shot = 35, defense = 56 },
-	{ id = "c09", name = "Puddle Pete", rarity = "Common", pos = "DEF", pace = 42, shot = 32, defense = 55 },
-	{ id = "c10", name = "Bouncy Bea", rarity = "Common", pos = "FWD", pace = 58, shot = 48, defense = 30 },
-	{ id = "c11", name = "Muddy Mo", rarity = "Common", pos = "MID", pace = 52, shot = 44, defense = 46 },
-	{ id = "c12", name = "Lucky Lou", rarity = "Common", pos = "GK", pace = 38, shot = 22, defense = 58 },
+	{ id = "c01", name = "Sprintinho", rarity = "Common", pos = "MID", pace = 62, shot = 40, defense = 38 },
+	{ id = "c02", name = "Nutmeg Navarro", rarity = "Common", pos = "FWD", pace = 55, shot = 52, defense = 30 },
+	{ id = "c03", name = "Wallace Van Brick", rarity = "Common", pos = "DEF", pace = 40, shot = 30, defense = 60 },
+	{ id = "c04", name = "Glovanni Safehands", rarity = "Common", pos = "GK", pace = 35, shot = 25, defense = 62 },
+	{ id = "c05", name = "Chippy Chiparelli", rarity = "Common", pos = "MID", pace = 50, shot = 55, defense = 40 },
+	{ id = "c06", name = "Corneria Flagg", rarity = "Common", pos = "MID", pace = 48, shot = 50, defense = 45 },
+	{ id = "c07", name = "Offsido Olivera", rarity = "Common", pos = "FWD", pace = 60, shot = 50, defense = 25 },
+	{ id = "c08", name = "Lenny Longthrow", rarity = "Common", pos = "DEF", pace = 45, shot = 35, defense = 56 },
+	{ id = "c09", name = "Pedro Puddleton", rarity = "Common", pos = "DEF", pace = 42, shot = 32, defense = 55 },
+	{ id = "c10", name = "Bea Boinga", rarity = "Common", pos = "FWD", pace = 58, shot = 48, defense = 30 },
+	{ id = "c11", name = "Mo Muddinho", rarity = "Common", pos = "MID", pace = 52, shot = 44, defense = 46 },
+	{ id = "c12", name = "Lucky Lukasso", rarity = "Common", pos = "GK", pace = 38, shot = 22, defense = 58 },
 	-- Uncommon
-	{ id = "u01", name = "Volley Vinnie", rarity = "Uncommon", pos = "FWD", pace = 64, shot = 66, defense = 32 },
-	{ id = "u02", name = "Header Hank", rarity = "Uncommon", pos = "DEF", pace = 50, shot = 45, defense = 68 },
-	{ id = "u03", name = "Stepover Stella", rarity = "Uncommon", pos = "MID", pace = 68, shot = 58, defense = 40 },
-	{ id = "u04", name = "Slide Tackle Sid", rarity = "Uncommon", pos = "DEF", pace = 55, shot = 35, defense = 70 },
-	{ id = "u05", name = "Feint Felix", rarity = "Uncommon", pos = "MID", pace = 66, shot = 60, defense = 42 },
-	{ id = "u06", name = "Lob Lola", rarity = "Uncommon", pos = "FWD", pace = 60, shot = 68, defense = 30 },
-	{ id = "u07", name = "Glove Gus", rarity = "Uncommon", pos = "GK", pace = 40, shot = 28, defense = 70 },
-	{ id = "u08", name = "Turbo Tilly", rarity = "Uncommon", pos = "MID", pace = 74, shot = 52, defense = 38 },
-	{ id = "u09", name = "Big Bertie Boots", rarity = "Uncommon", pos = "DEF", pace = 46, shot = 50, defense = 66 },
+	{ id = "u01", name = "Vinnie Volleyano", rarity = "Uncommon", pos = "FWD", pace = 64, shot = 66, defense = 32 },
+	{ id = "u02", name = "Hank Headerberg", rarity = "Uncommon", pos = "DEF", pace = 50, shot = 45, defense = 68 },
+	{ id = "u03", name = "Stella Stepovera", rarity = "Uncommon", pos = "MID", pace = 68, shot = 58, defense = 40 },
+	{ id = "u04", name = "Sid Slidetackovic", rarity = "Uncommon", pos = "DEF", pace = 55, shot = 35, defense = 70 },
+	{ id = "u05", name = "Felix Feintini", rarity = "Uncommon", pos = "MID", pace = 66, shot = 60, defense = 42 },
+	{ id = "u06", name = "Lola Lobsworth", rarity = "Uncommon", pos = "FWD", pace = 60, shot = 68, defense = 30 },
+	{ id = "u07", name = "Gus Glovemann", rarity = "Uncommon", pos = "GK", pace = 40, shot = 28, defense = 70 },
+	{ id = "u08", name = "Tilly Turbozzi", rarity = "Uncommon", pos = "MID", pace = 74, shot = 52, defense = 38 },
+	{ id = "u09", name = "Bertie Bootsenko", rarity = "Uncommon", pos = "DEF", pace = 46, shot = 50, defense = 66 },
 	-- Rare
-	{ id = "r01", name = "Cannon Carla", rarity = "Rare", pos = "FWD", pace = 70, shot = 80, defense = 35 },
-	{ id = "r02", name = "Tiki Taka Tom", rarity = "Rare", pos = "MID", pace = 72, shot = 70, defense = 55 },
-	{ id = "r03", name = "Iron Ivan", rarity = "Rare", pos = "DEF", pace = 60, shot = 45, defense = 82 },
-	{ id = "r04", name = "Rabona Rita", rarity = "Rare", pos = "FWD", pace = 76, shot = 75, defense = 30 },
-	{ id = "r05", name = "Spider Steve", rarity = "Rare", pos = "GK", pace = 45, shot = 30, defense = 84 },
-	{ id = "r06", name = "Curly Curve", rarity = "Rare", pos = "MID", pace = 68, shot = 78, defense = 48 },
-	{ id = "r07", name = "Dizzy Dribbler", rarity = "Rare", pos = "MID", pace = 80, shot = 66, defense = 40 },
+	{ id = "r01", name = "Carla Cannonetti", rarity = "Rare", pos = "FWD", pace = 70, shot = 80, defense = 35 },
+	{ id = "r02", name = "Tom Tikitakis", rarity = "Rare", pos = "MID", pace = 72, shot = 70, defense = 55 },
+	{ id = "r03", name = "Ivan Ironovic", rarity = "Rare", pos = "DEF", pace = 60, shot = 45, defense = 82 },
+	{ id = "r04", name = "Rita Rabonita", rarity = "Rare", pos = "FWD", pace = 76, shot = 75, defense = 30 },
+	{ id = "r05", name = "Esteban Spiderini", rarity = "Rare", pos = "GK", pace = 45, shot = 30, defense = 84 },
+	{ id = "r06", name = "Curlos Bendinho", rarity = "Rare", pos = "MID", pace = 68, shot = 78, defense = 48 },
+	{ id = "r07", name = "Dizzy Dribblesky", rarity = "Rare", pos = "MID", pace = 80, shot = 66, defense = 40 },
 	-- Epic
-	{ id = "e01", name = "Captain Comet", rarity = "Epic", pos = "FWD", pace = 86, shot = 88, defense = 40 },
-	{ id = "e02", name = "The Great Wall", rarity = "Epic", pos = "DEF", pace = 66, shot = 50, defense = 92 },
-	{ id = "e03", name = "Maestro Max", rarity = "Epic", pos = "MID", pace = 80, shot = 84, defense = 62 },
-	{ id = "e04", name = "Octopus Otto", rarity = "Epic", pos = "GK", pace = 50, shot = 35, defense = 93 },
-	{ id = "e05", name = "Rocket Rosa", rarity = "Epic", pos = "FWD", pace = 92, shot = 82, defense = 36 },
+	{ id = "e01", name = "Cometo Goalazo", rarity = "Epic", pos = "FWD", pace = 86, shot = 88, defense = 40 },
+	{ id = "e02", name = "Wolfgang Wallmeister", rarity = "Epic", pos = "DEF", pace = 66, shot = 50, defense = 92 },
+	{ id = "e03", name = "Maximo Maestrini", rarity = "Epic", pos = "MID", pace = 80, shot = 84, defense = 62 },
+	{ id = "e04", name = "Octo Grabowski", rarity = "Epic", pos = "GK", pace = 50, shot = 35, defense = 93 },
+	{ id = "e05", name = "Rosa Rocketti", rarity = "Epic", pos = "FWD", pace = 92, shot = 82, defense = 36 },
 	-- Legendary
-	{ id = "l01", name = "Thunderfoot", rarity = "Legendary", pos = "FWD", pace = 94, shot = 98, defense = 45 },
-	{ id = "l02", name = "Mister Magic", rarity = "Legendary", pos = "MID", pace = 92, shot = 94, defense = 70 },
-	{ id = "l03", name = "The Fortress", rarity = "Legendary", pos = "GK", pace = 60, shot = 40, defense = 99 },
+	{ id = "l01", name = "Thunderio Golazzo", rarity = "Legendary", pos = "FWD", pace = 94, shot = 98, defense = 45 },
+	{ id = "l02", name = "Señor Bicicleta", rarity = "Legendary", pos = "MID", pace = 92, shot = 94, defense = 70 },
+	{ id = "l03", name = "El Fortaleza", rarity = "Legendary", pos = "GK", pace = 60, shot = 40, defense = 99 },
 } :: { FootballerDef }
 
 Config.FootballerById = {} :: { [string]: FootballerDef }

@@ -130,6 +130,7 @@ local function onFxImpl(msg: any)
 		if mine then
 			Effects.shake(0.6)
 		end
+		Effects.crowdCheer()
 	elseif kind == "Save" then
 		UI.bigText("SAVED!", Color3.fromRGB(150, 220, 255), 1.2)
 		Effects.shake(0.25)
@@ -233,7 +234,55 @@ function Effects.onFx(msg: any)
 	end
 end
 
+-- The crowd (built by the server in the arena) bobs a little and jumps when there's a goal.
+local function crowdFans(): { Model }
+	local world = workspace:FindFirstChild("World")
+	local crowd = world and world:FindFirstChild("Crowd", true)
+	return if crowd then crowd:GetChildren() :: any else {}
+end
+
+local function hop(fan: Model, height: number, time: number)
+	local base = fan:GetAttribute("BaseY") :: number?
+	local pivot = fan:GetPivot()
+	if not base then
+		base = pivot.Y
+		fan:SetAttribute("BaseY", base)
+	end
+	local up = pivot - Vector3.new(0, pivot.Y - (base :: number) - height, 0)
+	local down = pivot - Vector3.new(0, pivot.Y - (base :: number), 0)
+	fan:PivotTo(up)
+	task.delay(time, function()
+		if fan.Parent then
+			fan:PivotTo(down)
+		end
+	end)
+end
+
+function Effects.crowdCheer()
+	local fans = crowdFans()
+	for round = 0, 3 do
+		task.delay(round * 0.45, function()
+			for _, f in fans do
+				if math.random() < 0.8 then
+					hop(f, 0.6 + math.random() * 0.6, 0.22)
+				end
+			end
+		end)
+	end
+end
+
 function Effects.init()
+	task.spawn(function()
+		while true do
+			task.wait(0.4)
+			local fans = crowdFans()
+			if #fans > 0 then
+				for _ = 1, 8 do
+					hop(fans[math.random(#fans)], 0.35, 0.18)
+				end
+			end
+		end
+	end)
 	RunService:BindToRenderStep("FP_Shake", Enum.RenderPriority.Camera.Value + 1, function(dt)
 		if shake <= 0.001 then
 			return

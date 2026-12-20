@@ -80,6 +80,7 @@ export type Spec = {
 	mode: "cpu" | "quick" | "challenge",
 	size: number,
 	teams: { { Player } },
+	difficulty: string?, -- vs CPU: "Easy" | "Medium" | "Hard" chosen by the player
 }
 
 type State = {
@@ -107,6 +108,7 @@ type State = {
 }
 
 local state: State? = nil
+local removeKit: (Model) -> ()
 local ball: BasePart
 local ballFire: Fire
 local ballTrail: Trail
@@ -495,15 +497,18 @@ local function reward(s: State, a: Agent)
 		return
 	end
 	local income = Match.getIncome(p)
-	local winCash = math.max(M.WinMinCash, math.floor(income * M.WinIncomeSeconds))
+	local diff = M.Difficulty[s.difficulty] or M.Difficulty.Easy
+	local mult = if s.pvp then 1 else diff.cashMult
+	local winCash = math.floor(math.max(M.WinMinCash, income * M.WinIncomeSeconds) * mult)
+	local winTokens = if s.pvp then M.WinTokens else diff.winTokens
 	local msg
 	d.Goals += my
 	if my > their then
 		d.Wins += 1
 		d.Trophies += M.WinTrophies
-		d.Tokens += M.WinTokens
+		d.Tokens += winTokens
 		Data.addCash(p, winCash)
-		msg = `🏆 YOU WIN {my}-{their}! +{Format.cash(winCash)}, +{M.WinTrophies} trophies and +{M.WinTokens} 🎟️ Scout Tokens`
+		msg = `🏆 YOU WIN {my}-{their}! +{Format.cash(winCash)}, +{M.WinTrophies} trophies and +{winTokens} 🎟️ Scout Tokens`
 	elseif my == their then
 		d.Draws += 1
 		d.Trophies += M.DrawTrophies
@@ -521,6 +526,61 @@ local function reward(s: State, a: Agent)
 end
 
 -- Take a real player out of the match (finished, left, died) and restore them.
+-- Club kit: your avatar wears your club colours during a match (restored afterwards)
+local kitBackup: { [Model]: { colors: { [BasePart]: Color3 }, hidden: { Instance } } } = {}
+-- 3D (layered) clothing would cover the kit, so it is taken off for the match too
+local CLOTHING_ACC = {
+	[Enum.AccessoryType.Shirt] = true, [Enum.AccessoryType.TShirt] = true, [Enum.AccessoryType.Sweater] = true,
+	[Enum.AccessoryType.Jacket] = true, [Enum.AccessoryType.Pants] = true, [Enum.AccessoryType.Shorts] = true,
+	[Enum.AccessoryType.DressSkirt] = true,
+}
+local SHIRT_PARTS = { UpperTorso = true, LowerTorso = true, Torso = true, LeftUpperArm = true, RightUpperArm = true, ["Left Arm"] = true, ["Right Arm"] = true }
+local SHORTS_PARTS = { LeftUpperLeg = true, RightUpperLeg = true, ["Left Leg"] = true, ["Right Leg"] = true }
+local SOCK_PARTS = { LeftLowerLeg = true, RightLowerLeg = true, LeftFoot = true, RightFoot = true }
+
+removeKit = function(char: Model)
+	local b = kitBackup[char]
+	if not b then
+		return
+	end
+	kitBackup[char] = nil
+	for part, c in b.colors do
+		if part.Parent then
+			part.Color = c
+		end
+	end
+	for _, inst in b.hidden do
+		inst.Parent = char
+	end
+end
+
+local function applyKit(char: Model, info: TeamInfo)
+	if kitBackup[char] then
+		return
+	end
+	local b = { colors = {}, hidden = {} }
+	for _, inst in char:GetChildren() do
+		local clothing3d = inst:IsA("Accessory") and CLOTHING_ACC[(inst :: Accessory).AccessoryType] == true
+		if clothing3d or inst:IsA("Shirt") or inst:IsA("Pants") or inst:IsA("ShirtGraphic") or inst:IsA("BodyColors") then
+			table.insert(b.hidden, inst)
+			inst.Parent = nil
+		end
+	end
+	for _, part in char:GetChildren() do
+		if part:IsA("BasePart") then
+			local col = if SHIRT_PARTS[part.Name] then info.primary elseif SHORTS_PARTS[part.Name] then info.secondary elseif SOCK_PARTS[part.Name] then info.primary else nil
+			if col then
+				b.colors[part] = part.Color
+				part.Color = col
+			end
+		end
+	end
+	kitBackup[char] = b
+	char.Destroying:Connect(function()
+		kitBackup[char] = nil
+	end)
+end
+
 local function releasePlayer(a: Agent, delayHome: number)
 	local p = a.player
 	for _, c in a.conns do
@@ -531,6 +591,7 @@ local function releasePlayer(a: Agent, delayHome: number)
 		return
 	end
 	if p.Character then
+		removeKit(p.Character)
 		setGroup(p.Character, "Default")
 		p.Character:SetAttribute("StunUntil", nil)
 		p.Character:SetAttribute("SlowUntil", nil)
@@ -679,7 +740,8 @@ local function startSpec(spec: Spec): boolean
 			maxTrophies = math.max(maxTrophies, d and d.Trophies or 0)
 		end
 	end
-	local difficulty = if pvp then "Medium" elseif maxTrophies < 9 then "Easy" elseif maxTrophies < 30 then "Medium" else "Hard"
+	local chosen = if spec.difficulty and M.Difficulty[spec.difficulty] then spec.difficulty else nil
+	local difficulty = if pvp then "Medium" elseif chosen then chosen elseif maxTrophies < 9 then "Easy" elseif maxTrophies < 30 then "Medium" else "Hard"
 	local diff = M.Difficulty[difficulty]
 	local rival = Config.RivalClubs[math.random(#Config.RivalClubs)]
 
@@ -730,6 +792,7 @@ local function startSpec(spec: Spec): boolean
 			slot += 1
 			local char = p.Character :: Model
 			setGroup(char, "FPChars")
+			applyKit(char, teams[t])
 			local a = newAgent("player", "P" .. p.UserId, p.DisplayName, char, t, slot, p)
 			table.insert(s.agents, a)
 			table.insert(s.startedWith, p)
@@ -769,6 +832,8 @@ local function startSpec(spec: Spec): boolean
 			a.player:SetAttribute("InMatch", true)
 			a.player:SetAttribute("MatchTeam", a.team)
 			a.player:SetAttribute("PowerReadyAt", 0)
+			local pd = Data.get(a.player)
+			a.player:SetAttribute("GamesPlayed", if pd then pd.Wins + pd.Draws + pd.Losses else 0)
 		end
 	end
 	placeForKickoff(s)
@@ -985,6 +1050,24 @@ local function onLobby(player: Player, msg: any)
 		enqueue({ mode = "challenge", size = inv.size, teams = { { inv.from }, { player } } })
 		return
 	end
+	if action == "surrender" then
+		local s = state
+		if not s or s.phase == "ended" then
+			return
+		end
+		for _, a in s.agents do
+			if a.player == player then
+				NotifyR:FireClient(player, { text = "🏳️ You surrendered. No rewards this time.", kind = "popup" })
+				if #humans(s) > 1 then
+					replaceWithCpu(s, a)
+				else
+					finish(s, "surrender")
+				end
+				return
+			end
+		end
+		return
+	end
 	if busy(player) then
 		NotifyR:FireClient(player, { text = "You're already in a match or queue.", kind = "error" })
 		return
@@ -993,7 +1076,8 @@ local function onLobby(player: Player, msg: any)
 		return
 	end
 	if action == "cpu" then
-		enqueue({ mode = "cpu", size = size, teams = { { player }, {} } })
+		local dif = if msg.difficulty == "Easy" or msg.difficulty == "Medium" or msg.difficulty == "Hard" then msg.difficulty else nil
+		enqueue({ mode = "cpu", size = size, teams = { { player }, {} }, difficulty = dif })
 	elseif action == "quick" then
 		table.insert(quick[size], { player = player, since = serverTime() })
 		sendLobby(player)

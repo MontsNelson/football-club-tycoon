@@ -52,3 +52,9 @@ Third-party: ProfileStore (Apache-2.0) in `src/server/Vendor`, license in `third
 - Club badge editor (shape, pattern, icon in club colours), shown on your plot sign.
 - Stadium detail: grass texture, end stands, roofs, floodlights, LED boards, fabric nets.
 - Physical leaderboards around the stadium: Most Trophies and Richest Clubs (all servers; this server only in Studio).
+- Choose CPU level (Easy / Medium / Hard). Harder pays more: x1 / x1.5 / x2.5 cash and 2 / 3 / 5 Scout Tokens on a win.
+- Surrender button (tap twice): leave the match with no rewards. Short 5-step tutorial in your first matches, "How to play" button to see it again.
+- Your avatar wears your club kit in matches (shirt = main colour, shorts = second colour), taken off after.
+- 9 badge shapes (incl. crown shield, round shield, star circle, burst) and 8 patterns.
+- Crowd in the stands that bobs and jumps on goals, corner flags.
+- Funny made-up footballer names (no real players).

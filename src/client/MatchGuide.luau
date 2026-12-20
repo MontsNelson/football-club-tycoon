@@ -8,7 +8,10 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Net = require(ReplicatedStorage.Shared.Net)
 local W = require(script.Parent.Widgets)
+
+local LobbyR = Net.event("Lobby")
 
 local player = Players.LocalPlayer
 local A = Config.Arena
@@ -24,6 +27,8 @@ local guis: Folder? = nil -- billboards must live in PlayerGui to draw
 local youOutline: Highlight? = nil
 local panel: Frame? = nil
 local tipLabel: TextLabel? = nil
+local matchButtons: Frame? = nil
+local tutorialRun = 0
 local matchesSeen = 0
 local active = false
 
@@ -128,12 +133,40 @@ local function controlsText(): string
 	return `FIRST TO {Config.Match.GoalsToWin} GOALS WINS\nClick: shoot (hold = stronger)\nR: pass   ·   Shift: sprint\nE: tackle (steal the ball)\nQ: dribble dodge\nF: {power.icon} {power.name}`
 end
 
-local TIPS = {
-	"⚽ Run into the ball to take it. It sticks to your feet!",
-	"🎯 Face the goal and click to shoot. Hold for a stronger shot.",
-	"🦵 A rival has the ball? Get close and press E to steal it.",
-	"🧤 The keeper comes out if you dribble too close. Shoot from further out!",
-}
+local function tutorialSteps(): { string }
+	local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+	local power = Config.Powers[player:GetAttribute("Equipped") :: any] or Config.Powers.FireShot
+	return {
+		"1/5  🏃 Run into the ball to take it. It sticks to your feet!",
+		`2/5  🎯 Run to the goal that says SCORE HERE and {if touch then "tap KICK" else "click"} to shoot. Hold for power!`,
+		`3/5  👟 {if touch then "Tap PASS" else "Press R"} to pass to a teammate (blue marker).`,
+		`4/5  🦵 A rival (red marker) has the ball? Get close and {if touch then "tap TACKLE" else "press E"} to steal it.`,
+		`5/5  {power.icon} {if touch then "Tap POWER" else "Press F"} to use {power.name}. First to {Config.Match.GoalsToWin} goals wins!`,
+	}
+end
+
+-- A short tutorial: 5 steps that go by on their own, then it disappears. "?" shows it again.
+local function runTutorial()
+	local tl = tipLabel
+	if not tl then
+		return
+	end
+	tutorialRun += 1
+	local run = tutorialRun
+	task.spawn(function()
+		for _, step in tutorialSteps() do
+			if run ~= tutorialRun or not active then
+				break
+			end
+			tl.Text = step
+			tl.Visible = true
+			task.wait(4.5)
+		end
+		if run == tutorialRun then
+			tl.Visible = false
+		end
+	end)
+end
 
 local function start(myTeam: number)
 	if active then
@@ -197,21 +230,13 @@ local function start(myTeam: number)
 		end
 	end)
 
-	-- tips in your first 3 matches of the session
-	if matchesSeen <= 3 and tipLabel then
-		local tl = tipLabel
-		task.spawn(function()
-			task.wait(3.5)
-			for _, tip in TIPS do
-				if fx ~= f then
-					break
-				end
-				tl.Text = tip
-				tl.Visible = true
-				task.wait(6)
-			end
-			tl.Visible = false
-		end)
+	if matchButtons then
+		matchButtons.Visible = true
+	end
+	-- tutorial in your first matches ever (and the first one of each session)
+	local played = (player:GetAttribute("GamesPlayed") :: number?) or 0
+	if played < 3 or matchesSeen == 1 then
+		runTutorial()
 	end
 end
 
@@ -232,8 +257,12 @@ local function stop()
 	if panel then
 		panel.Visible = false
 	end
+	tutorialRun += 1
 	if tipLabel then
 		tipLabel.Visible = false
+	end
+	if matchButtons then
+		matchButtons.Visible = false
 	end
 end
 
@@ -269,7 +298,36 @@ function MatchGuide.init()
 	t.TextWrapped = true
 	panel = p
 
-	local tip = W.text(gui, "", UDim2.fromOffset(560, 40), UDim2.new(0.5, -280, 0, 175), Color3.fromRGB(255, 235, 120))
+	-- "?" (tutorial again) and Surrender (tap twice to confirm)
+	local bar = Instance.new("Frame")
+	bar.BackgroundTransparency = 1
+	bar.AnchorPoint = Vector2.new(0, 1)
+	bar.Position = UDim2.new(0, 10, 1, -206)
+	bar.Size = UDim2.fromOffset(230, 34)
+	bar.Visible = false
+	bar.Parent = gui
+	matchButtons = bar
+	local help = W.button(bar, "❓ How to play", UDim2.fromOffset(110, 34), UDim2.fromOffset(0, 0), W.BLUE)
+	help.Activated:Connect(runTutorial)
+	local give = W.button(bar, "🏳️ Surrender", UDim2.fromOffset(112, 34), UDim2.fromOffset(118, 0), W.RED)
+	local armedAt = 0
+	give.Activated:Connect(function()
+		if os.clock() - armedAt < 3 then
+			armedAt = 0
+			give.Text = "🏳️ Surrender"
+			LobbyR:FireServer({ action = "surrender" })
+		else
+			armedAt = os.clock()
+			give.Text = "Sure? Tap again"
+			task.delay(3, function()
+				if os.clock() - armedAt >= 3 then
+					give.Text = "🏳️ Surrender"
+				end
+			end)
+		end
+	end)
+
+	local tip = W.text(gui, "", UDim2.fromOffset(620, 44), UDim2.new(0.5, -310, 0, 175), Color3.fromRGB(255, 235, 120))
 	tip.BackgroundColor3 = Color3.fromRGB(25, 28, 42)
 	tip.BackgroundTransparency = 0.25
 	tip.Visible = false

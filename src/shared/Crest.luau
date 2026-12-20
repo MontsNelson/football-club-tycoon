@@ -13,6 +13,30 @@ local function pick<T>(list: { T }, i: any, default: number): T
 	return list[if type(i) == "number" and list[i] then i else default]
 end
 
+local function piece(parent: Instance, size: UDim2, pos: UDim2, color: Color3, stroke: Color3?, radius: number?, rot: number?, z: number?): Frame
+	local f = Instance.new("Frame")
+	f.AnchorPoint = Vector2.new(0.5, 0.5)
+	f.BorderSizePixel = 0
+	f.Size = size
+	f.Position = pos
+	f.BackgroundColor3 = color
+	f.Rotation = rot or 0
+	f.ZIndex = z or 2
+	f.Parent = parent
+	if radius then
+		local c = Instance.new("UICorner")
+		c.CornerRadius = UDim.new(radius, 0)
+		c.Parent = f
+	end
+	if stroke then
+		local s = Instance.new("UIStroke")
+		s.Thickness = 3
+		s.Color = stroke
+		s.Parent = f
+	end
+	return f
+end
+
 local function block(parent: Instance, size: UDim2, pos: UDim2, color: Color3)
 	local f = Instance.new("Frame")
 	f.BorderSizePixel = 0
@@ -61,7 +85,37 @@ function Crest.render(parent: Instance, c: CrestData): GuiObject
 		corner.CornerRadius = UDim.new(0.12, 0)
 	elseif shape == "Square" then
 		corner.CornerRadius = UDim.new(0.12, 0)
-	else -- Shield: rounded square with a pointed bottom
+	elseif shape == "Oval" then
+		body.Size = UDim2.fromScale(0.7, 0.92)
+		corner.CornerRadius = UDim.new(0.5, 0)
+	elseif shape == "Round Shield" then
+		-- flat top, round bottom
+		body.Size = UDim2.fromScale(0.8, 0.5)
+		body.Position = UDim2.fromScale(0.5, 0.3)
+		corner.CornerRadius = UDim.new(0.08, 0)
+		piece(root, UDim2.fromScale(0.8, 0.8), UDim2.fromScale(0.5, 0.52), c1, c2, 0.5)
+	elseif shape == "Star Circle" then
+		corner.CornerRadius = UDim.new(0.5, 0)
+		body.Size = UDim2.fromScale(0.78, 0.78)
+		body.Position = UDim2.fromScale(0.5, 0.56)
+		for i, x in { 0.3, 0.5, 0.7 } do
+			local st = Instance.new("TextLabel")
+			st.AnchorPoint = Vector2.new(0.5, 0.5)
+			st.BackgroundTransparency = 1
+			st.Size = UDim2.fromScale(0.16, 0.16)
+			st.Position = UDim2.fromScale(x, if i == 2 then 0.07 else 0.1)
+			st.Text = "★"
+			st.TextScaled = true
+			st.TextColor3 = c2
+			st.ZIndex = 6
+			st.Parent = root
+		end
+	elseif shape == "Burst" then
+		-- two squares, one turned: an 8-point star
+		body.Size = UDim2.fromScale(0.66, 0.66)
+		corner.CornerRadius = UDim.new(0.06, 0)
+		piece(root, UDim2.fromScale(0.66, 0.66), UDim2.fromScale(0.5, 0.5), c1, c2, 0.06, 45)
+	else -- Shield / Crown Shield: rounded square with a pointed bottom
 		body.Size = UDim2.fromScale(0.8, 0.62)
 		body.Position = UDim2.fromScale(0.5, 0.38)
 		corner.CornerRadius = UDim.new(0.18, 0)
@@ -81,6 +135,17 @@ function Crest.render(parent: Instance, c: CrestData): GuiObject
 		local tc = Instance.new("UICorner")
 		tc.CornerRadius = UDim.new(0.12, 0)
 		tc.Parent = tip
+		if shape == "Crown Shield" then
+			body.Size = UDim2.fromScale(0.72, 0.52)
+			body.Position = UDim2.fromScale(0.5, 0.44)
+			tip.Size = UDim2.fromScale(0.5, 0.5)
+			tip.Position = UDim2.fromScale(0.5, 0.64)
+			-- crown above the shield
+			piece(root, UDim2.fromScale(0.44, 0.07), UDim2.fromScale(0.5, 0.15), c2, nil, nil, nil, 5)
+			for _, x in { 0.32, 0.5, 0.68 } do
+				piece(root, UDim2.fromScale(0.09, 0.09), UDim2.fromScale(x, 0.1), c2, nil, nil, 45, 5)
+			end
+		end
 	end
 
 	if pattern == "Stripes" then
@@ -91,6 +156,15 @@ function Crest.render(parent: Instance, c: CrestData): GuiObject
 		block(body, UDim2.fromScale(0.5, 1), UDim2.fromScale(0, 0), c2)
 	elseif pattern == "Band" then
 		block(body, UDim2.fromScale(1, 0.26), UDim2.fromScale(0, 0.37), c2)
+	elseif pattern == "Quarters" then
+		block(body, UDim2.fromScale(0.5, 0.5), UDim2.fromScale(0, 0), c2)
+		block(body, UDim2.fromScale(0.5, 0.5), UDim2.fromScale(0.5, 0.5), c2)
+	elseif pattern == "Sash" then
+		piece(body, UDim2.fromScale(1.6, 0.24), UDim2.fromScale(0.5, 0.5), c2, nil, nil, -45, 1)
+	elseif pattern == "Hoops" then
+		for i = 0, 2 do
+			block(body, UDim2.fromScale(1, 0.13), UDim2.fromScale(0, 0.14 + i * 0.28), c2)
+		end
 	elseif pattern == "Ring" then
 		local ring = Instance.new("Frame")
 		ring.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -111,7 +185,7 @@ function Crest.render(parent: Instance, c: CrestData): GuiObject
 	local t = Instance.new("TextLabel")
 	t.Name = "Icon"
 	t.AnchorPoint = Vector2.new(0.5, 0.5)
-	t.Position = UDim2.fromScale(0.5, if shape == "Shield" then 0.45 else 0.5)
+	t.Position = UDim2.fromScale(0.5, if shape == "Shield" then 0.45 elseif shape == "Crown Shield" then 0.5 elseif shape == "Round Shield" then 0.48 elseif shape == "Star Circle" then 0.56 else 0.5)
 	t.Size = UDim2.fromScale(0.5, 0.5)
 	t.BackgroundTransparency = 1
 	t.Text = icon
