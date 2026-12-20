@@ -61,6 +61,13 @@ local function validColor(i: any): number?
 	return nil
 end
 
+local function validIndex(list: { any }, i: any): number?
+	if type(i) == "number" and i == math.floor(i) and list[i] then
+		return i
+	end
+	return nil
+end
+
 local function open(player: Player, first: boolean)
 	local d = Data.get(player)
 	if not d then
@@ -71,6 +78,9 @@ local function open(player: Player, first: boolean)
 		suggestion = randomName(Random.new()),
 		primary = d.Club.Primary,
 		secondary = d.Club.Secondary,
+		shape = d.Club.Shape,
+		pattern = d.Club.Pattern,
+		icon = d.Club.Icon,
 		first = first,
 	})
 end
@@ -114,6 +124,9 @@ local function onSetClub(player: Player, msg: any)
 	d.Club.Name = name
 	d.Club.Primary = p1
 	d.Club.Secondary = p2
+	d.Club.Shape = validIndex(Config.CrestShapes, msg.shape) or d.Club.Shape
+	d.Club.Pattern = validIndex(Config.CrestPatterns, msg.pattern) or d.Club.Pattern
+	d.Club.Icon = validIndex(Config.CrestIcons, msg.icon) or d.Club.Icon
 	Plots.applyClub(player)
 	Notify:FireClient(player, { text = `Welcome to {name}! ⚽`, kind = "buy" })
 end

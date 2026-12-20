@@ -44,3 +44,11 @@ Third-party: ProfileStore (Apache-2.0) in `src/server/Vendor`, license in `third
 - CPU teammates pass, support, press the ball carrier and defend. Pass with R / PASS button.
 - PvP rewards are limited to 4 per hour against the same player (anti-farming). Menu buttons and windows hide during matches.
 - Not tested yet with 2 real players (needs Studio's multi-player test or a published server).
+
+## Playtest feedback round (after M4)
+- Matches: first to 5 goals or 3 minutes. The team that conceded kicks off with the ball.
+- Clear sides: yellow outline + "YOU" over your player, blue/red markers over teammates/rivals, "SCORE HERE" / "YOUR GOAL" over the goals.
+- Controls panel during matches and tips in your first 3 matches. The keeper comes out and grabs the ball if you dribble into the box.
+- Club badge editor (shape, pattern, icon in club colours), shown on your plot sign.
+- Stadium detail: grass texture, end stands, roofs, floodlights, LED boards, fabric nets.
+- Physical leaderboards around the stadium: Most Trophies and Richest Clubs (all servers; this server only in Studio).

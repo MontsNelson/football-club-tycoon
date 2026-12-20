@@ -14,6 +14,7 @@ local Guide = require(script.Guide)
 local SquadUI = require(script.SquadUI)
 local PowersUI = require(script.PowersUI)
 local PlayUI = require(script.PlayUI)
+local MatchGuide = require(script.MatchGuide)
 
 UI.init()
 Effects.init()
@@ -23,6 +24,7 @@ Guide.init()
 SquadUI.init()
 PowersUI.init()
 PlayUI.init()
+MatchGuide.init()
 
 -- Hide the menu buttons on the left while playing a match.
 local function updateHudMenu()
@@ -65,6 +67,7 @@ end)
 
 Net.event("MatchState").OnClientEvent:Connect(function(st)
 	UI.setMatch(st)
+	MatchGuide.setMatch(st)
 end)
 
 Net.event("Fx").OnClientEvent:Connect(Effects.onFx)

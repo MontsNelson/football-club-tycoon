@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
+local Crest = require(ReplicatedStorage.Shared.Crest)
 
 local player = Players.LocalPlayer
 local SetClub = Net.event("SetClub")
@@ -22,6 +23,9 @@ local title: TextLabel
 local skipButton: TextButton
 local swatches: { { [number]: TextButton } } = { {}, {} }
 local chosen = { 1, 10 }
+local crest = { Shape = 2, Pattern = 1, Icon = 1 }
+local crestHolder: Frame
+local crestLabels: { [string]: TextLabel } = {}
 local suggestion = ""
 local isFirst = false
 
@@ -74,6 +78,13 @@ local function refresh()
 	preview.TextColor3 = c2
 	preview.Parent.BackgroundColor3 = c1
 	previewStripe.BackgroundColor3 = c2
+	if crestHolder then
+		crestHolder:ClearAllChildren()
+		Crest.render(crestHolder, { Shape = crest.Shape, Pattern = crest.Pattern, Icon = crest.Icon, Primary = chosen[1], Secondary = chosen[2] })
+		crestLabels.Shape.Text = Config.CrestShapes[crest.Shape]
+		crestLabels.Pattern.Text = Config.CrestPatterns[crest.Pattern]
+		crestLabels.Icon.Text = Config.CrestIcons[crest.Icon]
+	end
 	for row = 1, 2 do
 		for i, b in swatches[row] do
 			local s = b:FindFirstChildOfClass("UIStroke") :: UIStroke
@@ -116,7 +127,7 @@ function ClubUI.init()
 	window = Instance.new("Frame")
 	window.AnchorPoint = Vector2.new(0.5, 0.5)
 	window.Position = UDim2.fromScale(0.5, 0.5)
-	window.Size = UDim2.fromOffset(470, 420)
+	window.Size = UDim2.fromOffset(470, 540)
 	window.BackgroundColor3 = Color3.fromRGB(32, 36, 54)
 	window.Visible = false
 	window.Parent = gui
@@ -128,7 +139,7 @@ function ClubUI.init()
 		local cam = workspace.CurrentCamera
 		if cam then
 			local v = cam.ViewportSize
-			scale.Scale = math.min(1, (v.X - 20) / 470, (v.Y - 40) / 420)
+			scale.Scale = math.min(1, (v.X - 20) / 470, (v.Y - 40) / 540)
 		end
 	end
 	fit()
@@ -180,6 +191,9 @@ function ClubUI.init()
 		local b = Config.ClubWordsB[math.random(#Config.ClubWordsB)]
 		nameBox.Text = `{a} {b}`
 		chosen[1] = math.random(#Config.ClubColors)
+		crest.Shape = math.random(#Config.CrestShapes)
+		crest.Pattern = math.random(#Config.CrestPatterns)
+		crest.Icon = math.random(#Config.CrestIcons)
 		repeat
 			chosen[2] = math.random(#Config.ClubColors)
 		until chosen[2] ~= chosen[1]
@@ -189,19 +203,45 @@ function ClubUI.init()
 	swatchRow(186, 1)
 	swatchRow(256, 2)
 
+	-- club badge
+	text(window, "Club badge", UDim2.fromOffset(150, 24), UDim2.fromOffset(20, 322), Color3.fromRGB(220, 225, 240)).TextXAlignment = Enum.TextXAlignment.Left
+	crestHolder = Instance.new("Frame")
+	crestHolder.BackgroundTransparency = 1
+	crestHolder.Size = UDim2.fromOffset(104, 104)
+	crestHolder.Position = UDim2.fromOffset(24, 350)
+	crestHolder.Parent = window
+	local lists = { Shape = Config.CrestShapes, Pattern = Config.CrestPatterns, Icon = Config.CrestIcons }
+	for row, key in { "Shape", "Pattern", "Icon" } do
+		local y = 350 + (row - 1) * 36
+		local list = lists[key]
+		text(window, key, UDim2.fromOffset(80, 30), UDim2.fromOffset(146, y), Color3.fromRGB(200, 205, 225)).TextXAlignment = Enum.TextXAlignment.Left
+		local prev = button(window, "<", UDim2.fromOffset(36, 30), UDim2.fromOffset(230, y), Color3.fromRGB(90, 110, 200))
+		local lbl = text(window, "", UDim2.fromOffset(120, 30), UDim2.fromOffset(270, y))
+		local nxt = button(window, ">", UDim2.fromOffset(36, 30), UDim2.fromOffset(394, y), Color3.fromRGB(90, 110, 200))
+		crestLabels[key] = lbl
+		prev.Activated:Connect(function()
+			crest[key] = (crest[key] - 2) % #list + 1
+			refresh()
+		end)
+		nxt.Activated:Connect(function()
+			crest[key] = crest[key] % #list + 1
+			refresh()
+		end)
+	end
+
 	local create = button(window, "CREATE CLUB ✔", UDim2.fromOffset(250, 50), UDim2.new(0.5, -125 + 60, 1, -66), Color3.fromRGB(70, 200, 100))
 	create.Activated:Connect(function()
 		local name = nameBox.Text
 		if name == "" then
 			name = suggestion
 		end
-		SetClub:FireServer({ name = name, primary = chosen[1], secondary = chosen[2] })
+		SetClub:FireServer({ name = name, primary = chosen[1], secondary = chosen[2], shape = crest.Shape, pattern = crest.Pattern, icon = crest.Icon })
 		close()
 	end)
 	skipButton = button(window, "Skip", UDim2.fromOffset(100, 50), UDim2.new(0.5, -125 - 60, 1, -66), Color3.fromRGB(110, 115, 135))
 	skipButton.Activated:Connect(function()
 		if isFirst then
-			SetClub:FireServer({ random = true, primary = chosen[1], secondary = chosen[2] })
+			SetClub:FireServer({ random = true, primary = chosen[1], secondary = chosen[2], shape = crest.Shape, pattern = crest.Pattern, icon = crest.Icon })
 		end
 		close()
 	end)
@@ -226,6 +266,9 @@ function ClubUI.init()
 		nameBox.Text = if type(msg.name) == "string" then msg.name else ""
 		chosen[1] = if Config.ClubColors[msg.primary] then msg.primary else 1
 		chosen[2] = if Config.ClubColors[msg.secondary] then msg.secondary else 10
+		crest.Shape = if Config.CrestShapes[msg.shape] then msg.shape else 2
+		crest.Pattern = if Config.CrestPatterns[msg.pattern] then msg.pattern else 1
+		crest.Icon = if Config.CrestIcons[msg.icon] then msg.icon else 1
 		isFirst = msg.first == true
 		title.Text = if msg.first then "CREATE YOUR CLUB" else "EDIT YOUR CLUB"
 		skipButton.Text = if msg.first then "Skip" else "Cancel"

@@ -70,6 +70,8 @@ type Keeper = {
 	holdUntil: number,
 	saveChance: number,
 	giantUntil: number,
+	out: number, -- how far the keeper has come off the line
+	grabTryAt: number,
 }
 
 type TeamInfo = { name: string, primary: Color3, secondary: Color3 }
@@ -84,6 +86,7 @@ type State = {
 	phase: "countdown" | "play" | "goal" | "ended",
 	phaseEnd: number,
 	timeLeft: number,
+	kickoffTeam: number, -- this team starts with the ball (the team that just conceded)
 	score: { number },
 	agents: { Agent },
 	teams: { TeamInfo },
@@ -295,6 +298,8 @@ local function makeKeeper(s: State, team: number, saveChance: number): Keeper?
 		holdUntil = 0,
 		saveChance = saveChance,
 		giantUntil = 0,
+		out = 0,
+		grabTryAt = 0,
 	}
 end
 
@@ -409,6 +414,9 @@ local function placeForKickoff(s: State)
 		local layout = KICKOFF[math.clamp(teamSize(s, a.team), 1, 3)]
 		local off = layout[math.clamp(a.slot, 1, #layout)]
 		local side = if a.team == 1 then -1 else 1
+		if a.team == s.kickoffTeam and a.slot == 1 then
+			off = Vector2.new(2.5, 0) -- kick-off taker stands right behind the ball
+		end
 		local pos = Vector3.new(side * off.X, A.GroundY + 3, off.Y)
 		a.model:PivotTo(CFrame.lookAt(pos, Vector3.new(0, pos.Y, off.Y * 0.3)))
 		a.root.AssemblyLinearVelocity = Vector3.zero
@@ -419,6 +427,7 @@ local function placeForKickoff(s: State)
 		k.mode = nil
 		k.diveTilt = 0
 		k.holdUntil = 0
+		k.out = 0
 	end
 end
 
@@ -694,6 +703,7 @@ local function startSpec(spec: Spec): boolean
 		phase = "countdown",
 		phaseEnd = now() + M.Countdown,
 		timeLeft = M.Duration,
+		kickoffTeam = 1,
 		score = { 0, 0 },
 		agents = {},
 		teams = teams,
@@ -1188,8 +1198,34 @@ end
 local function updateKeeper(s: State, k: Keeper, dt: number)
 	-- keeper of team 1 defends x = -L, team 2 defends x = +L
 	local side = if k.team == 1 then -1 else 1
-	local kx = side * A.KeeperX
 	local bp = ball.Position
+	-- an opponent dribbling into the box: come off the line, close them down, try to grab the ball
+	local carrier = s.owner
+	local rush = 0
+	if carrier and carrier.team ~= k.team and carrier.root and now() >= k.holdUntil then
+		local cp = carrier.root.Position
+		local fromLine = math.abs(side * A.KeeperX - cp.X)
+		if fromLine < 24 and math.abs(cp.Z) < A.GoalHalfWidth + 10 then
+			rush = math.clamp(24 - fromLine, 0, 10)
+			k.targetZ = math.clamp(cp.Z, -A.GoalHalfWidth - 2, A.GoalHalfWidth + 2)
+			k.mode = nil
+		end
+	end
+	k.out += (rush - k.out) * math.min(1, dt * 4)
+	local kx = side * (A.KeeperX - k.out)
+	if carrier and carrier.team ~= k.team and carrier.root and now() >= k.grabTryAt and now() >= k.holdUntil then
+		local d = (Vector3.new(carrier.root.Position.X, 0, carrier.root.Position.Z) - Vector3.new(kx, 0, k.z)).Magnitude
+		if d < (if now() < k.giantUntil then 7.5 else 5) then
+			k.grabTryAt = now() + 0.7
+			if now() >= carrier.immuneUntil and math.random() < 0.7 then
+				setOwner(s, nil)
+				k.holdUntil = now() + 1.0
+				ball.Anchored = true
+				s.curve = nil
+				fxAll(s, { kind = "Save", team = k.team })
+			end
+		end
+	end
 	local bv = ball.AssemblyLinearVelocity
 	local giant = now() < k.giantUntil
 	local reach = if giant then 7.5 else 4.5
@@ -1240,10 +1276,10 @@ local function updateKeeper(s: State, k: Keeper, dt: number)
 		elseif not movingIn and k.mode then
 			k.mode = nil
 		end
-		if not k.mode then
+		if not k.mode and rush == 0 then
 			k.targetZ = math.clamp(bp.Z * 0.45, -A.GoalHalfWidth + 2, A.GoalHalfWidth - 2)
 		end
-		local speed = if k.mode then 38 else 16
+		local speed = if k.mode then 38 elseif rush > 0 then 22 else 16
 		local dz = k.targetZ - k.z
 		k.z += math.clamp(dz, -speed * dt, speed * dt)
 		local diving = k.mode ~= nil and math.abs(dz) > 1.5
@@ -1277,6 +1313,7 @@ end
 
 local function onGoal(s: State, scoringTeam: number)
 	s.score[scoringTeam] += 1
+	s.kickoffTeam = if scoringTeam == 1 then 2 else 1
 	s.phase = "goal"
 	s.phaseEnd = now() + M.GoalPause
 	setOwner(s, nil)
@@ -1310,7 +1347,7 @@ local function step(dt: number)
 		return
 	elseif s.phase == "goal" then
 		if t >= s.phaseEnd then
-			if s.timeLeft <= 0 then
+			if s.timeLeft <= 0 or s.score[1] >= M.GoalsToWin or s.score[2] >= M.GoalsToWin then
 				finish(s)
 				return
 			end

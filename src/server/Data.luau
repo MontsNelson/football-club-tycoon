@@ -23,7 +23,7 @@ local TEMPLATE = {
 	Powers = { FireShot = 1 } :: { [string]: number },
 	Equipped = "FireShot",
 	-- Club identity from the club creator. Name "" = not created yet.
-	Club = { Name = "", Primary = 1, Secondary = 10 },
+	Club = { Name = "", Primary = 1, Secondary = 10, Shape = 2, Pattern = 1, Icon = 1 },
 	-- Footballers (M3)
 	Tokens = Config.StartTokens,
 	Squad = {} :: { { id: string, uid: number } },

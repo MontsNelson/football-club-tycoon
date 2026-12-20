@@ -86,6 +86,10 @@ Config.ClubColors = {
 	Color3.fromRGB(40, 40, 45), -- black
 	Color3.fromRGB(150, 150, 160), -- silver
 }
+-- Club crest (badge): shape, pattern and icon, drawn in the club colours.
+Config.CrestShapes = { "Circle", "Shield", "Diamond", "Square" }
+Config.CrestPatterns = { "Plain", "Stripes", "Halves", "Band", "Ring" }
+Config.CrestIcons = { "⚽", "⭐", "🦁", "🐺", "🦅", "🐉", "⚡", "🔥", "👑", "🛡️", "🐂", "🦈", "🐯", "🌙", "💎", "🚀" }
 -- Random club names are built only from these words, so they never need filtering.
 Config.ClubWordsA = { "Thunder", "Rocket", "Golden", "Iron", "Rapid", "Royal", "Lightning", "Storm", "Crystal", "Shadow", "Blazing", "Mighty", "Lucky", "Turbo", "Cosmic", "Wild" }
 Config.ClubWordsB = { "Rovers", "United", "Strikers", "Comets", "Lions", "Falcons", "Wanderers", "Dragons", "Rangers", "Stars", "Titans", "Wolves", "Sharks", "Athletic", "Phoenix", "Kickers" }
@@ -109,6 +113,7 @@ Config.Arena = {
 
 Config.Match = {
 	Duration = 180,
+	GoalsToWin = 5, -- first team to 5 wins straight away
 	Countdown = 3,
 	GoalPause = 3,
 	WalkSpeed = 16,

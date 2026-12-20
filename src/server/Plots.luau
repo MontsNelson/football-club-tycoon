@@ -7,6 +7,7 @@ local TweenService = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Crest = require(ReplicatedStorage.Shared.Crest)
 local Format = require(ReplicatedStorage.Shared.Format)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Build = require(script.Parent.Build)
@@ -39,6 +40,41 @@ local function themeFor(d: Data.PlayerData): Builders.Theme
 		secondary = cols[d.Club.Secondary] or cols[10],
 		name = if d.Club.Name ~= "" then d.Club.Name else nil,
 	}
+end
+
+-- Draw the club crest at both ends of the entrance sign (nil = empty plot: no crest).
+local function setSignCrest(texts: { TextLabel }, d: Data.PlayerData?)
+	for _, t in texts do
+		local sg = t.Parent
+		if not sg then
+			continue
+		end
+		for _, c in sg:GetChildren() do
+			if c.Name == "CrestSlot" then
+				c:Destroy()
+			end
+		end
+		if d then
+			t.Size = UDim2.new(1, -340, 1, 0)
+			t.Position = UDim2.fromOffset(170, 0)
+			for _, x in { 0, 1 } do
+				local slot = Instance.new("Frame")
+				slot.Name = "CrestSlot"
+				slot.BackgroundTransparency = 1
+				slot.AnchorPoint = Vector2.new(x, 0.5)
+				slot.Position = UDim2.new(x, if x == 0 then 10 else -10, 0.5, 0)
+				slot.Size = UDim2.fromScale(1, 0.9)
+				local ar = Instance.new("UIAspectRatioConstraint")
+				ar.AspectRatio = 1
+				ar.Parent = slot
+				slot.Parent = sg
+				Crest.render(slot, d.Club)
+			end
+		else
+			t.Size = UDim2.fromScale(1, 1)
+			t.Position = UDim2.new()
+		end
+	end
 end
 
 local function clubTitle(player: Player, d: Data.PlayerData): string
@@ -347,6 +383,7 @@ local function claim(player: Player, d: Data.PlayerData)
 	for _, t in slot.signTexts do
 		t.Text = string.upper(clubTitle(player, d))
 	end
+	setSignCrest(slot.signTexts, d)
 	for _, def in Config.Pads do
 		if d.Owned[def.id] then
 			buildFacility(player, def.id, false)
@@ -396,6 +433,7 @@ local function release(player: Player)
 	for _, t in o.slot.signTexts do
 		t.Text = "EMPTY PLOT"
 	end
+	setSignCrest(o.slot.signTexts, nil)
 	slotTaken[o.slot.index] = nil
 	owners[player] = nil
 end
@@ -412,6 +450,7 @@ function Plots.applyClub(player: Player)
 	for _, t in o.slot.signTexts do
 		t.Text = string.upper(clubTitle(player, d))
 	end
+	setSignCrest(o.slot.signTexts, d)
 	o.slot.facilities:ClearAllChildren()
 	for _, def in Config.Pads do
 		if d.Owned[def.id] then

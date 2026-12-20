@@ -47,7 +47,7 @@ local function buildArena(root: Instance): Model
 	local sw = (2 * L + 12) / stripes
 	for i = 0, stripes - 1 do
 		local x = -L - 6 + sw * (i + 0.5)
-		local p = Build.part(m, Vector3.new(sw, 0.2, 2 * W + 6), CFrame.new(x, y - 0.09, 0), if i % 2 == 0 then C.Grass else C.GrassDark)
+		local p = Build.part(m, Vector3.new(sw, 0.2, 2 * W + 6), CFrame.new(x, y - 0.09, 0), if i % 2 == 0 then C.Grass else C.GrassDark, { material = Enum.Material.Grass })
 		p.CastShadow = false
 	end
 	-- lines
@@ -95,10 +95,10 @@ local function buildArena(root: Instance): Model
 		end
 		Build.part(gm, Vector3.new(0.7, 0.7, 2 * A.GoalHalfWidth + 0.7), CFrame.new(gx, y + A.GoalHeight, 0), C.White)
 		local bx = gx + s * A.GoalDepth
-		Build.part(gm, Vector3.new(0.3, A.GoalHeight, 2 * A.GoalHalfWidth), CFrame.new(bx, y + A.GoalHeight / 2, 0), C.White, { transparency = 0.55, name = "Net" })
-		Build.part(gm, Vector3.new(A.GoalDepth, 0.3, 2 * A.GoalHalfWidth), CFrame.new(gx + s * A.GoalDepth / 2, y + A.GoalHeight, 0), C.White, { transparency = 0.55, name = "Net" })
+		Build.part(gm, Vector3.new(0.3, A.GoalHeight, 2 * A.GoalHalfWidth), CFrame.new(bx, y + A.GoalHeight / 2, 0), C.White, { transparency = 0.45, name = "Net", material = Enum.Material.Fabric })
+		Build.part(gm, Vector3.new(A.GoalDepth, 0.3, 2 * A.GoalHalfWidth), CFrame.new(gx + s * A.GoalDepth / 2, y + A.GoalHeight, 0), C.White, { transparency = 0.45, name = "Net", material = Enum.Material.Fabric })
 		for _, z in { -A.GoalHalfWidth, A.GoalHalfWidth } do
-			Build.part(gm, Vector3.new(A.GoalDepth, A.GoalHeight, 0.3), CFrame.new(gx + s * A.GoalDepth / 2, y + A.GoalHeight / 2, z), C.White, { transparency = 0.55, name = "Net" })
+			Build.part(gm, Vector3.new(A.GoalDepth, A.GoalHeight, 0.3), CFrame.new(gx + s * A.GoalDepth / 2, y + A.GoalHeight / 2, z), C.White, { transparency = 0.45, name = "Net", material = Enum.Material.Fabric })
 		end
 	end
 
@@ -107,12 +107,52 @@ local function buildArena(root: Instance): Model
 	for _, sz in { -1, 1 } do
 		for tier = 0, 5 do
 			local d = W + 6 + tier * 4
-			Build.part(m, Vector3.new(2 * L + 20, 2 + tier * 2.2, 4), CFrame.new(0, y + 1 + tier * 1.1, sz * d), C.Concrete)
+			Build.part(m, Vector3.new(2 * L + 20, 2 + tier * 2.2, 4), CFrame.new(0, y + 1 + tier * 1.1, sz * d), C.Concrete, { material = Enum.Material.Concrete })
 			for i = -9, 9 do
 				Build.part(m, Vector3.new(4, 1, 2), CFrame.new(i * 7, y + 2.4 + tier * 2.2, sz * (d - 0.5)), seatColors[(i + tier) % 4 + 1], { collide = false })
 			end
 		end
 	end
+	-- stands behind both goals
+	for _, sx in { -1, 1 } do
+		for tier = 0, 4 do
+			local d = L + A.GoalDepth + 6 + tier * 4
+			Build.part(m, Vector3.new(4, 2 + tier * 2.2, 2 * W + 8), CFrame.new(sx * d, y + 1 + tier * 1.1, 0), C.Concrete, { material = Enum.Material.Concrete })
+			for i = -5, 5 do
+				Build.part(m, Vector3.new(2, 1, 4), CFrame.new(sx * (d - 0.5), y + 2.4 + tier * 2.2, i * 7), seatColors[(i + tier) % 4 + 1], { collide = false })
+			end
+		end
+	end
+	-- roofs over the long stands, on steel pillars
+	for _, sz in { -1, 1 } do
+		local roof = Build.part(m, Vector3.new(2 * L + 26, 1, 28), CFrame.new(0, y + 24, sz * (W + 18)) * CFrame.Angles(math.rad(-6 * sz), 0, 0), C.White, { material = Enum.Material.Metal, collide = false })
+		roof.CastShadow = true
+		for i = -3, 3 do
+			Build.part(m, Vector3.new(1.2, 24, 1.2), CFrame.new(i * 22, y + 12, sz * (W + 31)), C.Dark, { material = Enum.Material.Metal })
+		end
+	end
+	-- floodlight towers in the corners
+	for _, sx in { -1, 1 } do
+		for _, sz in { -1, 1 } do
+			local base = Vector3.new(sx * (L + 26), y, sz * (W + 34))
+			Build.part(m, Vector3.new(2, 44, 2), CFrame.new(base + Vector3.new(0, 22, 0)), C.Dark, { material = Enum.Material.Metal })
+			local head = Build.part(m, Vector3.new(10, 6, 1), CFrame.lookAt(base + Vector3.new(0, 45, 0), Vector3.new(0, 0, 0)), C.White, { material = Enum.Material.Neon, collide = false })
+			head.CastShadow = false
+		end
+	end
+	-- LED advertising boards around the pitch
+	local ads = { "FOOTBALL POWERS", "⚡ POWER UP!", "⚽ SCORE GOALS", "🏆 WIN TROPHIES", "BUILD YOUR CLUB" }
+	local adColors = { C.Blue, C.Red, C.Dark, Color3.fromRGB(30, 140, 70) }
+	local n = 0
+	for _, sz in { -1, 1 } do
+		for i = -2, 2 do
+			n += 1
+			local board = Build.part(m, Vector3.new(23, 2.6, 0.5), CFrame.new(i * 24, y + 1.3, sz * (W + 3.3)), adColors[n % #adColors + 1], { material = Enum.Material.Neon, collide = false })
+			board.CastShadow = false
+			Build.sign(board, if sz > 0 then Enum.NormalId.Front else Enum.NormalId.Back, ads[n % #ads + 1], Color3.new(1, 1, 1))
+		end
+	end
+
 	-- arena sign
 	local board = Build.part(m, Vector3.new(40, 8, 1), CFrame.new(0, y + 20, -(W + 30)), C.Dark)
 	Build.sign(board, Enum.NormalId.Front, Config.GameName:upper() .. " ARENA", C.Yellow)
