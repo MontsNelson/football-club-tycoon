@@ -12,11 +12,14 @@ local EVENTS = {
 	"Claim", -- client -> server: ()
 	"Tackle", -- client -> server: ()
 	"Dribble", -- client -> server: ()
-	"Power", -- client -> server: (velocity, ballPos)
+	"Power", -- client -> server: (velocity?, ballPos?) uses the equipped power
 	"OpenClub", -- server -> client: { name, primary, secondary, first }
 	"SetClub", -- client -> server: { name?, primary, secondary, random? }
 	"Squad", -- client -> server: { action = "state" | "scout" | "buy" | "sell", id?, uid? }
 	"SquadState", -- server -> client: tokens, squad, market, academy, reveal?
+	"Powers", -- client -> server: { action = "unlock" | "upgrade" | "equip", id }
+	"Lobby", -- client -> server: { action = "cpu" | "quick" | "cancel" | "challenge" | "respond", size?, userId?, accept? }
+	"LobbyState", -- server -> client: { queued?, size?, since?, invite? }
 }
 
 local Net = {}

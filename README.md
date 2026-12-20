@@ -37,3 +37,10 @@ Third-party: ProfileStore (Apache-2.0) in `src/server/Vendor`, license in `third
 - Scouting with Scout Tokens (earned only: start 3, win 3 / draw 2 / loss 1). Odds shown in game (55/27/12/5/1 %); Epic or better guaranteed within 30 scouts.
 - Transfer Market: 4 specific players for Cash, same for everyone, new list every 10 min.
 - Youth Academy: a free player every 10 min (6 min with Youth Dorms). Squad slots grow with facilities (3 to 18). Sell for Cash (two taps).
+
+## Milestone 4 status
+- 7 football powers: Fire Shot, Lightning Dash, Ice Tackle, Curve Shot, Magnet Control, Tornado Dribble, Giant Keeper. Unlock with Cash + trophies, upgrade to level 5 (shorter cooldown). One equipped at a time (Powers button).
+- Play window: vs CPU 1v1 / 2v2 / 3v3 (your best footballers play with you), Quick Match vs players (CPU fills empty spots after 15 s, alone after 30 s), and challenging a player on the server.
+- CPU teammates pass, support, press the ball carrier and defend. Pass with R / PASS button.
+- PvP rewards are limited to 4 per hour against the same player (anti-farming). Menu buttons and windows hide during matches.
+- Not tested yet with 2 real players (needs Studio's multi-player test or a published server).

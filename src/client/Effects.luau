@@ -64,7 +64,57 @@ function Effects.celebrate()
 	end
 end
 
-function Effects.onFx(msg: any)
+-- A short-lived neon part (beams, rings, flashes).
+local function flash(size: Vector3, cf: CFrame, color: Color3, life: number, shape: Enum.PartType?)
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.Material = Enum.Material.Neon
+	p.Color = color
+	p.Size = size
+	p.CFrame = cf
+	if shape then
+		p.Shape = shape
+	end
+	p.Transparency = 0.2
+	p.Parent = workspace
+	TweenService:Create(p, TweenInfo.new(life), { Transparency = 1, Size = size * 1.4 }):Play()
+	Debris:AddItem(p, life + 0.1)
+end
+
+local function beam(from: Vector3, to: Vector3, color: Color3, width: number, life: number)
+	local d = (to - from).Magnitude
+	if d < 0.1 then
+		return
+	end
+	flash(Vector3.new(width, width, d), CFrame.lookAt((from + to) / 2, to), color, life)
+end
+
+local function burst(pos: Vector3, color: Color3, count: number)
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.Transparency = 1
+	p.Size = Vector3.one
+	p.Position = pos
+	p.Parent = workspace
+	local e = Instance.new("ParticleEmitter")
+	e.Color = ColorSequence.new(color)
+	e.LightEmission = 0.8
+	e.Size = NumberSequence.new(0.8, 0)
+	e.Speed = NumberRange.new(12, 24)
+	e.SpreadAngle = Vector2.new(180, 180)
+	e.Lifetime = NumberRange.new(0.4, 0.8)
+	e.Rate = 0
+	e.Parent = p
+	e:Emit(count)
+	Debris:AddItem(p, 1.5)
+end
+
+local function onFxImpl(msg: any)
 	if type(msg) ~= "table" then
 		return
 	end
@@ -93,16 +143,77 @@ function Effects.onFx(msg: any)
 		Effects.shake(0.3)
 	elseif kind == "Dodge" then
 		UI.bigText("DODGED!", Color3.fromRGB(180, 255, 180), 0.8)
+	elseif kind == "Dash" then
+		if typeof(msg.from) == "Vector3" and typeof(msg.to) == "Vector3" then
+			-- zig-zag lightning
+			local from, to = msg.from :: Vector3, msg.to :: Vector3
+			local last = from
+			for i = 1, 4 do
+				local p = from:Lerp(to, i / 4) + (if i < 4 then Vector3.new(0, math.random() * 2 - 1, math.random() * 3 - 1.5) else Vector3.zero)
+				beam(last, p, Color3.fromRGB(120, 200, 255), 0.5, 0.35)
+				last = p
+			end
+			burst(to, Color3.fromRGB(150, 220, 255), 30)
+		end
+	elseif kind == "Ice" then
+		if typeof(msg.pos) == "Vector3" then
+			flash(Vector3.new(1, 12, 12), CFrame.new(msg.pos - Vector3.new(0, 2.5, 0)) * CFrame.Angles(0, 0, math.pi / 2), Color3.fromRGB(170, 230, 255), 0.8, Enum.PartType.Cylinder)
+			burst(msg.pos, Color3.fromRGB(200, 240, 255), 40)
+		end
+		Effects.shake(0.3)
+	elseif kind == "Magnet" then
+		if typeof(msg.from) == "Vector3" and typeof(msg.to) == "Vector3" then
+			beam(msg.from, msg.to, Color3.fromRGB(255, 80, 120), 0.4, 0.4)
+			burst(msg.to, Color3.fromRGB(255, 120, 160), 20)
+		end
+	elseif kind == "Curve" then
+		local b = workspace:FindFirstChild("Ball")
+		local tr = b and b:FindFirstChildOfClass("Trail")
+		if tr then
+			tr.Color = ColorSequence.new(Color3.fromRGB(190, 110, 255))
+			task.delay(1.6, function()
+				tr.Color = ColorSequence.new(Color3.new(1, 1, 1))
+			end)
+		end
+		Effects.fovPunch(84, 0.5)
+	elseif kind == "Tornado" then
+		local m = msg.model
+		if typeof(m) == "Instance" and m:IsA("Model") then
+			local root = m:FindFirstChild("HumanoidRootPart") :: BasePart?
+			if root then
+				local dur = tonumber(msg.duration) or 1.5
+				local t0 = os.clock()
+				local conn
+				conn = RunService.RenderStepped:Connect(function()
+					local t = os.clock() - t0
+					if t > dur or not root.Parent then
+						conn:Disconnect()
+						return
+					end
+					local base = root.Position - Vector3.new(0, 2.5, 0)
+					for i = 0, 2 do
+						local a = t * 14 + i * 2.1
+						local r = 2 + i * 0.6
+						flash(Vector3.new(0.4, 0.4, 0.4), CFrame.new(base + Vector3.new(math.cos(a) * r, i * 1.6, math.sin(a) * r)), Color3.fromRGB(200, 230, 255), 0.25, Enum.PartType.Ball)
+					end
+				end)
+			end
+		end
+	elseif kind == "Giant" then
+		local mine = msg.team == player:GetAttribute("MatchTeam")
+		UI.bigText(if mine then "GIANT KEEPER!" else "Their keeper is GIANT!", Color3.fromRGB(120, 255, 160), 1.2)
+		Effects.shake(0.4)
 	elseif kind == "Countdown" then
 		local n = tonumber(msg.seconds) or 3
-		-- face the goal we attack (+X) so "W" runs toward it
+		-- face the goal we attack (+X for team 1, -X for team 2) so "W" runs toward it
+		local dir = if player:GetAttribute("MatchTeam") == 2 then -1 else 1
 		task.delay(0.15, function()
 			local char = game:GetService("Players").LocalPlayer.Character
 			local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
 			local cam = workspace.CurrentCamera
 			if root and cam then
 				local p = root.Position
-				cam.CFrame = CFrame.lookAt(p + Vector3.new(-16, 9, 0), p + Vector3.new(12, 0, 0))
+				cam.CFrame = CFrame.lookAt(p + Vector3.new(-16 * dir, 9, 0), p + Vector3.new(12 * dir, 0, 0))
 			end
 		end)
 		task.spawn(function()
@@ -112,6 +223,13 @@ function Effects.onFx(msg: any)
 			end
 			UI.bigText("GO!", Color3.fromRGB(120, 255, 120), 0.8)
 		end)
+	end
+end
+
+function Effects.onFx(msg: any)
+	local ok, err = pcall(onFxImpl, msg)
+	if not ok then
+		warn("[Fx]", err)
 	end
 end
 

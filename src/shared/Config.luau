@@ -146,26 +146,95 @@ Config.Match = {
 export type PowerDef = {
 	id: string,
 	name: string,
+	icon: string,
+	desc: string,
+	order: number,
 	cooldown: number, -- seconds at level 1
-	cooldownPerLevel: number, -- seconds removed per extra level
+	cooldownPerLevel: number, -- seconds removed per extra level (max 4 levels => small, skill still wins)
 	maxLevel: number,
-	speedMul: number,
-	maxSpeed: number,
-	keeperPenalty: number, -- subtracted from keeper save chance
+	needsBall: boolean, -- must have / be next to the ball
+	unlockCash: number, -- 0 = everyone starts with it
+	unlockTrophies: number, -- trophies needed before you can unlock it
+	upgradeBase: number, -- cash for level 2; each level after costs x2.2
+	-- effect numbers (only some are used by each power)
+	speedMul: number?,
+	maxSpeed: number?,
+	keeperPenalty: number?,
+	distance: number?,
+	duration: number?,
+	range: number?,
 }
+
+Config.PowerSlots = 1 -- equipped powers (Extra Power Slot pass / promotion later)
 
 Config.Powers = {
 	FireShot = {
-		id = "FireShot",
-		name = "Fire Shot",
-		cooldown = 20,
-		cooldownPerLevel = 2,
-		maxLevel = 5,
-		speedMul = 1.45,
-		maxSpeed = 190,
-		keeperPenalty = 0.35,
+		id = "FireShot", name = "Fire Shot", icon = "🔥", order = 1,
+		desc = "A blazing fast shot. Keepers struggle to stop it.",
+		cooldown = 20, cooldownPerLevel = 2, maxLevel = 5, needsBall = true,
+		unlockCash = 0, unlockTrophies = 0, upgradeBase = 300,
+		speedMul = 1.45, maxSpeed = 190, keeperPenalty = 0.35,
+	},
+	LightningDash = {
+		id = "LightningDash", name = "Lightning Dash", icon = "⚡", order = 2,
+		desc = "Teleport forward with the ball, past defenders.",
+		cooldown = 12, cooldownPerLevel = 1, maxLevel = 5, needsBall = false,
+		unlockCash = 500, unlockTrophies = 3, upgradeBase = 800,
+		distance = 18,
+	},
+	IceTackle = {
+		id = "IceTackle", name = "Ice Tackle", icon = "❄️", order = 3,
+		desc = "Long-range tackle that freezes and slows the ball carrier.",
+		cooldown = 15, cooldownPerLevel = 1.5, maxLevel = 5, needsBall = false,
+		unlockCash = 1500, unlockTrophies = 6, upgradeBase = 2000,
+		range = 14, duration = 2,
+	},
+	CurveShot = {
+		id = "CurveShot", name = "Curve Shot", icon = "🌀", order = 4,
+		desc = "A shot that bends around players into the goal.",
+		cooldown = 14, cooldownPerLevel = 1.5, maxLevel = 5, needsBall = true,
+		unlockCash = 4000, unlockTrophies = 10, upgradeBase = 5000,
+		speedMul = 1.2, maxSpeed = 160, keeperPenalty = 0.2,
+	},
+	MagnetControl = {
+		id = "MagnetControl", name = "Magnet Control", icon = "🧲", order = 5,
+		desc = "Pull a loose ball straight to your feet.",
+		cooldown = 16, cooldownPerLevel = 1.5, maxLevel = 5, needsBall = false,
+		unlockCash = 10000, unlockTrophies = 15, upgradeBase = 12000,
+		range = 30,
+	},
+	TornadoDribble = {
+		id = "TornadoDribble", name = "Tornado Dribble", icon = "🌪️", order = 6,
+		desc = "Spin past everyone: faster and tackle-proof for a moment.",
+		cooldown = 18, cooldownPerLevel = 1.5, maxLevel = 5, needsBall = false,
+		unlockCash = 25000, unlockTrophies = 20, upgradeBase = 30000,
+		duration = 1.5,
+	},
+	GiantKeeper = {
+		id = "GiantKeeper", name = "Giant Keeper", icon = "🧤", order = 7,
+		desc = "Your keeper grows huge and saves almost everything.",
+		cooldown = 25, cooldownPerLevel = 2, maxLevel = 5, needsBall = false,
+		unlockCash = 60000, unlockTrophies = 30, upgradeBase = 70000,
+		duration = 4,
 	},
 } :: { [string]: PowerDef }
+
+function Config.powerCooldown(id: string, level: number): number
+	local def = Config.Powers[id]
+	return def.cooldown - (math.clamp(level, 1, def.maxLevel) - 1) * def.cooldownPerLevel
+end
+
+function Config.powerUpgradeCost(id: string, level: number): number
+	-- cost to go from `level` to `level + 1`
+	local def = Config.Powers[id]
+	return math.floor(def.upgradeBase * 2.2 ^ (level - 1))
+end
+
+-- Match sizes for team modes
+Config.TeamSizes = { 1, 2, 3 }
+Config.QuickFillSeconds = 15 -- after this, CPU players fill the empty slots
+Config.InviteSeconds = 20
+Config.PvPRewardsPerHour = 4 -- matches vs the same player that still give rewards per hour
 
 ---------------------------------------------------------------- rival CPU clubs (original, fictional)
 Config.RivalClubs = {

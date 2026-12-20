@@ -2,6 +2,7 @@
 -- Player data with ProfileStore (session locking, autosave, retries).
 -- All money changes go through this module so they are server-authoritative.
 
+local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -85,6 +86,8 @@ function Data.sync(player: Player)
 	player:SetAttribute("Safe", d.Safe)
 	player:SetAttribute("Trophies", d.Trophies)
 	player:SetAttribute("Tokens", d.Tokens)
+	player:SetAttribute("Equipped", d.Equipped)
+	player:SetAttribute("PowerLevels", HttpService:JSONEncode(d.Powers))
 	local ls = player:FindFirstChild("leaderstats")
 	if ls then
 		local cash = ls:FindFirstChild("Cash") :: NumberValue?

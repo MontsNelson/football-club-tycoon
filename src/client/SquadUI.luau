@@ -334,8 +334,9 @@ function SquadUI.init()
 
 	-- HUD: squad button + token counter
 	local hud = player.PlayerGui:WaitForChild("HUD")
-	local open = button(hud, "⚽ Squad", UDim2.fromOffset(96, 36), UDim2.new(0, 10, 0.38, 44), Color3.fromRGB(70, 170, 90))
+	local open = button(hud, "⚽ Squad", UDim2.fromOffset(96, 36), UDim2.new(0, 10, 0.45, 44), Color3.fromRGB(70, 170, 90))
 	stroke(open, 2)
+	open:SetAttribute("HudMenu", true)
 	open.Activated:Connect(function()
 		if window.Visible then
 			window.Visible = false
@@ -345,8 +346,9 @@ function SquadUI.init()
 		showPage("SQUAD")
 		SquadR:FireServer({ action = "state" })
 	end)
-	hudTokens = text(hud, "🎟️ 0", UDim2.fromOffset(96, 28), UDim2.new(0, 10, 0.38, 86), Color3.fromRGB(255, 220, 90))
+	hudTokens = text(hud, "🎟️ 0", UDim2.fromOffset(96, 28), UDim2.new(0, 10, 0.45, 86), Color3.fromRGB(255, 220, 90))
 	hudTokens.BackgroundTransparency = 0.25
+	hudTokens:SetAttribute("HudMenu", true)
 	hudTokens.BackgroundColor3 = Color3.fromRGB(30, 32, 48)
 	corner(hudTokens, 8)
 	stroke(hudTokens, 1.5)

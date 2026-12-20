@@ -337,6 +337,8 @@ local function claim(player: Player, d: Data.PlayerData)
 			end
 		end
 		d.Cash = math.max(d.Cash, 400000)
+		d.Trophies = math.max(d.Trophies, 40)
+		d.Tokens = math.max(d.Tokens, 30)
 		Data.sync(player)
 	end
 	owners[player] = { slot = slot, theme = themeFor(d), pads = {} }

@@ -12,6 +12,8 @@ local Controls = require(script.Controls)
 local ClubUI = require(script.ClubUI)
 local Guide = require(script.Guide)
 local SquadUI = require(script.SquadUI)
+local PowersUI = require(script.PowersUI)
+local PlayUI = require(script.PlayUI)
 
 UI.init()
 Effects.init()
@@ -19,6 +21,36 @@ Controls.init()
 ClubUI.init()
 Guide.init()
 SquadUI.init()
+PowersUI.init()
+PlayUI.init()
+
+-- Hide the menu buttons on the left while playing a match.
+local function updateHudMenu()
+	local inMatch = Players.LocalPlayer:GetAttribute("InMatch") == true
+	local hud = Players.LocalPlayer.PlayerGui:FindFirstChild("HUD")
+	if hud then
+		for _, c in hud:GetChildren() do
+			if c:IsA("GuiObject") and c:GetAttribute("HudMenu") then
+				c.Visible = not inMatch
+			end
+		end
+	end
+	if inMatch then
+		-- close the Squad window too
+		for _, name in { "Squad" } do
+			local g = Players.LocalPlayer.PlayerGui:FindFirstChild(name)
+			if g then
+				for _, c in g:GetChildren() do
+					if c:IsA("Frame") then
+						c.Visible = false
+					end
+				end
+			end
+		end
+	end
+end
+Players.LocalPlayer:GetAttributeChangedSignal("InMatch"):Connect(updateHudMenu)
+updateHudMenu()
 
 Net.event("Notify").OnClientEvent:Connect(function(msg)
 	if type(msg) ~= "table" or type(msg.text) ~= "string" then

@@ -15,7 +15,11 @@ local Effects = require(script.Parent.Effects)
 local player = Players.LocalPlayer
 local A = Config.Arena
 local M = Config.Match
-local FIRE = Config.Powers.FireShot
+
+local function equipped(): Config.PowerDef
+	local id = player:GetAttribute("Equipped")
+	return Config.Powers[if type(id) == "string" then id else "FireShot"] or Config.Powers.FireShot
+end
 
 local KickR = Net.event("Kick")
 local ClaimR = Net.event("Claim")
@@ -107,6 +111,15 @@ local function doKick(pw: number)
 	end
 end
 
+local function lunge(speed: number)
+	local hum, root = charParts()
+	if not hum or not root then
+		return
+	end
+	local dir = if hum.MoveDirection.Magnitude > 0.1 then hum.MoveDirection else root.CFrame.LookVector
+	root.AssemblyLinearVelocity = unitFlat(dir) * speed + Vector3.new(0, root.AssemblyLinearVelocity.Y, 0)
+end
+
 local function doPower()
 	local b = getBall()
 	if not b or stunned() then
@@ -116,9 +129,20 @@ local function doPower()
 	if type(readyAt) == "number" and workspace:GetServerTimeNow() < readyAt then
 		return
 	end
-	local vel = kickVelocity(1) * FIRE.speedMul
-	if vel.Magnitude > FIRE.maxSpeed then
-		vel = vel.Unit * FIRE.maxSpeed
+	local def = equipped()
+	if not def.needsBall then
+		if def.id == "IceTackle" then
+			lunge(46)
+		elseif def.id == "TornadoDribble" then
+			Effects.fovPunch(80, 0.6)
+		end
+		PowerR:FireServer()
+		return
+	end
+	local vel = kickVelocity(1) * (def.speedMul or 1.2)
+	local maxSpeed = def.maxSpeed or 150
+	if vel.Magnitude > maxSpeed then
+		vel = vel.Unit * maxSpeed
 	end
 	if owning(b) then
 		b.AssemblyLinearVelocity = vel
@@ -130,16 +154,69 @@ local function doPower()
 	end
 end
 
-local function lunge(speed: number)
-	local hum, root = charParts()
-	if not hum or not root then
+-- Pass: kick toward the teammate closest to where we're looking.
+local function teammates(): { BasePart }
+	local out = {}
+	local team = player:GetAttribute("MatchTeam")
+	for _, p in Players:GetPlayers() do
+		if p ~= player and p:GetAttribute("MatchTeam") == team and p.Character then
+			local r = p.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+			if r then
+				table.insert(out, r)
+			end
+		end
+	end
+	local folder = workspace:FindFirstChild("MatchActors")
+	if folder then
+		for _, m in folder:GetChildren() do
+			if m:IsA("Model") and m:GetAttribute("Team") == team then
+				local r = m:FindFirstChild("HumanoidRootPart") :: BasePart?
+				if r then
+					table.insert(out, r)
+				end
+			end
+		end
+	end
+	return out
+end
+
+local function doPass()
+	local b = getBall()
+	local _, root = charParts()
+	if not b or not root or stunned() or not owning(b) then
 		return
 	end
-	local dir = if hum.MoveDirection.Magnitude > 0.1 then hum.MoveDirection else root.CFrame.LookVector
-	root.AssemblyLinearVelocity = unitFlat(dir) * speed + Vector3.new(0, root.AssemblyLinearVelocity.Y, 0)
+	local look = unitFlat(workspace.CurrentCamera.CFrame.LookVector)
+	local best, bestScore = nil, -math.huge
+	for _, r in teammates() do
+		local to = flat(r.Position - root.Position)
+		local dist = to.Magnitude
+		if dist > 3 and dist < 70 then
+			local score = look:Dot(to.Unit) * 2 - dist / 40
+			if score > bestScore then
+				best, bestScore = r, score
+			end
+		end
+	end
+	if not best then
+		return
+	end
+	local target = best.Position + flat(best.AssemblyLinearVelocity) * 0.35
+	local dist = flat(target - root.Position).Magnitude
+	local vel = unitFlat(target - root.Position) * math.clamp(dist * 1.5 + 22, 35, 85) + Vector3.new(0, 3, 0)
+	b.AssemblyLinearVelocity = vel
+	KickR:FireServer(vel, b.Position)
+	claimAt = os.clock() + 0.4
 end
 
 ---------------------------------------------------------------- actions
+local function onPass(_: string, state: Enum.UserInputState): Enum.ContextActionResult
+	if state == Enum.UserInputState.Begin then
+		doPass()
+	end
+	return Enum.ContextActionResult.Sink
+end
+
 local function onSprint(_: string, state: Enum.UserInputState): Enum.ContextActionResult
 	sprintHeld = state == Enum.UserInputState.Begin
 	return Enum.ContextActionResult.Pass
@@ -195,16 +272,19 @@ local function bindMatch(on: boolean)
 		ContextActionService:BindAction("FP_Tackle", onTackle, true, Enum.KeyCode.E, Enum.KeyCode.ButtonB)
 		ContextActionService:BindAction("FP_Dribble", onDribble, true, Enum.KeyCode.Q, Enum.KeyCode.ButtonX)
 		ContextActionService:BindAction("FP_Power", onPower, true, Enum.KeyCode.F, Enum.KeyCode.ButtonY)
+		ContextActionService:BindAction("FP_Pass", onPass, true, Enum.KeyCode.R, Enum.KeyCode.ButtonL1)
+		ContextActionService:SetTitle("FP_Pass", "PASS")
+		ContextActionService:SetPosition("FP_Pass", UDim2.new(0.5, 0, -0.1, 0))
 		ContextActionService:SetTitle("FP_Kick", "KICK")
 		ContextActionService:SetTitle("FP_Tackle", "TACKLE")
 		ContextActionService:SetTitle("FP_Dribble", "DRIBBLE")
-		ContextActionService:SetTitle("FP_Power", "🔥")
+		ContextActionService:SetTitle("FP_Power", equipped().icon)
 		ContextActionService:SetPosition("FP_Kick", UDim2.new(0.05, 0, 0.05, 0))
 		ContextActionService:SetPosition("FP_Tackle", UDim2.new(-0.45, 0, 0.35, 0))
 		ContextActionService:SetPosition("FP_Dribble", UDim2.new(-0.45, 0, -0.1, 0))
 		ContextActionService:SetPosition("FP_Power", UDim2.new(0.05, 0, -0.45, 0))
 	else
-		for _, n in { "FP_Kick", "FP_Tackle", "FP_Dribble", "FP_Power" } do
+		for _, n in { "FP_Kick", "FP_Tackle", "FP_Dribble", "FP_Power", "FP_Pass" } do
 			ContextActionService:UnbindAction(n)
 		end
 		charging = false
@@ -231,6 +311,14 @@ local function step(dt: number)
 	end
 	UI.setStamina(stamina)
 	local speed = if frozen or stunned() then 0 elseif sprinting then M.SprintSpeed else M.WalkSpeed
+	local c = player.Character
+	local tNow = workspace:GetServerTimeNow()
+	local slowT, boostT = c and c:GetAttribute("SlowUntil"), c and c:GetAttribute("BoostUntil")
+	if type(slowT) == "number" and tNow < slowT then
+		speed *= 0.55
+	elseif type(boostT) == "number" and tNow < boostT then
+		speed *= 1.3
+	end
 	if hum.WalkSpeed ~= speed then
 		hum.WalkSpeed = speed
 	end
@@ -269,10 +357,11 @@ local function step(dt: number)
 	-- power cooldown text
 	local readyAt = player:GetAttribute("PowerReadyAt")
 	local left = if type(readyAt) == "number" then readyAt - workspace:GetServerTimeNow() else 0
+	local def = equipped()
 	if left > 0 then
-		UI.setPower(`🔥 {FIRE.name}  {math.ceil(left)}s`, false)
+		UI.setPower(`{def.icon} {def.name}  {math.ceil(left)}s`, false)
 	else
-		UI.setPower(`[F] 🔥 {FIRE.name} READY`, true)
+		UI.setPower(`[F] {def.icon} {def.name} READY`, true)
 	end
 end
 
