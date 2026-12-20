@@ -1,6 +1,6 @@
-# Game Design Plan — Football Club Tycoon (working title)
+# Game Design Plan — Football Powers
 
-Status: **DRAFT — waiting for owner's OK before building.** Based on `docs/research.md`.
+Status: **APPROVED 2026-12-20.** Name: Football Powers. Style: cartoon low-poly. Pass prices ~99–299 R$. Creator title for the two creators. Based on `docs/research.md`.
 
 ## 1. One-line pitch
 Build your football club from a dirt pitch to a glowing mega-stadium, **collect footballers** who earn you money, unlock **football powers**, and take your squad into **fast 1v1–3v3 matches** against other players' clubs.

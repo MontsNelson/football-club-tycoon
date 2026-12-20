@@ -1,0 +1,341 @@
+--!strict
+-- Plot ownership, buy pads, passive income, Club Safe, offline earnings.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Format = require(ReplicatedStorage.Shared.Format)
+local Net = require(ReplicatedStorage.Shared.Net)
+local Build = require(script.Parent.Build)
+local Builders = require(script.Parent.Builders)
+local Data = require(script.Parent.Data)
+local World = require(script.Parent.World)
+
+local C = Build.Colors
+local Notify = Net.event("Notify")
+
+local Plots = {}
+
+type Owned = {
+	slot: World.PlotSlot,
+	theme: Builders.Theme,
+	pads: { [string]: BasePart },
+	safeLabel: TextLabel?,
+}
+
+local owners: { [Player]: Owned } = {}
+local slotTaken: { [number]: Player } = {}
+
+-- Hook set by init so the match pad can start a match without a require cycle.
+Plots.onMatchPad = nil :: ((player: Player) -> ())?
+
+local function themeFor(player: Player): Builders.Theme
+	-- MVP: colour from the player's id; the club creator (M2) replaces this.
+	local rng = Random.new(math.abs(player.UserId) + 7)
+	local h = rng:NextNumber()
+	return {
+		primary = Color3.fromHSV(h, 0.65, 0.85),
+		secondary = Color3.fromHSV((h + 0.5) % 1, 0.55, 0.95),
+	}
+end
+
+local function atFn(slot: World.PlotSlot): Builders.At
+	return function(x: number, y: number, z: number): CFrame
+		return slot.cf * CFrame.new(x, y, z)
+	end
+end
+
+function Plots.incomePerSecond(player: Player): number
+	local d = Data.get(player)
+	if not d then
+		return 0
+	end
+	local total = 0
+	for id in d.Owned do
+		local def = Config.PadById[id]
+		if def then
+			total += def.income
+		end
+	end
+	return total
+end
+
+function Plots.spawnCFrame(player: Player): CFrame?
+	local o = owners[player]
+	if not o then
+		return nil
+	end
+	return o.slot.cf * CFrame.new(0, 4, 100)
+end
+
+function Plots.teleportHome(player: Player)
+	local cf = Plots.spawnCFrame(player)
+	local char = player.Character
+	if cf and char then
+		char:PivotTo(cf)
+	end
+end
+
+local function buildFacility(player: Player, id: string, animate: boolean)
+	local o = owners[player]
+	local builder = Builders[id]
+	if not o or not builder then
+		return
+	end
+	local m = Build.model(o.slot.facilities, id)
+	builder(m, atFn(o.slot), o.theme)
+	if animate then
+		local pivot = m:GetPivot()
+		m:ScaleTo(0.05)
+		m:PivotTo(pivot)
+		local v = Instance.new("NumberValue")
+		v.Value = 0.05
+		v.Changed:Connect(function(s)
+			if m.Parent then
+				m:ScaleTo(math.max(0.05, s))
+				m:PivotTo(pivot)
+			end
+		end)
+		local tw = TweenService:Create(v, TweenInfo.new(0.6, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Value = 1 })
+		tw.Completed:Connect(function()
+			v:Destroy()
+			if m.Parent then
+				m:ScaleTo(1)
+				m:PivotTo(pivot)
+			end
+		end)
+		tw:Play()
+	end
+end
+
+local function isAvailable(d: Data.PlayerData, def: Config.PadDef): boolean
+	if d.Owned[def.id] then
+		return false
+	end
+	return def.requires == nil or d.Owned[def.requires] == true
+end
+
+local refreshPads: (player: Player) -> ()
+
+local function tryBuy(player: Player, id: string)
+	local o = owners[player]
+	local d = Data.get(player)
+	local def = Config.PadById[id]
+	if not o or not d or not def or not isAvailable(d, def) then
+		return
+	end
+	if not Data.spend(player, def.price) then
+		return
+	end
+	d.Owned[id] = true
+	buildFacility(player, id, true)
+	player:SetAttribute("IncomePerSecond", Plots.incomePerSecond(player))
+	Notify:FireClient(player, { text = `Built {def.name}! +{Format.cash(def.income)}/s`, kind = "buy" })
+	refreshPads(player)
+end
+
+local function makePad(player: Player, def: Config.PadDef, slotIndex: number): BasePart
+	local o = owners[player] :: Owned
+	local x = -48 + (slotIndex - 1) * 12
+	local cf = o.slot.cf * CFrame.new(x, 0.25, 98)
+	local pad = Build.part(o.slot.pads, Vector3.new(8, 0.5, 8), cf, C.Red, { name = def.id, touch = true, material = Enum.Material.Neon })
+	pad:SetAttribute("Price", def.price)
+	Build.billboard(pad, `{def.name}\n{if def.price == 0 then "FREE" else Format.cash(def.price)}`, 4, nil, 26)
+	local debounce = false
+	pad.Touched:Connect(function(hit)
+		if debounce then
+			return
+		end
+		local char = hit:FindFirstAncestorOfClass("Model")
+		if not char or Players:GetPlayerFromCharacter(char) ~= player then
+			return
+		end
+		debounce = true
+		local d = Data.get(player)
+		if d and d.Cash >= def.price then
+			tryBuy(player, def.id)
+		else
+			Notify:FireClient(player, { text = `Need {Format.cash(def.price)} for {def.name}`, kind = "error" })
+		end
+		task.delay(1, function()
+			debounce = false
+		end)
+	end)
+	return pad
+end
+
+refreshPads = function(player: Player)
+	local o = owners[player]
+	local d = Data.get(player)
+	if not o or not d then
+		return
+	end
+	for _, pad in o.pads do
+		pad:Destroy()
+	end
+	o.pads = {}
+	local list = {}
+	for _, def in Config.Pads do
+		if isAvailable(d, def) then
+			table.insert(list, def)
+		end
+	end
+	table.sort(list, function(a, b)
+		return a.price < b.price
+	end)
+	for i, def in list do
+		if i > 9 then
+			break
+		end
+		o.pads[def.id] = makePad(player, def, i)
+	end
+end
+
+local function buildSafeAndMatchPad(player: Player)
+	local o = owners[player] :: Owned
+	local at = atFn(o.slot)
+	-- Club Safe
+	local safe = Build.part(o.slot.pads, Vector3.new(6, 5, 6), at(-20, 2.5, 78), C.Dark, { name = "Safe" })
+	Build.part(safe, Vector3.new(6.2, 1, 6.2), at(-20, 5.5, 78), C.Yellow)
+	local collect = Build.part(o.slot.pads, Vector3.new(10, 0.5, 10), at(-20, 0.25, 86), C.Yellow, { name = "CollectPad", touch = true, material = Enum.Material.Neon })
+	o.safeLabel = Build.billboard(safe, "CLUB SAFE\n$0", 6, C.Yellow, 28)
+	local cd = false
+	collect.Touched:Connect(function(hit)
+		if cd then
+			return
+		end
+		local char = hit:FindFirstAncestorOfClass("Model")
+		if not char or Players:GetPlayerFromCharacter(char) ~= player then
+			return
+		end
+		cd = true
+		local got = Data.collectSafe(player)
+		if got > 0 then
+			Notify:FireClient(player, { text = `Collected {Format.cash(got)}!`, kind = "cash" })
+		end
+		task.delay(0.5, function()
+			cd = false
+		end)
+	end)
+	-- Play match pad
+	local mp = Build.part(o.slot.pads, Vector3.new(12, 0.5, 12), at(30, 0.25, 82), C.Blue, { name = "MatchPad", touch = true, material = Enum.Material.Neon })
+	Build.billboard(mp, "⚽ PLAY MATCH\nvs CPU", 5, Color3.fromRGB(180, 220, 255), 28)
+	local mcd = false
+	mp.Touched:Connect(function(hit)
+		if mcd then
+			return
+		end
+		local char = hit:FindFirstAncestorOfClass("Model")
+		if not char or Players:GetPlayerFromCharacter(char) ~= player then
+			return
+		end
+		mcd = true
+		if Plots.onMatchPad then
+			Plots.onMatchPad(player)
+		end
+		task.delay(3, function()
+			mcd = false
+		end)
+	end)
+end
+
+local function claim(player: Player, d: Data.PlayerData)
+	local slot: World.PlotSlot? = nil
+	for _, s in World.plots do
+		if not slotTaken[s.index] then
+			slot = s
+			break
+		end
+	end
+	if not slot then
+		player:Kick("This server is full of clubs. Please join another server.")
+		return
+	end
+	slotTaken[slot.index] = player
+	owners[player] = { slot = slot, theme = themeFor(player), pads = {} }
+	player:SetAttribute("PlotIndex", slot.index)
+	for _, t in slot.signTexts do
+		t.Text = string.upper(`{player.DisplayName}'s Club`)
+	end
+	for _, def in Config.Pads do
+		if d.Owned[def.id] then
+			buildFacility(player, def.id, false)
+		end
+	end
+	buildSafeAndMatchPad(player)
+	refreshPads(player)
+	player:SetAttribute("IncomePerSecond", Plots.incomePerSecond(player))
+
+	-- offline earnings
+	if d.LastOnline > 0 then
+		local away = math.clamp(os.time() - d.LastOnline, 0, Config.OfflineMaxSeconds)
+		local earned = math.floor(Plots.incomePerSecond(player) * away * Config.OfflineRate)
+		if earned > 0 and away > 60 then
+			Data.addSafe(player, earned)
+			task.delay(3, function()
+				Notify:FireClient(player, {
+					text = `While you were away your club earned {Format.cash(earned)}! Collect it at the Club Safe.`,
+					kind = "popup",
+				})
+			end)
+		end
+	end
+	d.LastOnline = os.time()
+
+	if player.Character then
+		Plots.teleportHome(player)
+	end
+	player.CharacterAdded:Connect(function(char)
+		if player:GetAttribute("InMatch") then
+			return
+		end
+		task.defer(function()
+			char:WaitForChild("HumanoidRootPart", 5)
+			Plots.teleportHome(player)
+		end)
+	end)
+end
+
+local function release(player: Player)
+	local o = owners[player]
+	if not o then
+		return
+	end
+	o.slot.facilities:ClearAllChildren()
+	o.slot.pads:ClearAllChildren()
+	for _, t in o.slot.signTexts do
+		t.Text = "EMPTY PLOT"
+	end
+	slotTaken[o.slot.index] = nil
+	owners[player] = nil
+end
+
+function Plots.init()
+	Data.Loaded:Connect(claim)
+	Players.PlayerRemoving:Connect(release)
+
+	-- income tick + pad colours
+	task.spawn(function()
+		while true do
+			task.wait(1)
+			for player, o in owners do
+				local d = Data.get(player)
+				if d then
+					local inc = Plots.incomePerSecond(player)
+					Data.addSafe(player, inc)
+					if o.safeLabel then
+						o.safeLabel.Text = "CLUB SAFE\n" .. Format.cash(d.Safe)
+					end
+					for id, pad in o.pads do
+						local def = Config.PadById[id]
+						pad.Color = if d.Cash >= def.price then Color3.fromRGB(70, 220, 90) else Color3.fromRGB(220, 70, 70)
+					end
+				end
+			end
+		end
+	end)
+end
+
+return Plots
