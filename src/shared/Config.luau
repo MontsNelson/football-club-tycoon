@@ -136,6 +136,10 @@ Config.Match = {
 	WinTrophies = 3,
 	DrawTrophies = 1,
 	LossShare = 0.25,
+	-- Scout Tokens (earned only, never sold)
+	WinTokens = 3,
+	DrawTokens = 2,
+	LossTokens = 1,
 }
 
 ---------------------------------------------------------------- powers
@@ -176,5 +180,112 @@ Config.RivalClubs = {
 	{ name = "Copacabana Waves", primary = Color3.fromRGB(40, 160, 70), secondary = Color3.fromRGB(250, 215, 40) },
 	{ name = "Muralla Pirates", primary = Color3.fromRGB(240, 120, 30), secondary = Color3.fromRGB(25, 25, 25) },
 }
+
+
+---------------------------------------------------------------- footballers
+export type Rarity = "Common" | "Uncommon" | "Rare" | "Epic" | "Legendary"
+export type FootballerDef = {
+	id: string,
+	name: string,
+	rarity: Rarity,
+	pos: "GK" | "DEF" | "MID" | "FWD",
+	pace: number,
+	shot: number,
+	defense: number,
+}
+
+Config.StartTokens = 3
+Config.ScoutCost = 1 -- tokens per scout
+
+Config.Rarities = { "Common", "Uncommon", "Rare", "Epic", "Legendary" } :: { Rarity }
+Config.RarityInfo = {
+	-- odds in percent (must add up to 100). Shown to players exactly as written here.
+	-- bonus: % added to your facility income; flat: extra $/s.
+	Common = { odds = 55, bonus = 3, flat = 1, color = Color3.fromRGB(200, 205, 215), sellSeconds = 20 },
+	Uncommon = { odds = 27, bonus = 6, flat = 2, color = Color3.fromRGB(90, 220, 110), sellSeconds = 50 },
+	Rare = { odds = 12, bonus = 12, flat = 4, color = Color3.fromRGB(80, 160, 255), sellSeconds = 130 },
+	Epic = { odds = 5, bonus = 25, flat = 8, color = Color3.fromRGB(190, 90, 255), sellSeconds = 400 },
+	Legendary = { odds = 1, bonus = 50, flat = 16, color = Color3.fromRGB(255, 200, 40), sellSeconds = 1000 },
+}
+-- Pity: at most this many scouts in a row without Epic or better; the next one is guaranteed Epic+.
+Config.PityEvery = 30
+
+-- Squad size: base slots + slots from facilities.
+Config.BaseSquadSlots = 3
+Config.SquadSlotsFrom = {
+	Benches = 1, LockerRoom = 1, SmallStand = 2, Academy = 2, EastStand = 1,
+	NorthStand = 1, SouthStand = 1, YouthDorms = 2, StadiumFinish = 2,
+} :: { [string]: number }
+Config.MaxWalkers = 8 -- footballers shown training on the plot (performance)
+
+-- Transfer Market: a few specific footballers for Cash, no randomness in what you get.
+Config.MarketSize = 4
+Config.MarketRotateSeconds = 600
+Config.MarketWeights = { Common = 40, Uncommon = 35, Rare = 20, Epic = 5 } :: { [string]: number }
+-- price = max(min, facility income per second * seconds)
+Config.MarketPrice = {
+	Common = { min = 60, seconds = 60 },
+	Uncommon = { min = 250, seconds = 150 },
+	Rare = { min = 1200, seconds = 400 },
+	Epic = { min = 7000, seconds = 1200 },
+} :: { [string]: { min: number, seconds: number } }
+
+-- Academy: trains a free youth player every few minutes once built.
+Config.AcademySeconds = 600
+Config.AcademyDormsSeconds = 360 -- with Youth Dorms
+Config.AcademyOdds = { Common = 80, Uncommon = 18, Rare = 2 } :: { [string]: number }
+
+-- Original, made-up footballers (no real players).
+Config.Footballers = {
+	-- Common
+	{ id = "c01", name = "Sprinty Sam", rarity = "Common", pos = "MID", pace = 62, shot = 40, defense = 38 },
+	{ id = "c02", name = "Nutmeg Ned", rarity = "Common", pos = "FWD", pace = 55, shot = 52, defense = 30 },
+	{ id = "c03", name = "Wall Walter", rarity = "Common", pos = "DEF", pace = 40, shot = 30, defense = 60 },
+	{ id = "c04", name = "Safe Hands Sally", rarity = "Common", pos = "GK", pace = 35, shot = 25, defense = 62 },
+	{ id = "c05", name = "Chip Charlie", rarity = "Common", pos = "MID", pace = 50, shot = 55, defense = 40 },
+	{ id = "c06", name = "Corner Cora", rarity = "Common", pos = "MID", pace = 48, shot = 50, defense = 45 },
+	{ id = "c07", name = "Offside Ollie", rarity = "Common", pos = "FWD", pace = 60, shot = 50, defense = 25 },
+	{ id = "c08", name = "Long Throw Lenny", rarity = "Common", pos = "DEF", pace = 45, shot = 35, defense = 56 },
+	{ id = "c09", name = "Puddle Pete", rarity = "Common", pos = "DEF", pace = 42, shot = 32, defense = 55 },
+	{ id = "c10", name = "Bouncy Bea", rarity = "Common", pos = "FWD", pace = 58, shot = 48, defense = 30 },
+	{ id = "c11", name = "Muddy Mo", rarity = "Common", pos = "MID", pace = 52, shot = 44, defense = 46 },
+	{ id = "c12", name = "Lucky Lou", rarity = "Common", pos = "GK", pace = 38, shot = 22, defense = 58 },
+	-- Uncommon
+	{ id = "u01", name = "Volley Vinnie", rarity = "Uncommon", pos = "FWD", pace = 64, shot = 66, defense = 32 },
+	{ id = "u02", name = "Header Hank", rarity = "Uncommon", pos = "DEF", pace = 50, shot = 45, defense = 68 },
+	{ id = "u03", name = "Stepover Stella", rarity = "Uncommon", pos = "MID", pace = 68, shot = 58, defense = 40 },
+	{ id = "u04", name = "Slide Tackle Sid", rarity = "Uncommon", pos = "DEF", pace = 55, shot = 35, defense = 70 },
+	{ id = "u05", name = "Feint Felix", rarity = "Uncommon", pos = "MID", pace = 66, shot = 60, defense = 42 },
+	{ id = "u06", name = "Lob Lola", rarity = "Uncommon", pos = "FWD", pace = 60, shot = 68, defense = 30 },
+	{ id = "u07", name = "Glove Gus", rarity = "Uncommon", pos = "GK", pace = 40, shot = 28, defense = 70 },
+	{ id = "u08", name = "Turbo Tilly", rarity = "Uncommon", pos = "MID", pace = 74, shot = 52, defense = 38 },
+	{ id = "u09", name = "Big Bertie Boots", rarity = "Uncommon", pos = "DEF", pace = 46, shot = 50, defense = 66 },
+	-- Rare
+	{ id = "r01", name = "Cannon Carla", rarity = "Rare", pos = "FWD", pace = 70, shot = 80, defense = 35 },
+	{ id = "r02", name = "Tiki Taka Tom", rarity = "Rare", pos = "MID", pace = 72, shot = 70, defense = 55 },
+	{ id = "r03", name = "Iron Ivan", rarity = "Rare", pos = "DEF", pace = 60, shot = 45, defense = 82 },
+	{ id = "r04", name = "Rabona Rita", rarity = "Rare", pos = "FWD", pace = 76, shot = 75, defense = 30 },
+	{ id = "r05", name = "Spider Steve", rarity = "Rare", pos = "GK", pace = 45, shot = 30, defense = 84 },
+	{ id = "r06", name = "Curly Curve", rarity = "Rare", pos = "MID", pace = 68, shot = 78, defense = 48 },
+	{ id = "r07", name = "Dizzy Dribbler", rarity = "Rare", pos = "MID", pace = 80, shot = 66, defense = 40 },
+	-- Epic
+	{ id = "e01", name = "Captain Comet", rarity = "Epic", pos = "FWD", pace = 86, shot = 88, defense = 40 },
+	{ id = "e02", name = "The Great Wall", rarity = "Epic", pos = "DEF", pace = 66, shot = 50, defense = 92 },
+	{ id = "e03", name = "Maestro Max", rarity = "Epic", pos = "MID", pace = 80, shot = 84, defense = 62 },
+	{ id = "e04", name = "Octopus Otto", rarity = "Epic", pos = "GK", pace = 50, shot = 35, defense = 93 },
+	{ id = "e05", name = "Rocket Rosa", rarity = "Epic", pos = "FWD", pace = 92, shot = 82, defense = 36 },
+	-- Legendary
+	{ id = "l01", name = "Thunderfoot", rarity = "Legendary", pos = "FWD", pace = 94, shot = 98, defense = 45 },
+	{ id = "l02", name = "Mister Magic", rarity = "Legendary", pos = "MID", pace = 92, shot = 94, defense = 70 },
+	{ id = "l03", name = "The Fortress", rarity = "Legendary", pos = "GK", pace = 60, shot = 40, defense = 99 },
+} :: { FootballerDef }
+
+Config.FootballerById = {} :: { [string]: FootballerDef }
+Config.FootballersByRarity = {} :: { [string]: { FootballerDef } }
+for _, f in Config.Footballers do
+	Config.FootballerById[f.id] = f
+	Config.FootballersByRarity[f.rarity] = Config.FootballersByRarity[f.rarity] or {}
+	table.insert(Config.FootballersByRarity[f.rarity], f)
+end
 
 return Config

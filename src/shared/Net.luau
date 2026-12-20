@@ -15,6 +15,8 @@ local EVENTS = {
 	"Power", -- client -> server: (velocity, ballPos)
 	"OpenClub", -- server -> client: { name, primary, secondary, first }
 	"SetClub", -- client -> server: { name?, primary, secondary, random? }
+	"Squad", -- client -> server: { action = "state" | "scout" | "buy" | "sell", id?, uid? }
+	"SquadState", -- server -> client: tokens, squad, market, academy, reveal?
 }
 
 local Net = {}

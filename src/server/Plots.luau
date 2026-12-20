@@ -51,7 +51,8 @@ local function atFn(slot: World.PlotSlot): Builders.At
 	end
 end
 
-function Plots.incomePerSecond(player: Player): number
+-- Income from facilities only (used for market prices, so footballers don't feed back into them).
+function Plots.facilityIncome(player: Player): number
 	local d = Data.get(player)
 	if not d then
 		return 0
@@ -65,6 +66,54 @@ function Plots.incomePerSecond(player: Player): number
 	end
 	return total
 end
+
+-- Total income: facilities x (1 + footballer bonus %) + footballer flat $/s.
+function Plots.incomePerSecond(player: Player): number
+	local d = Data.get(player)
+	if not d then
+		return 0
+	end
+	local bonus, flat = 0, 0
+	for _, f in d.Squad do
+		local def = Config.FootballerById[f.id]
+		local info = def and Config.RarityInfo[def.rarity]
+		if info then
+			bonus += info.bonus
+			flat += info.flat
+		end
+	end
+	return math.floor(Plots.facilityIncome(player) * (1 + bonus / 100) + flat)
+end
+
+function Plots.squadSlots(player: Player): number
+	local d = Data.get(player)
+	local n = Config.BaseSquadSlots
+	if d then
+		for id, k in Config.SquadSlotsFrom do
+			if d.Owned[id] then
+				n += k
+			end
+		end
+	end
+	return n
+end
+
+function Plots.slotOf(player: Player): World.PlotSlot?
+	local o = owners[player]
+	return o and o.slot
+end
+
+function Plots.themeOf(player: Player): Builders.Theme?
+	local o = owners[player]
+	return o and o.theme
+end
+
+function Plots.refreshIncome(player: Player)
+	player:SetAttribute("IncomePerSecond", Plots.incomePerSecond(player))
+end
+
+-- Called after a facility is bought or the club is re-themed (set by init).
+Plots.onChanged = nil :: ((player: Player, rethemed: boolean) -> ())?
 
 function Plots.spawnCFrame(player: Player): CFrame?
 	local o = owners[player]
@@ -145,6 +194,9 @@ local function tryBuy(player: Player, id: string)
 		Notify:FireAllClients({ text = `{clubTitle(player, d)} finished their stadium! 🎉`, kind = "info" })
 	end
 	refreshPads(player)
+	if Plots.onChanged then
+		Plots.onChanged(player, false)
+	end
 end
 
 local function makePad(player: Player, def: Config.PadDef, slotIndex: number): BasePart
@@ -363,6 +415,9 @@ function Plots.applyClub(player: Player)
 		if d.Owned[def.id] then
 			buildFacility(player, def.id, false)
 		end
+	end
+	if Plots.onChanged then
+		Plots.onChanged(player, true)
 	end
 end
 

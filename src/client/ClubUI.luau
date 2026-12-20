@@ -208,7 +208,7 @@ function ClubUI.init()
 
 	-- HUD button to edit the club later
 	local hud = player.PlayerGui:WaitForChild("HUD")
-	local edit = button(hud, "🏟️ Club", UDim2.fromOffset(96, 36), UDim2.new(1, -106, 0, 48), Color3.fromRGB(90, 110, 200))
+	local edit = button(hud, "🏟️ Club", UDim2.fromOffset(96, 36), UDim2.new(0, 10, 0.38, 0), Color3.fromRGB(90, 110, 200))
 	stroke(edit, 2)
 	edit.Activated:Connect(function()
 		if player:GetAttribute("InMatch") then

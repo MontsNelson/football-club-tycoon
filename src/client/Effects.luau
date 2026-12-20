@@ -55,12 +55,23 @@ local function confetti(pos: Vector3)
 	Debris:AddItem(p, 3)
 end
 
+-- Confetti burst above the local character (scout reveals, academy players).
+function Effects.celebrate()
+	local char = player.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if root then
+		confetti(root.Position + Vector3.new(0, 6, 0))
+	end
+end
+
 function Effects.onFx(msg: any)
 	if type(msg) ~= "table" then
 		return
 	end
 	local kind = msg.kind
-	if kind == "Goal" then
+	if kind == "Confetti" then
+		Effects.celebrate()
+	elseif kind == "Goal" then
 		local mine = msg.team == player:GetAttribute("MatchTeam")
 		UI.bigText(if mine then "GOOOAL!" else "They scored...", if mine then Color3.fromRGB(255, 230, 60) else Color3.fromRGB(255, 120, 120), 2.5)
 		if typeof(msg.pos) == "Vector3" then

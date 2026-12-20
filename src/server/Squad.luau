@@ -1,0 +1,429 @@
+--!strict
+-- Footballers: scouting (shown odds + pity), Transfer Market (specific players for Cash),
+-- Academy (free youth player on a timer), selling, and the footballers that train on your plot.
+-- Scout Tokens are earned only (matches, start bonus); they are never sold for Robux.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Format = require(ReplicatedStorage.Shared.Format)
+local Net = require(ReplicatedStorage.Shared.Net)
+local Data = require(script.Parent.Data)
+local Plots = require(script.Parent.Plots)
+local RateLimit = require(script.Parent.RateLimit)
+local Rigs = require(script.Parent.Rigs)
+local Build = require(script.Parent.Build)
+
+local SquadR = Net.event("Squad")
+local SquadStateR = Net.event("SquadState")
+local Notify = Net.event("Notify")
+local FxR = Net.event("Fx")
+
+local Squad = {}
+
+local SKINS = {
+	Color3.fromRGB(255, 220, 180),
+	Color3.fromRGB(230, 180, 140),
+	Color3.fromRGB(190, 130, 90),
+	Color3.fromRGB(140, 90, 60),
+	Color3.fromRGB(95, 60, 40),
+}
+
+---------------------------------------------------------------- helpers
+local function weightedPick(rng: Random, weights: { [string]: number }, order: { string }): string
+	local total = 0
+	for _, k in order do
+		total += weights[k] or 0
+	end
+	local r = rng:NextNumber() * total
+	for _, k in order do
+		r -= weights[k] or 0
+		if r <= 0 then
+			return k
+		end
+	end
+	return order[1]
+end
+
+local function pickFrom(rng: Random, rarity: string): Config.FootballerDef
+	local list = Config.FootballersByRarity[rarity]
+	return list[rng:NextInteger(1, #list)]
+end
+
+local function hasRoom(player: Player, d: Data.PlayerData): boolean
+	return #d.Squad < Plots.squadSlots(player)
+end
+
+local function addFootballer(d: Data.PlayerData, id: string): number
+	local uid = d.NextUid
+	d.NextUid += 1
+	table.insert(d.Squad, { id = id, uid = uid })
+	return uid
+end
+
+local function rotation(): number
+	return os.time() // Config.MarketRotateSeconds
+end
+
+-- Same listings for everyone during a rotation (deterministic from the rotation number).
+local function marketListings(rot: number): { Config.FootballerDef }
+	local rng = Random.new(rot * 7919 + 13)
+	local out: { Config.FootballerDef } = {}
+	local seen: { [string]: boolean } = {}
+	local order = { "Common", "Uncommon", "Rare", "Epic" }
+	local tries = 0
+	while #out < Config.MarketSize and tries < 50 do
+		tries += 1
+		local def = pickFrom(rng, weightedPick(rng, Config.MarketWeights, order))
+		if not seen[def.id] then
+			seen[def.id] = true
+			table.insert(out, def)
+		end
+	end
+	return out
+end
+
+local function marketPrice(player: Player, def: Config.FootballerDef): number
+	local p = Config.MarketPrice[def.rarity]
+	return math.max(p.min, math.floor(Plots.facilityIncome(player) * p.seconds))
+end
+
+local function sellValue(player: Player, def: Config.FootballerDef): number
+	local info = Config.RarityInfo[def.rarity]
+	return math.max(10, math.floor(Plots.facilityIncome(player) * info.sellSeconds * 0.25))
+end
+
+local function academySeconds(d: Data.PlayerData): number
+	return if d.Owned.YouthDorms then Config.AcademyDormsSeconds else Config.AcademySeconds
+end
+
+---------------------------------------------------------------- state to client
+local function sendState(player: Player, reveal: { id: string, uid: number, guaranteed: boolean }?)
+	local d = Data.get(player)
+	if not d then
+		return
+	end
+	local rot = rotation()
+	if d.MarketBought.Rotation ~= rot then
+		d.MarketBought.Rotation = rot
+		d.MarketBought.Ids = {}
+	end
+	local market = {}
+	for i, def in marketListings(rot) do
+		market[i] = {
+			id = def.id,
+			price = marketPrice(player, def),
+			bought = d.MarketBought.Ids[def.id] == true,
+		}
+	end
+	local squad = {}
+	for i, f in d.Squad do
+		local def = Config.FootballerById[f.id]
+		squad[i] = { uid = f.uid, id = f.id, sell = if def then sellValue(player, def) else 0 }
+	end
+	SquadStateR:FireClient(player, {
+		tokens = d.Tokens,
+		pity = d.Pity,
+		slots = Plots.squadSlots(player),
+		squad = squad,
+		market = market,
+		marketEndsAt = (rot + 1) * Config.MarketRotateSeconds,
+		academyBuilt = d.Owned.Academy == true,
+		academyAt = d.AcademyAt,
+		reveal = reveal,
+	})
+end
+
+---------------------------------------------------------------- walkers on the plot
+type Walkers = { gen: number, folder: Folder?, rigs: { Model } }
+local walkers: { [Player]: Walkers } = {}
+
+local PITCH = { minX = -20, maxX = 20, minZ = -40, maxZ = 20 }
+
+local function randomPoint(slotCf: CFrame, rng: Random): Vector3
+	local x = rng:NextNumber(PITCH.minX, PITCH.maxX)
+	local z = rng:NextNumber(PITCH.minZ, PITCH.maxZ)
+	return (slotCf * CFrame.new(x, 3, z)).Position
+end
+
+local function rebuildWalkers(player: Player)
+	local d = Data.get(player)
+	local slot = Plots.slotOf(player)
+	local theme = Plots.themeOf(player)
+	local w = walkers[player] or { gen = 0, rigs = {} }
+	walkers[player] = w
+	w.gen += 1
+	local gen = w.gen
+	if w.folder then
+		w.folder:Destroy()
+		w.folder = nil
+	end
+	w.rigs = {}
+	if not d or not slot or not theme then
+		return
+	end
+	local folder = Instance.new("Folder")
+	folder.Name = "Footballers"
+	folder.Parent = slot.model
+	w.folder = folder
+
+	-- best footballers first
+	local list = table.clone(d.Squad)
+	local rank = {}
+	for i, r in Config.Rarities do
+		rank[r] = i
+	end
+	table.sort(list, function(a, b)
+		local da, db = Config.FootballerById[a.id], Config.FootballerById[b.id]
+		return (da and rank[da.rarity] or 0) > (db and rank[db.rarity] or 0)
+	end)
+
+	task.spawn(function()
+		local rng = Random.new()
+		for i, f in list do
+			if i > Config.MaxWalkers or w.gen ~= gen then
+				break
+			end
+			local def = Config.FootballerById[f.id]
+			if def then
+				local rig = Rigs.make(def.name, theme.primary, theme.secondary, SKINS[(f.uid % #SKINS) + 1])
+				if not rig or w.gen ~= gen or not folder.Parent then
+					if rig then
+						rig:Destroy()
+					end
+					break
+				end
+				local hum = rig:FindFirstChildOfClass("Humanoid") :: Humanoid
+				hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+				hum.WalkSpeed = 8 + def.pace / 12
+				local root = rig:FindFirstChild("HumanoidRootPart") :: BasePart
+				rig:PivotTo(CFrame.new(randomPoint(slot.cf, rng)))
+				local info = Config.RarityInfo[def.rarity]
+				local head = rig:FindFirstChild("Head") :: BasePart?
+				if head then
+					local tl = Build.billboard(head, `{def.name}\n{def.rarity} · {def.pos}`, 2.6, info.color, 18)
+					tl.Parent.Size = UDim2.fromOffset(180, 44)
+					;(tl.Parent :: BillboardGui).MaxDistance = 70
+				end
+				if def.rarity == "Legendary" or def.rarity == "Epic" then
+					local sp = Instance.new("Sparkles")
+					sp.SparkleColor = info.color
+					sp.Parent = root
+				end
+				rig.Parent = folder
+				pcall(function()
+					root:SetNetworkOwner(nil)
+				end)
+				table.insert(w.rigs, rig)
+			end
+		end
+		-- training loop: wander around the pitch, sometimes jump for joy
+		while w.gen == gen and folder.Parent do
+			task.wait(2)
+			for _, rig in w.rigs do
+				local hum = rig:FindFirstChildOfClass("Humanoid")
+				if hum and rig.Parent and rng:NextNumber() < 0.45 then
+					hum:MoveTo(randomPoint(slot.cf, rng))
+					if rng:NextNumber() < 0.08 then
+						hum.Jump = true
+					end
+				end
+			end
+		end
+	end)
+end
+
+---------------------------------------------------------------- actions
+local function doScout(player: Player, d: Data.PlayerData)
+	if d.Tokens < Config.ScoutCost then
+		Notify:FireClient(player, { text = "No Scout Tokens left. Play matches to earn more! 🎟️", kind = "error" })
+		return
+	end
+	if not hasRoom(player, d) then
+		Notify:FireClient(player, { text = "Squad full! Sell a player or build facilities for more slots.", kind = "error" })
+		return
+	end
+	d.Tokens -= Config.ScoutCost
+	d.ScoutCount += 1
+	local rng = Random.new()
+	local guaranteed = d.Pity >= Config.PityEvery - 1
+	local rarity: string
+	if guaranteed then
+		local w = { Epic = Config.RarityInfo.Epic.odds, Legendary = Config.RarityInfo.Legendary.odds }
+		rarity = weightedPick(rng, w, { "Epic", "Legendary" })
+	else
+		local w = {}
+		for _, r in Config.Rarities do
+			w[r] = Config.RarityInfo[r].odds
+		end
+		rarity = weightedPick(rng, w, Config.Rarities)
+	end
+	if rarity == "Epic" or rarity == "Legendary" then
+		d.Pity = 0
+	else
+		d.Pity += 1
+	end
+	local def = pickFrom(rng, rarity)
+	local uid = addFootballer(d, def.id)
+	Data.sync(player)
+	Plots.refreshIncome(player)
+	rebuildWalkers(player)
+	sendState(player, { id = def.id, uid = uid, guaranteed = guaranteed })
+	if rarity == "Legendary" then
+		Notify:FireAllClients({ text = `🌟 {player.DisplayName} scouted the LEGENDARY {def.name}!`, kind = "info" })
+	end
+end
+
+local function doBuy(player: Player, d: Data.PlayerData, id: any)
+	if type(id) ~= "string" then
+		return
+	end
+	local rot = rotation()
+	local def: Config.FootballerDef? = nil
+	for _, l in marketListings(rot) do
+		if l.id == id then
+			def = l
+		end
+	end
+	if not def then
+		sendState(player)
+		return
+	end
+	if d.MarketBought.Rotation ~= rot then
+		d.MarketBought.Rotation = rot
+		d.MarketBought.Ids = {}
+	end
+	if d.MarketBought.Ids[id] then
+		return
+	end
+	if not hasRoom(player, d) then
+		Notify:FireClient(player, { text = "Squad full! Sell a player or build facilities for more slots.", kind = "error" })
+		return
+	end
+	local price = marketPrice(player, def)
+	if not Data.spend(player, price) then
+		Notify:FireClient(player, { text = `You need {Format.cash(price)} to sign {def.name}.`, kind = "error" })
+		return
+	end
+	d.MarketBought.Ids[id] = true
+	addFootballer(d, def.id)
+	Plots.refreshIncome(player)
+	rebuildWalkers(player)
+	Notify:FireClient(player, { text = `✍️ Signed {def.name} ({def.rarity})!`, kind = "buy" })
+	sendState(player)
+end
+
+local function doSell(player: Player, d: Data.PlayerData, uid: any)
+	if type(uid) ~= "number" then
+		return
+	end
+	for i, f in d.Squad do
+		if f.uid == uid then
+			local def = Config.FootballerById[f.id]
+			local value = if def then sellValue(player, def) else 10
+			table.remove(d.Squad, i)
+			Data.addCash(player, value)
+			Plots.refreshIncome(player)
+			rebuildWalkers(player)
+			Notify:FireClient(player, { text = `Sold {if def then def.name else "player"} for {Format.cash(value)}`, kind = "cash" })
+			sendState(player)
+			return
+		end
+	end
+end
+
+local function onRequest(player: Player, msg: any)
+	if type(msg) ~= "table" or not RateLimit.allow(player, "Squad", 4, 6) then
+		return
+	end
+	local d = Data.get(player)
+	if not d then
+		return
+	end
+	local action = msg.action
+	if action == "state" then
+		sendState(player)
+	elseif action == "scout" then
+		doScout(player, d)
+	elseif action == "buy" then
+		doBuy(player, d, msg.id)
+	elseif action == "sell" then
+		doSell(player, d, msg.uid)
+	end
+end
+
+---------------------------------------------------------------- academy
+local function academyTick(player: Player, d: Data.PlayerData)
+	if not d.Owned.Academy then
+		return
+	end
+	local now = os.time()
+	if d.AcademyAt == 0 then
+		d.AcademyAt = now + academySeconds(d)
+		sendState(player)
+		return
+	end
+	if now < d.AcademyAt then
+		return
+	end
+	if not hasRoom(player, d) then
+		return -- waits until a slot is free
+	end
+	local rng = Random.new()
+	local rarity = weightedPick(rng, Config.AcademyOdds, { "Common", "Uncommon", "Rare" })
+	local def = pickFrom(rng, rarity)
+	addFootballer(d, def.id)
+	d.AcademyAt = now + academySeconds(d)
+	Plots.refreshIncome(player)
+	rebuildWalkers(player)
+	Notify:FireClient(player, { text = `🎓 Your Academy trained {def.name} ({def.rarity})! They joined your squad.`, kind = "buy" })
+	FxR:FireClient(player, { kind = "Confetti" })
+	sendState(player)
+end
+
+function Squad.init()
+	SquadR.OnServerEvent:Connect(onRequest)
+	Data.Loaded:Connect(function(player: Player, _d: Data.PlayerData)
+		-- wait for the plot to be claimed
+		local t0 = os.clock()
+		while not Plots.slotOf(player) and player.Parent and os.clock() - t0 < 10 do
+			task.wait(0.2)
+		end
+		Plots.refreshIncome(player)
+		rebuildWalkers(player)
+		sendState(player)
+	end)
+	Players.PlayerRemoving:Connect(function(player)
+		local w = walkers[player]
+		if w then
+			w.gen += 1
+			if w.folder then
+				w.folder:Destroy()
+			end
+		end
+		walkers[player] = nil
+	end)
+	task.spawn(function()
+		while true do
+			task.wait(5)
+			for _, player in Players:GetPlayers() do
+				local d = Data.get(player)
+				if d then
+					academyTick(player, d)
+				end
+			end
+		end
+	end)
+end
+
+-- Facilities changed (new slots, new colours, academy built): refresh everything.
+function Squad.onPlotChanged(player: Player, rethemed: boolean)
+	Plots.refreshIncome(player)
+	if rethemed then
+		rebuildWalkers(player)
+	end
+	sendState(player)
+end
+
+return Squad

@@ -31,3 +31,9 @@ Third-party: ProfileStore (Apache-2.0) in `src/server/Vendor`, license in `third
 - Club creator on first join: name (TextService-filtered), 2 club colours; reopen with the "Club" button. Colours re-theme the whole stadium.
 - Guide beam + arrow to the next pad; pads show price and income.
 - Testing aid: set `Config.DebugOwnAllInStudio = true` to start with everything built (Studio only, keep it `false` in commits).
+
+## Milestone 3 status
+- Footballers: 36 original made-up players in 5 rarities. Each one adds % income and $/s, and trains on your pitch (up to 8 shown).
+- Scouting with Scout Tokens (earned only: start 3, win 3 / draw 2 / loss 1). Odds shown in game (55/27/12/5/1 %); Epic or better guaranteed within 30 scouts.
+- Transfer Market: 4 specific players for Cash, same for everyone, new list every 10 min.
+- Youth Academy: a free player every 10 min (6 min with Youth Dorms). Squad slots grow with facilities (3 to 18). Sell for Cash (two taps).

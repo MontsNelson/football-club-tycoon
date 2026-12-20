@@ -11,6 +11,7 @@ local Data = require(script.Data)
 local Plots = require(script.Plots)
 local Match = require(script.Match)
 local Club = require(script.Club)
+local Squad = require(script.Squad)
 
 local _ = Net -- creates the remotes
 
@@ -22,6 +23,8 @@ Match.init({
 })
 Plots.onMatchPad = Match.request
 Club.init()
+Squad.init()
+Plots.onChanged = Squad.onPlotChanged
 Data.init()
 
 ---------------------------------------------------------------- creator title

@@ -23,6 +23,14 @@ local TEMPLATE = {
 	Equipped = "FireShot",
 	-- Club identity from the club creator. Name "" = not created yet.
 	Club = { Name = "", Primary = 1, Secondary = 10 },
+	-- Footballers (M3)
+	Tokens = Config.StartTokens,
+	Squad = {} :: { { id: string, uid: number } },
+	NextUid = 1,
+	Pity = 0, -- scouts since the last Epic+
+	ScoutCount = 0,
+	MarketBought = { Rotation = 0, Ids = {} :: { [string]: boolean } },
+	AcademyAt = 0, -- os.time() when the next youth player is ready (0 = not started)
 	LastOnline = 0,
 	PurchaseIds = {} :: { [string]: boolean }, -- ProcessReceipt idempotency (M5)
 }
@@ -76,6 +84,7 @@ function Data.sync(player: Player)
 	player:SetAttribute("Cash", d.Cash)
 	player:SetAttribute("Safe", d.Safe)
 	player:SetAttribute("Trophies", d.Trophies)
+	player:SetAttribute("Tokens", d.Tokens)
 	local ls = player:FindFirstChild("leaderstats")
 	if ls then
 		local cash = ls:FindFirstChild("Cash") :: NumberValue?
