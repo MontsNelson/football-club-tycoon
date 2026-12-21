@@ -140,7 +140,7 @@ local function renderSquad()
 			local c = card(squadGrid, def, UDim2.fromOffset(170, 126))
 			c.LayoutOrder = if f.starter then i else 100 + i
 			-- starter toggle: ★ = in your starting XI (gold = picked by you, white = filled in automatically)
-			local star = button(c, if f.starter then "★" else "☆", UDim2.fromOffset(30, 22), UDim2.new(1, -32, 0, 0), if f.picked then Color3.fromRGB(230, 170, 30) elseif f.starter then Color3.fromRGB(90, 110, 200) else Color3.fromRGB(70, 75, 95))
+			local star = button(c, if f.starter then "★" else "☆", UDim2.fromOffset(34, 30), UDim2.new(1, -36, 0, 22), if f.picked then Color3.fromRGB(230, 170, 30) elseif f.starter then Color3.fromRGB(90, 110, 200) else Color3.fromRGB(70, 75, 95))
 			star.ZIndex = 5
 			star.Activated:Connect(function()
 				SquadR:FireServer({ action = "starter", uid = f.uid })
@@ -293,9 +293,9 @@ function SquadUI.init()
 		local cur = if state then state.formation or 1 else 1
 		SquadR:FireServer({ action = "formation", index = cur % #Lineup.Formations + 1 })
 	end)
-	text(sp, "★ = starting XI (tap to pick). Your starters train on your pitch and play with you.", UDim2.new(1, 0, 0, 16), UDim2.new(0, 0, 1, -46), Color3.fromRGB(170, 175, 195))
+	text(sp, "★ = starting XI (tap to pick). Your starters train on your pitch and play with you.", UDim2.new(1, 0, 0, 16), UDim2.new(0, 0, 1, -64), Color3.fromRGB(170, 175, 195))
 	squadGrid = Instance.new("ScrollingFrame")
-	squadGrid.Size = UDim2.new(1, 0, 1, -82)
+	squadGrid.Size = UDim2.new(1, 0, 1, -100)
 	squadGrid.Position = UDim2.fromOffset(0, 32)
 	squadGrid.BackgroundTransparency = 1
 	squadGrid.ScrollBarThickness = 8

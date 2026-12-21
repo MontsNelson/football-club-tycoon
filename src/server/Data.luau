@@ -22,6 +22,8 @@ local TEMPLATE = {
 	TotalEarned = 0,
 	Powers = { FireShot = 1 } :: { [string]: number },
 	Equipped = "FireShot",
+	Boots = { Classic = 1 } :: { [string]: number }, -- owned boots and their level
+	BootsOn = "Classic",
 	-- Club identity from the club creator. Name "" = not created yet.
 	Club = { Name = "", Primary = 1, Secondary = 10, Shape = 2, Pattern = 1, Icon = 1 },
 	-- Footballers (M3)

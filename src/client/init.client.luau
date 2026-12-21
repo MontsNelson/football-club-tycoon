@@ -15,6 +15,7 @@ local SquadUI = require(script.SquadUI)
 local PowersUI = require(script.PowersUI)
 local PlayUI = require(script.PlayUI)
 local MatchGuide = require(script.MatchGuide)
+local BootsUI = require(script.BootsUI)
 
 UI.init()
 Effects.init()
@@ -25,6 +26,7 @@ SquadUI.init()
 PowersUI.init()
 PlayUI.init()
 MatchGuide.init()
+BootsUI.init()
 
 -- Hide the menu buttons on the left while playing a match.
 local function updateHudMenu()
@@ -39,7 +41,7 @@ local function updateHudMenu()
 	end
 	if inMatch then
 		-- close the Squad window too
-		for _, name in { "Squad" } do
+		for _, name in { "Squad", "Boots", "Powers" } do
 			local g = Players.LocalPlayer.PlayerGui:FindFirstChild(name)
 			if g then
 				for _, c in g:GetChildren() do

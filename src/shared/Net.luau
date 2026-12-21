@@ -6,6 +6,8 @@ local RunService = game:GetService("RunService")
 
 local EVENTS = {
 	"Notify", -- server -> client: { text, kind? }
+	"Boots", -- client -> server: { action, id }
+	"BootsState", -- server -> client: owned boots
 	"MatchState", -- server -> client: scoreboard / phase
 	"Fx", -- server -> client: { kind, ... } visual effects
 	"Kick", -- client -> server: (velocity, ballPos)

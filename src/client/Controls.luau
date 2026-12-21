@@ -311,6 +311,13 @@ local function step(dt: number)
 	end
 	UI.setStamina(stamina)
 	local speed = if frozen or stunned() then 0 elseif sprinting then M.SprintSpeed else M.WalkSpeed
+	if inMatch then
+		-- boots make you faster in matches
+		local bs = player:GetAttribute("BootSpeed")
+		if type(bs) == "number" then
+			speed *= 1 + math.clamp(bs, 0, 40) / 100
+		end
+	end
 	local c = player.Character
 	local tNow = workspace:GetServerTimeNow()
 	local slowT, boostT = c and c:GetAttribute("SlowUntil"), c and c:GetAttribute("BoostUntil")

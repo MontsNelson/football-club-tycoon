@@ -238,6 +238,37 @@ function Config.powerUpgradeCost(id: string, level: number): number
 end
 
 -- Match sizes for team modes
+---------------------------------------------------------------- football boots
+-- Bought with Cash (some also need Trophies), upgraded with Cash. Speed/shot are % bonuses at
+-- level 1; each upgrade level adds BootLevelSpeed / BootLevelShot more. Special boots add an
+-- effect to strong shots. Boots work the same in every match.
+export type BootDef = {
+	id: string, name: string, icon: string, order: number,
+	color: Color3, accent: Color3, material: Enum.Material,
+	price: number, trophies: number, speed: number, shot: number, special: string?, desc: string,
+}
+Config.Boots = {
+	Classic = { id = "Classic", name = "Classic Boots", icon = "👟", order = 1, color = Color3.fromRGB(245, 245, 245), accent = Color3.fromRGB(220, 40, 40), material = Enum.Material.SmoothPlastic, price = 0, trophies = 0, speed = 0, shot = 0, desc = "Your first pair. Upgrade them!" },
+	Swift = { id = "Swift", name = "Swift Blues", icon = "💨", order = 2, color = Color3.fromRGB(40, 120, 230), accent = Color3.fromRGB(255, 255, 255), material = Enum.Material.SmoothPlastic, price = 400, trophies = 0, speed = 5, shot = 3, desc = "Light boots for quick runs." },
+	Golden = { id = "Golden", name = "Golden Strikers", icon = "🥇", order = 3, color = Color3.fromRGB(240, 190, 40), accent = Color3.fromRGB(30, 30, 35), material = Enum.Material.Foil, price = 4000, trophies = 6, speed = 6, shot = 10, desc = "Shiny gold, powerful shots." },
+	Fire = { id = "Fire", name = "Fire Boots", icon = "🔥", order = 4, color = Color3.fromRGB(230, 70, 20), accent = Color3.fromRGB(255, 210, 50), material = Enum.Material.Neon, price = 20000, trophies = 15, speed = 7, shot = 12, special = "Fire", desc = "Strong shots catch fire: harder to save." },
+	Lightning = { id = "Lightning", name = "Lightning Boots", icon = "⚡", order = 5, color = Color3.fromRGB(80, 200, 255), accent = Color3.fromRGB(255, 255, 120), material = Enum.Material.Neon, price = 60000, trophies = 30, speed = 10, shot = 12, special = "Lightning", desc = "Strong shots fly like lightning." },
+	Ice = { id = "Ice", name = "Ice Boots", icon = "❄️", order = 6, color = Color3.fromRGB(190, 240, 255), accent = Color3.fromRGB(60, 140, 230), material = Enum.Material.Glass, price = 150000, trophies = 50, speed = 8, shot = 15, special = "Ice", desc = "Strong shots freeze the keeper." },
+} :: { [string]: BootDef }
+Config.BootMaxLevel = 10
+Config.BootLevelSpeed = 1 -- % per upgrade level
+Config.BootLevelShot = 1.5
+function Config.bootUpgradeCost(id: string, level: number): number
+	local def = Config.Boots[id]
+	local base = math.max(60, def.price * 0.25)
+	return math.floor(base * 1.6 ^ (level - 1) / 10 + 0.5) * 10
+end
+function Config.bootStats(id: string, level: number): (number, number)
+	local def = Config.Boots[id] or Config.Boots.Classic
+	local l = math.max(level, 1) - 1
+	return def.speed + l * Config.BootLevelSpeed, def.shot + l * Config.BootLevelShot
+end
+
 Config.TeamSizes = { 1, 2, 3, 4 } -- outfield players per team (each team always has a keeper too)
 Config.QuickFillSeconds = 15 -- after this, CPU players fill the empty slots
 Config.InviteSeconds = 20

@@ -18,6 +18,7 @@ local Data = require(script.Parent.Data)
 local RateLimit = require(script.Parent.RateLimit)
 local Rigs = require(script.Parent.Rigs)
 local Lineup = require(ReplicatedStorage.Shared.Lineup)
+local Boots = require(script.Parent.Boots)
 
 local A = Config.Arena
 local M = Config.Match
@@ -1622,13 +1623,38 @@ local function onKick(player: Player, vel: any, pos: any)
 	if not Net.isVector3(vel) or (pos ~= nil and not Net.isVector3(pos)) then
 		return
 	end
-	if vel.Magnitude > M.MaxKickSpeed then
-		vel = vel.Unit * M.MaxKickSpeed
+	-- boots: stronger shots, and special boots add an effect to strong shots
+	local boot, _, _, shotBonus = Boots.of(player)
+	local maxSpeed = M.MaxKickSpeed * (1 + shotBonus / 100)
+	vel *= 1 + shotBonus / 100
+	if vel.Magnitude > maxSpeed then
+		vel = vel.Unit * maxSpeed
 	end
 	if not canTouchBall(s, a, 8) then
 		return
 	end
 	applyKick(s, a, vel, pos)
+	if boot.special and vel.Magnitude > M.MaxKickSpeed * 0.6 then
+		s.powerShotId = s.shotId
+		if boot.special == "Fire" then
+			s.powerShotPenalty = 0.15
+			ballFire.Enabled = true
+			task.delay(1.2, function()
+				ballFire.Enabled = false
+			end)
+		elseif boot.special == "Lightning" then
+			s.powerShotPenalty = 0.2
+			ball.AssemblyLinearVelocity *= 1.12
+			fxAll(s, { kind = "Dash", from = a.root.Position, to = a.root.Position + vel.Unit * 14 })
+		elseif boot.special == "Ice" then
+			s.powerShotPenalty = 0.3
+			for _, k in s.keepers do
+				if k.team ~= a.team then
+					fxAll(s, { kind = "Ice", pos = k.root.Position })
+				end
+			end
+		end
+	end
 end
 
 local function onClaim(player: Player)

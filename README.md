@@ -58,3 +58,10 @@ Third-party: ProfileStore (Apache-2.0) in `src/server/Vendor`, license in `third
 - 9 badge shapes (incl. crown shield, round shield, star circle, burst) and 8 patterns.
 - Crowd in the stands that bobs and jumps on goals, corner flags.
 - Funny made-up footballer names (no real players).
+
+## Round 3 (feedback)
+- Matches: 1v1, 2v2, 3v3 and 4v4, always with keepers. Bigger pitch; CPU players hold formation positions.
+- Classic black-and-white ball, slide-tackle and dribble effects. The starter plot pitch is green grass.
+- Squad: starting XI (★ on each card) and formations 4-4-2 / 4-3-3 / 3-5-2. Starters train on your pitch in formation, subs warm up on the sideline, and your starters are your teammates in matches.
+- New players: free welcome pack (Rare or better), gifts during the first 20 minutes, daily reward with a 7-day streak, extra-easy first match.
+- Boots (👟 button): 6 boots bought with Cash (some need Trophies), 10 upgrade levels each. Faster running and stronger shots in every match. Fire / Lightning / Ice boots add effects to strong shots. Boots show on your feet.
