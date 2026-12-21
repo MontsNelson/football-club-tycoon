@@ -25,7 +25,7 @@ World.build()
 Plots.init()
 Match.init({
 	getIncome = Plots.incomePerSecond,
-	teleportHome = Plots.teleportHome,
+	teleportHome = Plots.teleportToSafe,
 })
 Plots.onMatchPad = Match.request
 Club.init()

@@ -14,6 +14,9 @@ local Plots = require(script.Parent.Plots)
 local RateLimit = require(script.Parent.RateLimit)
 local Rigs = require(script.Parent.Rigs)
 local Build = require(script.Parent.Build)
+local Match = require(script.Parent.Match)
+local Props = require(script.Parent.Props)
+local TweenService = game:GetService("TweenService")
 local Lineup = require(ReplicatedStorage.Shared.Lineup)
 
 local SquadR = Net.event("Squad")
@@ -209,6 +212,8 @@ local function rebuildWalkers(player: Player)
 					end
 					break
 				end
+				-- the club's active kit, with the footballer's name and a squad number on the back
+				pcall(Match.applyKit, rig, Match.clubInfo(player), string.upper(string.sub(def.name, 1, 12)), i)
 				local hum = rig:FindFirstChildOfClass("Humanoid") :: Humanoid
 				hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 				hum.WalkSpeed = 8 + def.pace / 12
@@ -235,9 +240,56 @@ local function rebuildWalkers(player: Player)
 				table.insert(w.rigs, rig)
 			end
 		end
+		-- a training ball that gets passed between the starters
+		local ball = Props.make("pitch/SoccerBall", slot.cf * CFrame.new(0, 0, -10), 1.6, false)
+		if not ball then
+			local b = Instance.new("Part")
+			b.Shape = Enum.PartType.Ball
+			b.Size = Vector3.new(1.6, 1.6, 1.6)
+			b.Color = Color3.new(1, 1, 1)
+			b.Anchored = true
+			local m = Instance.new("Model")
+			b.Parent = m
+			m.PrimaryPart = b
+			ball = m
+		end
+		local ballModel = ball :: Model
+		ballModel.Name = "TrainingBall"
+		for _, p in ballModel:GetDescendants() do
+			if p:IsA("BasePart") then
+				p.CanCollide = false
+				p.CanQuery = false
+			end
+		end
+		ballModel.Parent = folder
+		local holder: Model? = nil
+		local ballValue = Instance.new("CFrameValue")
+		ballValue.Value = ballModel:GetPivot()
+		ballValue.Changed:Connect(function(v)
+			if ballModel.Parent then
+				ballModel:PivotTo(v)
+			end
+		end)
+		local tick = 0
 		-- training: starters do short runs around their formation spot, subs warm up on the sideline
 		while w.gen == gen and folder.Parent do
 			task.wait(1.6)
+			tick += 1
+			-- pass the ball to another starter every couple of seconds
+			local starters = math.min(#starters, #w.rigs)
+			if starters >= 2 and tick % 2 == 0 then
+				local target = w.rigs[rng:NextInteger(1, starters)]
+				if target ~= holder then
+					local troot = target:FindFirstChild("HumanoidRootPart") :: BasePart?
+					if troot then
+						holder = target
+						local goal = CFrame.new(troot.Position + troot.CFrame.LookVector * 1.5 - Vector3.new(0, 2.2, 0))
+						local dist = (goal.Position - ballValue.Value.Position).Magnitude
+						local spin = CFrame.Angles(math.rad(dist * 40), 0, 0)
+						TweenService:Create(ballValue, TweenInfo.new(math.clamp(dist / 30, 0.3, 1.3), Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Value = goal * spin }):Play()
+					end
+				end
+			end
 			for _, rig in w.rigs do
 				local hum = rig:FindFirstChildOfClass("Humanoid")
 				local hp = homeOf[rig]

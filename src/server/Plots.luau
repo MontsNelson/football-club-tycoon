@@ -41,6 +41,9 @@ local function themeFor(d: Data.PlayerData): Builders.Theme
 		primary = cols[d.Club.Primary] or cols[1],
 		secondary = cols[d.Club.Secondary] or cols[10],
 		name = if d.Club.Name ~= "" then d.Club.Name else nil,
+		crest = if d.Club.Name ~= ""
+			then { Shape = d.Club.Shape, Pattern = d.Club.Pattern, Icon = d.Club.Icon, Primary = d.Club.Primary, Secondary = d.Club.Secondary }
+			else nil,
 	}
 end
 
@@ -223,6 +226,15 @@ function Plots.spawnCFrame(player: Player): CFrame?
 	return o.slot.cf * CFrame.new(0, 4, 100)
 end
 
+-- After a match: back next to the Club Safe, where the money is collected.
+function Plots.teleportToSafe(player: Player)
+	local o = owners[player]
+	local char = player.Character
+	if o and char then
+		char:PivotTo(o.slot.cf * CFrame.new(-13, 4, 82) * CFrame.Angles(0, math.rad(90), 0))
+	end
+end
+
 function Plots.teleportHome(player: Player)
 	local cf = Plots.spawnCFrame(player)
 	local char = player.Character
@@ -306,15 +318,58 @@ local function tryBuy(player: Player, id: string)
 	end
 end
 
+-- Where each pad appears: on the spot where that facility will be built (plot-local x, z).
+-- Facilities high up (roof, VIP boxes...) get a spot on the ground nearby.
+local PAD_SPOTS: { [string]: { number } } = {
+	DirtPitch = { 0, -10 }, TicketBooth = { 32, 52 }, Benches = { 29, -10 }, Flags = { 24, 108 },
+	GrassPitch = { 0, -10 }, Trees = { 76, 84 }, Cones = { -35, -95 }, Fountain = { 14, 66 },
+	SnackKiosk = { 55, 30 }, LockerRoom = { -58, 45 }, PracticeGoals = { -64, -87 }, BurgerStand = { 64, 10 },
+	Floodlights = { 32, 36 }, Gym = { -68, -15 }, SmallStand = { -42, -10 }, Parking = { 71, -40 },
+	MedicalRoom = { -68, 16 }, ClubStatue = { -42, 66 }, Academy = { 45, -82 }, EastStand = { 42, -10 },
+	ClubBus = { 78, -40 }, FanShop = { -55, 85 }, NorthStand = { 0, -58 }, YouthDorms = { 75, -88 },
+	Scoreboard = { 0, -80 }, PressBox = { 58, -14 }, SouthStand = { 0, 38 }, MerchStall = { -72, 66 },
+	TicketGates = { -30, 100 }, BigScreen = { 0, 57 }, TrophyRoom = { 62, 50 }, Roof = { -40, 36 },
+	VIPBoxes = { -60, -40 }, StadiumFinish = { 40, 38 },
+}
+local STADIUM_LEVEL_SPOT = { -6, 72 }
+
 local function makePad(player: Player, def: Config.PadDef, slotIndex: number): BasePart
 	local o = owners[player] :: Owned
-	-- row centred in front of the spawn, alternating left/right: 0, +11, -11, +22...
-	local k = slotIndex - 1
-	local x = (if k % 2 == 1 then 1 else -1) * math.ceil(k / 2) * 11
-	local cf = o.slot.cf * CFrame.new(x, 0.25, 86)
+	local spot = PAD_SPOTS[def.id] or (if string.match(def.id, "^StadiumLv") then STADIUM_LEVEL_SPOT else nil)
+	local cf: CFrame
+	if spot then
+		cf = o.slot.cf * CFrame.new(spot[1], 0.25, spot[2])
+	else
+		-- fallback: a row in front of the spawn
+		local k = slotIndex - 1
+		local x = (if k % 2 == 1 then 1 else -1) * math.ceil(k / 2) * 11
+		cf = o.slot.cf * CFrame.new(x, 0.25, 86)
+	end
 	local pad = Build.part(o.slot.pads, Vector3.new(8, 0.5, 8), cf, C.Red, { name = def.id, touch = true, material = Enum.Material.Neon })
 	pad:SetAttribute("Price", def.price)
-	Build.billboard(pad, `{def.name}\n{if def.price == 0 then "FREE" else Format.cash(def.price)}  (+{Format.cash(def.income)}/s)`, 4, nil, 26)
+	local bbLabel = Build.billboard(pad, `{def.name}\n{if def.price == 0 then "FREE" else Format.cash(def.price)}  (+{Format.cash(def.income)}/s)`, 4, nil, 26)
+	local bb = bbLabel.Parent :: BillboardGui
+	bb.MaxDistance = 220
+	-- press E (or tap) to build, as well as stepping on the pad
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.ActionText = if def.price == 0 then "Build" else `Build ({Format.cash(def.price)})`
+	prompt.ObjectText = def.name
+	prompt.HoldDuration = 0.3
+	prompt.MaxActivationDistance = 12
+	prompt.RequiresLineOfSight = false
+	prompt.Parent = pad
+	prompt.Triggered:Connect(function(who)
+		if who ~= player then
+			Notify:FireClient(who, { text = "This is another club's pad.", kind = "error" })
+			return
+		end
+		local d = Data.get(player)
+		if d and d.Cash >= def.price then
+			tryBuy(player, def.id)
+		else
+			Notify:FireClient(player, { text = `Need {Format.cash(def.price)} for {def.name}`, kind = "error" })
+		end
+	end)
 	local debounce = true
 	task.delay(1.5, function()
 		debounce = false
@@ -360,10 +415,8 @@ refreshPads = function(player: Player)
 	table.sort(list, function(a, b)
 		return a.price < b.price
 	end)
+	-- every pad sits on its own facility's spot, so all available ones are shown
 	for i, def in list do
-		if i > 9 then
-			break
-		end
 		o.pads[def.id] = makePad(player, def, i)
 	end
 	-- the cheapest pad is marked; the client draws a guide beam to it

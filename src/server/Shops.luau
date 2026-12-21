@@ -330,6 +330,52 @@ local function ticketSales(player: Player)
 	FxR:FireClient(player, { kind = "Confetti" })
 end
 
+-- Work clothes: the chef wears a white hat and an apron; the other staff wear the club kit
+-- with "STAFF" on the back and a cap in the club colour.
+local function npcPart(rig: Model, size: Vector3, color: Color3, cf: CFrame, shape: Enum.PartType?, material: Enum.Material?)
+	local p = Instance.new("Part")
+	p.Size = size
+	p.Color = color
+	p.Material = material or Enum.Material.Fabric
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	if shape then
+		p.Shape = shape
+	end
+	p.CFrame = cf
+	p.Parent = rig
+	return p
+end
+
+local function dressNpc(rig: Model, shop: string, owner: Player?, primary: Color3, secondary: Color3)
+	local head = rig:FindFirstChild("Head") :: BasePart?
+	local torso = (rig:FindFirstChild("UpperTorso") or rig:FindFirstChild("Torso")) :: BasePart?
+	if not head or not torso then
+		return
+	end
+	local top = head.CFrame * CFrame.new(0, head.Size.Y / 2, 0)
+	if shop == "Snacks" then
+		-- chef: tall white hat and a red apron
+		npcPart(rig, Vector3.new(1.3, 0.9, 1.3), Color3.new(1, 1, 1), top * CFrame.new(0, 0.4, 0) * CFrame.Angles(0, 0, math.pi / 2), Enum.PartType.Cylinder)
+		npcPart(rig, Vector3.new(1.7, 1.7, 1.7), Color3.new(1, 1, 1), top * CFrame.new(0, 1.1, 0), Enum.PartType.Ball)
+		npcPart(rig, Vector3.new(torso.Size.X * 0.8, torso.Size.Y * 0.95, 0.1), Color3.fromRGB(200, 40, 40), torso.CFrame * CFrame.new(0, -0.1, -torso.Size.Z / 2 - 0.05))
+		return
+	end
+	if owner then
+		pcall(Match.applyKit, rig, Match.clubInfo(owner), "STAFF", if shop == "Tickets" then 1 else 7)
+	end
+	-- cap with a peak
+	npcPart(rig, Vector3.new(0.5, 1.25, 1.25), primary, top * CFrame.new(0, 0.1, 0) * CFrame.Angles(0, 0, math.pi / 2), Enum.PartType.Cylinder)
+	npcPart(rig, Vector3.new(1.1, 0.12, 0.7), secondary, top * CFrame.new(0, -0.05, -0.75))
+	-- name badge on the chest
+	local badge = npcPart(rig, Vector3.new(0.7, 0.35, 0.05), Color3.new(1, 1, 1), torso.CFrame * CFrame.new(-torso.Size.X / 4, torso.Size.Y / 4, -torso.Size.Z / 2 - 0.04), nil, Enum.Material.SmoothPlastic)
+	badge.Name = "Badge"
+end
+
 local function spawnNpc(spot: BasePart)
 	task.wait(1) -- let the build animation finish
 	if not spot.Parent then
@@ -356,6 +402,7 @@ local function spawnNpc(spot: BasePart)
 		end
 	end
 	rig:PivotTo(spot.CFrame * CFrame.Angles(0, math.pi, 0))
+	dressNpc(rig, shop, owner, primary, secondary)
 	rig.Parent = spot.Parent
 	local root = rig:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if not root then

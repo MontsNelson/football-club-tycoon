@@ -8,6 +8,8 @@
 --   east  (+X): East Stand (+Press Box), Snack Kiosk, Burger Stand, Car Park + Club Bus, Trophy Room
 --   south (+Z): South Stand, Big Screen, Ticket Booth, Club Safe, Fountain, Statue, buy pads, entrance
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Crest = require(ReplicatedStorage.Shared.Crest)
 local Build = require(script.Parent.Build)
 local Props = require(script.Parent.Props)
 local C = Build.Colors
@@ -24,7 +26,7 @@ local function metal(part: BasePart): BasePart
 end
 
 export type At = (x: number, y: number, z: number) -> CFrame
-export type Theme = { primary: Color3, secondary: Color3, name: string? }
+export type Theme = { primary: Color3, secondary: Color3, name: string?, crest: Crest.CrestData? }
 
 local Builders: { [string]: (m: Model, at: At, theme: Theme) -> () } = {}
 
@@ -72,6 +74,21 @@ local function stand(m: Model, at: At, theme: Theme, side: string)
 	-- back wall: dark cladding with a thin club-colour stripe
 	Build.part(m, Vector3.new(1, 13, s.length), f(TIERS * TIER_DEPTH, 6.5, 0), CLAD)
 	Build.part(m, Vector3.new(1.1, 0.8, s.length), f(TIERS * TIER_DEPTH, 10, 0), theme.primary, { collide = false })
+	-- the club badge on the outside of the stand
+	if theme.crest then
+		local board = Build.part(m, Vector3.new(0.4, 9, 9), f(TIERS * TIER_DEPTH + 0.7, 6.5, 0), CLAD, { collide = false })
+		local sg = Instance.new("SurfaceGui")
+		sg.Face = Enum.NormalId.Right -- local +X: facing away from the pitch
+		sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		sg.PixelsPerStud = 30
+		sg.LightInfluence = 0.4
+		local holder = Instance.new("Frame")
+		holder.BackgroundTransparency = 1
+		holder.Size = UDim2.fromScale(1, 1)
+		holder.Parent = sg
+		Crest.render(holder, theme.crest)
+		sg.Parent = board
+	end
 end
 
 local function standRoof(m: Model, at: At, theme: Theme, side: string)
@@ -135,7 +152,15 @@ local function room(m: Model, at: At, x: number, z: number, size: Vector3, wall:
 	local _ = top
 end
 
+-- Trees: free Toolbox trees (oak, birch, pine...), with a simple block tree as fallback.
+local TREE_KINDS = { "Oak1", "Birch2", "Oak2", "Branched1", "Oak3", "Birch3", "Pine2", "Branched2" }
 local function tree(m: Model, at: At, x: number, z: number, h: number)
+	local kind = TREE_KINDS[(math.floor(x * 7 + z * 3) % #TREE_KINDS) + 1]
+	local model = Props.make("park/TreePack", at(x, 0, z) * CFrame.Angles(0, math.rad((x * 31 + z * 17) % 360), 0), h * 2 + 6, false, kind)
+	if model then
+		model.Parent = m
+		return
+	end
 	Build.part(m, Vector3.new(1.6, h, 1.6), at(x, h / 2, z), C.Wood)
 	Build.part(m, Vector3.new(7, 7, 7), at(x, h + 2, z), C.GrassDark, { shape = Enum.PartType.Ball, collide = false })
 	Build.part(m, Vector3.new(5, 5, 5), at(x + 1.2, h + 4.2, z - 0.8), C.Grass, { shape = Enum.PartType.Ball, collide = false })
@@ -151,16 +176,25 @@ Builders.DirtPitch = function(m, at, _theme)
 		local mud = Build.part(m, Vector3.new(10, 0.32, 7), at(0, 0.11, z), C.Dirt, { collide = false })
 		mud.Material = Enum.Material.Ground
 	end
-	smallGoal(m, at, NORTH_EDGE + 1, C.Wood)
-	smallGoal(m, at, SOUTH_EDGE - 1, C.Wood)
+	local goals = Instance.new("Model")
+	goals.Name = "DirtGoals"
+	goals.Parent = m
+	smallGoal(goals, at, NORTH_EDGE + 1, C.Wood)
+	smallGoal(goals, at, SOUTH_EDGE - 1, C.Wood)
 end
 
 Builders.TicketBooth = function(m, at, theme)
 	npcSpot(m, at(32, 3, 57.5), "Tickets", "Ticket Seller")
-	Build.part(m, Vector3.new(10, 8, 8), at(32, 4, 52), theme.primary)
-	Build.part(m, Vector3.new(6, 3, 0.4), at(32, 5, 56.1), C.Glass, { transparency = 0.4 })
-	Build.part(m, Vector3.new(12, 1, 10), at(32, 8.5, 52), theme.secondary)
-	local s = Build.part(m, Vector3.new(9, 2, 0.4), at(32, 10, 56), C.White)
+	-- free Toolbox ticket booth, with the club-coloured sign on top; a block booth if it is missing
+	local booth = Props.make("tickets/TicketBoothBig", at(32, 0, 52) * CFrame.Angles(0, math.pi, 0), 10, true)
+	if booth then
+		booth.Parent = m
+	else
+		Build.part(m, Vector3.new(10, 8, 8), at(32, 4, 52), theme.primary)
+		Build.part(m, Vector3.new(6, 3, 0.4), at(32, 5, 56.1), C.Glass, { transparency = 0.4 })
+		Build.part(m, Vector3.new(12, 1, 10), at(32, 8.5, 52), theme.secondary)
+	end
+	local s = Build.part(m, Vector3.new(9, 2, 0.4), at(32, 11, 56), theme.secondary)
 	label(s, "TICKETS")
 end
 
@@ -186,6 +220,44 @@ Builders.GrassPitch = function(m, at, _theme)
 	line(0.4, PITCH_L, -PITCH_W / 2, PITCH_Z)
 	line(0.4, PITCH_L, PITCH_W / 2, PITCH_Z)
 	line(PITCH_W, 0.4, 0, PITCH_Z)
+	-- centre circle and spot
+	local R, N = 7, 28
+	for i = 0, N - 1 do
+		local a = (i + 0.5) / N * math.pi * 2
+		local seg = Build.part(m, Vector3.new(0.4, 0.05, 2 * math.pi * R / N + 0.1), at(math.cos(a) * R, 0.3, PITCH_Z + math.sin(a) * R) * CFrame.Angles(0, -a, 0), C.White, { collide = false })
+		seg.CastShadow = false
+	end
+	Build.part(m, Vector3.new(0.8, 0.05, 0.8), at(0, 0.31, PITCH_Z), C.White, { collide = false, shape = Enum.PartType.Cylinder }).CFrame = at(0, 0.31, PITCH_Z) * CFrame.Angles(0, 0, math.pi / 2)
+	-- penalty boxes, goal boxes and penalty spots at both ends
+	for _, dir in { 1, -1 } do
+		local edge = if dir == 1 then NORTH_EDGE else SOUTH_EDGE
+		local bw, bd = 26, 9
+		line(bw, 0.4, 0, edge + dir * bd)
+		line(0.4, bd, -bw / 2, edge + dir * bd / 2)
+		line(0.4, bd, bw / 2, edge + dir * bd / 2)
+		local gw, gd = 14, 3.5
+		line(gw, 0.4, 0, edge + dir * gd)
+		line(0.4, gd, -gw / 2, edge + dir * gd / 2)
+		line(0.4, gd, gw / 2, edge + dir * gd / 2)
+		line(0.8, 0.8, 0, edge + dir * 6.5)
+	end
+	-- real goals (free Toolbox model) instead of the wooden starter ones
+	local dirt = m.Parent and m.Parent:FindFirstChild("DirtPitch")
+	local old = dirt and dirt:FindFirstChild("DirtGoals")
+	local placed = 0
+	for _, dir in { 1, -1 } do
+		local edge = if dir == 1 then NORTH_EDGE else SOUTH_EDGE
+		-- the model's open side faces -Z; turn it to face the pitch
+		local yaw = if dir == 1 then math.pi else 0
+		local g = Props.make("pitch/Goal2", at(0, 0, edge - dir * 2.5) * CFrame.Angles(0, yaw, 0), 13, false)
+		if g then
+			g.Parent = m
+			placed += 1
+		end
+	end
+	if old and placed == 2 then
+		old:Destroy()
+	end
 end
 
 Builders.Cones = function(m, at, _theme)
@@ -287,19 +359,19 @@ Builders.Scoreboard = function(m, at, theme)
 end
 
 Builders.TrophyRoom = function(m, at, theme)
-	Build.part(m, Vector3.new(16, 10, 12), at(62, 5, 50), C.White)
-	Build.part(m, Vector3.new(18, 1, 14), at(62, 10.5, 50), theme.primary)
-	Build.part(m, Vector3.new(10, 5, 0.4), at(62, 4.5, 43.9), C.Glass, { transparency = 0.3 })
-	-- giant golden cup on the roof
-	local gold = Color3.fromRGB(255, 200, 50)
-	Build.part(m, Vector3.new(3, 1, 3), at(62, 11.5, 50), gold, { material = Enum.Material.Metal })
-	Build.part(m, Vector3.new(1, 3, 1), at(62, 13.5, 50), gold, { material = Enum.Material.Metal })
-	Build.part(m, Vector3.new(5, 4, 5), at(62, 17, 50), gold, { material = Enum.Material.Metal, shape = Enum.PartType.Cylinder })
-	local s = Build.part(m, Vector3.new(14, 2.4, 0.4), at(62, 8, 43.6), theme.secondary)
-	Build.sign(s, Enum.NormalId.Front, "TROPHY ROOM", C.Dark)
-	for _, x in { 58, 66 } do -- plinths for the cups (Props)
-		Build.part(m, Vector3.new(3, 3, 3), at(x, 1.5, 41), C.Dark, { material = Enum.Material.Marble })
+	-- walk-in trophy room: cups on marble plinths in glass cases (cups come from Props)
+	room(m, at, 62, 50, Vector3.new(18, 11, 14), C.White, theme.primary, C.Path, "TROPHY ROOM", theme.secondary)
+	for _, x in { 56, 62, 68 } do
+		Build.part(m, Vector3.new(3, 3, 3), at(x, 1.9, 45.5), C.White, { material = Enum.Material.Marble })
+		Build.part(m, Vector3.new(3.2, 4, 3.2), at(x, 5.4, 45.5), C.Glass, { transparency = 0.75, collide = false })
+		local spot = Build.part(m, Vector3.new(1, 0.2, 1), at(x, 10.6, 45.5), C.White, { transparency = 1, collide = false })
+		Build.light(spot, Color3.fromRGB(255, 235, 200), 8, 1.2, true)
 	end
+	-- giant golden cup on the roof
+	local gold = Color3.fromRGB(230, 185, 70)
+	Build.part(m, Vector3.new(3, 1, 3), at(62, 12.5, 50), gold, { material = Enum.Material.Metal })
+	Build.part(m, Vector3.new(1, 3, 1), at(62, 14.5, 50), gold, { material = Enum.Material.Metal })
+	Build.part(m, Vector3.new(5, 4, 5), at(62, 18, 50), gold, { material = Enum.Material.Metal, shape = Enum.PartType.Cylinder })
 end
 
 Builders.Roof = function(m, at, theme)
@@ -437,9 +509,23 @@ Builders.ClubStatue = function(m, at, theme)
 end
 
 Builders.YouthDorms = function(m, at, theme)
-	hut(m, at, 75, -88, Vector3.new(12, 12, 20), theme.secondary, theme.primary, "DORMS")
-	for i = -1, 1 do
-		Build.part(m, Vector3.new(0.4, 2.4, 3), at(68.9, 8, -88 + i * 6), C.Glass, { transparency = 0.3 })
+	-- walk-in chill area: sofa, TV, bean bags, games table (sofa and drinks machine come from Props)
+	room(m, at, 75, -88, Vector3.new(16, 11, 20), theme.secondary, theme.primary, C.Path, "DORMS")
+	local rug = Build.part(m, Vector3.new(8, 0.1, 6), at(75, 0.45, -90), theme.primary, { collide = false })
+	rug.Material = Enum.Material.Fabric
+	local tv = Build.part(m, Vector3.new(7, 4, 0.3), at(75, 5.5, -97.3), C.Dark)
+	Build.sign(tv, Enum.NormalId.Front, "⚽ MATCH OF THE DAY", Color3.fromRGB(120, 255, 140))
+	for i, x in { 71, 79 } do -- bean bags
+		local bag = Build.part(m, Vector3.new(2.6, 2, 2.6), at(x, 1.4, -86), if i == 1 then theme.primary else theme.secondary, { shape = Enum.PartType.Ball })
+		bag.Material = Enum.Material.Fabric
+	end
+	-- table football
+	Build.part(m, Vector3.new(4, 0.6, 2.4), at(80, 3, -81), C.Grass)
+	Build.part(m, Vector3.new(4.2, 1, 2.6), at(80, 2.4, -81), C.Wood)
+	for _, dx in { -1.6, 1.6 } do
+		for _, dz in { -1, 1 } do
+			Build.part(m, Vector3.new(0.3, 2.2, 0.3), at(80 + dx, 1.3, -81 + dz), C.Wood)
+		end
 	end
 end
 
@@ -452,8 +538,9 @@ Builders.PressBox = function(m, at, theme)
 end
 
 Builders.MerchStall = function(m, at, theme)
-	hut(m, at, -72, 66, Vector3.new(10, 6, 8), theme.primary, theme.secondary, "MERCH")
-	Build.part(m, Vector3.new(2, 2, 2), at(-72, 8, 66), C.White, { shape = Enum.PartType.Ball })
+	-- walk-in market: food stands and club merch inside (models from Props), with a snack seller
+	room(m, at, -72, 64, Vector3.new(14, 10, 16), C.White, theme.primary, C.Path, "MARKET", theme.secondary)
+	npcSpot(m, at(-72, 3.2, 61), "Snacks", "Market Max")
 end
 
 Builders.TicketGates = function(m, at, theme)

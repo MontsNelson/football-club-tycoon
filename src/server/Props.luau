@@ -60,7 +60,15 @@ Props.List = {
 	{ facility = "FanShop", model = "merch/ClothingRack", pos = { -61, F, 90 }, size = 5 },
 	{ facility = "FanShop", model = "merch/Scarf", pos = { -52.5, 4, 79 }, size = 1.6 },
 	{ facility = "FanShop", model = "fans/FoamFinger", pos = { -57.5, 4, 79 }, size = 2 },
-	{ facility = "MerchStall", model = "merch/ClothingRack", pos = { -64.5, 0, 70 }, size = 5 },
+	-- market (walk-in, back wall at z 56): food stands and merch
+	{ facility = "MerchStall", model = "food/HotDogStand", pos = { -76, F, 59 }, size = 6, collide = true },
+	{ facility = "MerchStall", model = "food/PopcornCart", pos = { -68, F, 59 }, size = 6, collide = true },
+	{ facility = "MerchStall", model = "drinks/VendingSoda", pos = { -66.5, F, 67 }, yaw = -90, size = 6.5, collide = true },
+	{ facility = "MerchStall", model = "merch/ClothingRack", pos = { -77, F, 67 }, yaw = 90, size = 5 },
+	{ facility = "MerchStall", model = "merch/Scarf", pos = { -77, 5.5, 57 }, size = 1.6 },
+	-- dorms chill area (walk-in, back wall at z -98)
+	{ facility = "YouthDorms", model = "vip/Sofa", pos = { 75, F, -92 }, size = 8, collide = true },
+	{ facility = "YouthDorms", model = "drinks/VendingBloxy", pos = { 69, F, -82 }, yaw = 90, size = 6, collide = true },
 	-- locker room (walk-in)
 	{ facility = "LockerRoom", model = "locker/Locker", pos = { -63, F, 38.8 }, size = 9, collide = true },
 	{ facility = "LockerRoom", model = "locker/Locker", pos = { -53, F, 38.8 }, size = 9, collide = true },
@@ -90,8 +98,9 @@ Props.List = {
 	-- statue: the figure on the plinth
 	{ facility = "ClubStatue", model = "statue/SoccerStatue", pos = { -42, 4, 66 }, size = 9, collide = true },
 	-- trophy room: cups on plinths by the window
-	{ facility = "TrophyRoom", model = "trophies/ChallengeCup", pos = { 58, 3, 41 }, size = 3 },
-	{ facility = "TrophyRoom", model = "trophies/ChampCup", pos = { 66, 3, 41 }, size = 3.4 },
+	{ facility = "TrophyRoom", model = "trophies/ChallengeCup", pos = { 56, 3.4, 45.5 }, size = 2.6 },
+	{ facility = "TrophyRoom", model = "trophies/ChampCup", pos = { 62, 3.4, 45.5 }, size = 3.2 },
+	{ facility = "TrophyRoom", model = "boots/Cleat", pos = { 68, 3.4, 45.5 }, size = 2.2 },
 	-- car park: cars get better as the club grows (spaces at x=64, z=-45/-35/-25)
 	{ facility = "Parking", model = "cars/CarsPack1", child = "Red Hatchback", pos = { 64, 0.2, -45 }, yaw = 90, size = 9, maxTier = 1, collide = true },
 	{ facility = "Parking", model = "cars/CarsPack1", child = "Blue Sedan", pos = { 64, 0.2, -35 }, yaw = 90, size = 9, maxTier = 2, collide = true },
@@ -194,8 +203,8 @@ function Props.build(parent: Instance, at: (x: number, y: number, z: number) -> 
 end
 
 -- A ready-to-place copy of a stored model (used for the Club Safe money piles and vault).
-function Props.make(path: string, cf: CFrame, size: number, collide: boolean?): Model?
-	local src = source(path)
+function Props.make(path: string, cf: CFrame, size: number, collide: boolean?, child: string?): Model?
+	local src = source(path, child)
 	if not src then
 		return nil
 	end
