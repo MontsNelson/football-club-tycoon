@@ -14,6 +14,7 @@ local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Format = require(ReplicatedStorage.Shared.Format)
 local Net = require(ReplicatedStorage.Shared.Net)
+local Pose = require(ReplicatedStorage.Shared.Pose)
 local Data = require(script.Parent.Data)
 local RateLimit = require(script.Parent.RateLimit)
 local Rigs = require(script.Parent.Rigs)
@@ -1326,6 +1327,7 @@ local function cpuTryTackle(s: State, a: Agent, dt: number)
 	local diff = M.Difficulty[if a.walk > M.Difficulty[s.difficulty].walk then "Medium" else s.difficulty]
 	if dist < 6.5 and math.random() < diff.tacklePerSec * dt then
 		a.tackleReadyAt = now() + M.TackleCooldown * 1.5
+		Pose.play(a.model, "Tackle")
 		if now() < opp.immuneUntil then
 			fx(opp, { kind = "Dodge" })
 		else
@@ -1768,6 +1770,9 @@ local function tryTackle(s: State, a: Agent, range: number): (boolean, Agent?)
 	if now() < opp.immuneUntil then
 		fx(a, { kind = "Dodge" })
 		return false, opp
+	end
+	if a.kind == "cpu" then
+		Pose.play(a.model, "Tackle") -- players pose themselves on their own client
 	end
 	stun(opp, M.StunTime)
 	setOwner(s, a)

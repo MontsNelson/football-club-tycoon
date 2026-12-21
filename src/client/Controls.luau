@@ -9,6 +9,7 @@ local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
+local Pose = require(ReplicatedStorage.Shared.Pose)
 local UI = require(script.Parent.UI)
 local Effects = require(script.Parent.Effects)
 
@@ -133,8 +134,10 @@ local function doPower()
 	if not def.needsBall then
 		if def.id == "IceTackle" then
 			lunge(46)
+			Pose.play(player.Character, "Tackle")
 		elseif def.id == "TornadoDribble" then
 			Effects.fovPunch(80, 0.6)
+			Pose.play(player.Character, "Tornado")
 		end
 		PowerR:FireServer()
 		return
@@ -240,6 +243,7 @@ local function onTackle(_: string, state: Enum.UserInputState): Enum.ContextActi
 	if state == Enum.UserInputState.Begin and os.clock() > tackleReadyAt and not stunned() then
 		tackleReadyAt = os.clock() + M.TackleCooldown
 		lunge(42)
+		Pose.play(player.Character, "Tackle")
 		TackleR:FireServer()
 	end
 	return Enum.ContextActionResult.Sink
@@ -250,6 +254,7 @@ local function onDribble(_: string, state: Enum.UserInputState): Enum.ContextAct
 		dribbleReadyAt = os.clock() + M.DribbleCooldown
 		lunge(48)
 		Effects.fovPunch(78, 0.4)
+		Pose.play(player.Character, "Dribble")
 		DribbleR:FireServer()
 	end
 	return Enum.ContextActionResult.Sink
