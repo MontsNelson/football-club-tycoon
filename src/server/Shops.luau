@@ -14,6 +14,8 @@ local Plots = require(script.Parent.Plots)
 local Rigs = require(script.Parent.Rigs)
 local Match = require(script.Parent.Match)
 local RateLimit = require(script.Parent.RateLimit)
+local Props = require(script.Parent.Props)
+local TweenService = game:GetService("TweenService")
 
 local NotifyR = Net.event("Notify")
 local FxR = Net.event("Fx")
@@ -166,6 +168,118 @@ local function dress(player: Player)
 	end
 end
 
+---------------------------------------------------------------- snacks in hand
+-- Bought snacks appear in the player's right hand (free Toolbox models), get eaten in a few bites, then vanish.
+local SNACK_MODELS: { [string]: { path: string, size: number } } = {
+	Burger = { path = "food/BurgerHand", size = 1.3 },
+	HotDog = { path = "food/HotDog", size = 1.6 },
+	EnergyDrink = { path = "drinks/EnergyCan", size = 1.3 },
+}
+
+local function yum(char: Model, text: string)
+	local head = char:FindFirstChild("Head") :: BasePart?
+	if not head then
+		return
+	end
+	local bb = Instance.new("BillboardGui")
+	bb.Name = "FP_Yum"
+	bb.Size = UDim2.fromOffset(120, 36)
+	bb.StudsOffset = Vector3.new(1.6, 1.6, 0)
+	bb.LightInfluence = 0
+	local t = Instance.new("TextLabel")
+	t.BackgroundTransparency = 1
+	t.Size = UDim2.fromScale(1, 1)
+	t.Font = Enum.Font.FredokaOne
+	t.TextScaled = true
+	t.Text = text
+	t.TextColor3 = Color3.fromRGB(255, 230, 90)
+	t.TextStrokeTransparency = 0.2
+	t.Parent = bb
+	bb.Parent = head
+	TweenService:Create(bb, TweenInfo.new(1.2), { StudsOffset = Vector3.new(1.6, 3, 0) }):Play()
+	task.delay(1.2, function()
+		bb:Destroy()
+	end)
+end
+
+local function holdSnack(player: Player, id: string)
+	local spec = SNACK_MODELS[id]
+	local char = player.Character
+	if not spec or not char then
+		return
+	end
+	local hand = (char:FindFirstChild("RightHand") or char:FindFirstChild("Right Arm")) :: BasePart?
+	if not hand then
+		return
+	end
+	local old = char:FindFirstChild("FP_Snack")
+	if old then
+		old:Destroy()
+	end
+	local m = Props.make(spec.path, hand.CFrame, spec.size)
+	if not m then
+		return
+	end
+	m.Name = "FP_Snack"
+	-- centre the model in the hand, a little in front of it
+	local r6 = hand.Name == "Right Arm"
+	local grip = hand.CFrame * CFrame.new(0, if r6 then -1.1 else -0.35, -0.45)
+	local box = m:GetBoundingBox()
+	m:PivotTo(grip * box:ToObjectSpace(m:GetPivot()))
+	local main: BasePart? = nil
+	for _, p in m:GetDescendants() do
+		if p:IsA("BasePart") then
+			if not main or p.Size.Magnitude > main.Size.Magnitude then
+				main = p
+			end
+		end
+	end
+	if not main then
+		m:Destroy()
+		return
+	end
+	for _, p in m:GetDescendants() do
+		if p:IsA("BasePart") then
+			p.Anchored = false
+			p.CanCollide = false
+			p.CanTouch = false
+			p.CanQuery = false
+			p.Massless = true
+			if p ~= main then
+				local wc = Instance.new("WeldConstraint")
+				wc.Part0 = main
+				wc.Part1 = p
+				wc.Parent = p
+			end
+		end
+	end
+	local weld = Instance.new("Weld")
+	weld.Part0 = hand
+	weld.Part1 = main
+	weld.C0 = hand.CFrame:Inverse() * main.CFrame
+	weld.Parent = main
+	m.Parent = char
+	-- a few bites: lift towards the mouth and back
+	task.spawn(function()
+		local rest = weld.C0
+		local up = CFrame.new(0, if r6 then 1.6 else 1.2, -0.3) * rest
+		for bite = 1, 3 do
+			task.wait(0.9)
+			if not m.Parent then
+				return
+			end
+			TweenService:Create(weld, TweenInfo.new(0.25), { C0 = up }):Play()
+			task.wait(0.35)
+			yum(char, if id == "EnergyDrink" then "🥤 Gulp!" elseif bite == 3 then "😋 Yum!" else "Nom!")
+			TweenService:Create(weld, TweenInfo.new(0.25), { C0 = rest }):Play()
+		end
+		task.wait(0.8)
+		if m.Parent then
+			m:Destroy()
+		end
+	end)
+end
+
 ---------------------------------------------------------------- NPCs
 local function ownerOf(inst: Instance): Player?
 	for _, p in Players:GetPlayers() do
@@ -303,6 +417,7 @@ local function onRequest(player: Player, msg: any)
 			d.ShopBoosts[it.id] = (d.ShopBoosts[it.id] or 0) + (it.matches or 1)
 			refreshBoosts(player)
 			NotifyR:FireClient(player, { text = `{it.icon} {it.name}! Active for your next {d.ShopBoosts[it.id]} match(es).`, kind = "buy" })
+			holdSnack(player, it.id)
 		else
 			d.Wearables[it.id] = true
 			dress(player)
