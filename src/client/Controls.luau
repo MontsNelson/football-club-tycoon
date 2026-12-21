@@ -12,6 +12,7 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local Pose = require(ReplicatedStorage.Shared.Pose)
 local UI = require(script.Parent.UI)
 local Effects = require(script.Parent.Effects)
+local Audio = require(script.Parent.Audio)
 
 local player = Players.LocalPlayer
 local A = Config.Arena
@@ -106,9 +107,11 @@ local function doKick(pw: number)
 		b.AssemblyLinearVelocity = vel
 		KickR:FireServer(vel, b.Position)
 		claimAt = os.clock() + 0.4
+		Audio.sfx("Kick", 0.3 + pw * 0.3)
 	elseif b:GetAttribute("Owner") == "" and ballNear(b, 6) then
 		KickR:FireServer(vel, nil)
 		claimAt = os.clock() + 0.4
+		Audio.sfx("Kick", 0.3 + pw * 0.3)
 	end
 end
 
@@ -151,9 +154,11 @@ local function doPower()
 		b.AssemblyLinearVelocity = vel
 		PowerR:FireServer(vel, b.Position)
 		claimAt = os.clock() + 0.5
+		Audio.sfx("Kick", 0.6)
 	elseif b:GetAttribute("Owner") == "" and ballNear(b, 6) then
 		PowerR:FireServer(vel, nil)
 		claimAt = os.clock() + 0.5
+		Audio.sfx("Kick", 0.6)
 	end
 end
 
@@ -210,6 +215,7 @@ local function doPass()
 	b.AssemblyLinearVelocity = vel
 	KickR:FireServer(vel, b.Position)
 	claimAt = os.clock() + 0.4
+	Audio.sfx("Kick", 0.35)
 end
 
 ---------------------------------------------------------------- actions

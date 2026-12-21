@@ -7,6 +7,7 @@ local TweenService = game:GetService("TweenService")
 local Debris = game:GetService("Debris")
 
 local UI = require(script.Parent.UI)
+local Audio = require(script.Parent.Audio)
 
 local player = Players.LocalPlayer
 local Effects = {}
@@ -130,6 +131,7 @@ local function onFxImpl(msg: any)
 		if mine then
 			Effects.shake(0.6)
 		end
+		Audio.sfx("Cheer", 0.75)
 		Effects.crowdCheer()
 	elseif kind == "Save" then
 		UI.bigText("SAVED!", Color3.fromRGB(150, 220, 255), 1.2)

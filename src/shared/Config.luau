@@ -494,4 +494,29 @@ for _, f in Config.Footballers do
 	table.insert(Config.FootballersByRarity[f.rarity], f)
 end
 
+---------------------------------------------------------------- music and sounds
+-- Free Creator Store audio (0 Robux), played with Roblox's AudioPlayer objects.
+-- All IDs can be swapped for any other free audio asset from the Creator Store.
+Config.Audio = {
+	MusicVolume = 0.35, -- club / match music (0 = off)
+	CrowdVolume = 0.25, -- stadium crowd ambience during matches
+	SfxVolume = 0.5, -- kicks, whistle and goal cheers
+	-- played in your club (one after another, in a loop)
+	ClubTracks = {
+		{ id = "9040102016", name = "Bringing It Home" }, -- feelgood indie, four-on-the-floor drums
+		{ id = "1839956494", name = "Flying Home" }, -- funky retro pop with brass
+	},
+	-- played during matches
+	MatchTracks = {
+		{ id = "9043657229", name = "A Champion Among Us" }, -- heroic march
+		{ id = "9042752909", name = "Well Done!" }, -- rousing sports-action theme
+	},
+	CrowdLoopId = "9119562527", -- stadium crowd ambience (loops during matches)
+	Sfx = {
+		Kick = "4458219865", -- soccer ball kick
+		Whistle = "91782795105331", -- game whistle (match start and end)
+		Cheer = "9120974507", -- crowd surge when a goal is scored
+	},
+}
+
 return Config
