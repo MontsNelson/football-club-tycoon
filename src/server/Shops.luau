@@ -174,10 +174,11 @@ end
 
 ---------------------------------------------------------------- snacks in hand
 -- Bought snacks appear in the player's right hand (free Toolbox models), get eaten in a few bites, then vanish.
-local SNACK_MODELS: { [string]: { path: string, size: number } } = {
+local SNACK_MODELS: { [string]: { path: string, size: number, bites: number?, gap: number? } } = {
 	Burger = { path = "food/BurgerHand", size = 1.3 },
 	HotDog = { path = "food/HotDog", size = 1.6 },
 	EnergyDrink = { path = "drinks/EnergyCan", size = 1.3 },
+	Popcorn = { path = "food/PopcornBox", size = 1.7, bites = 6, gap = 1.0 },
 }
 
 local function yum(char: Model, text: string)
@@ -263,18 +264,20 @@ local function holdSnack(player: Player, id: string)
 	weld.C0 = hand.CFrame:Inverse() * main.CFrame
 	weld.Parent = main
 	m.Parent = char
-	-- a few bites: lift towards the mouth and back
+	-- a few bites: lift towards the mouth and back (popcorn lasts a bit longer: great while sitting in the stands)
 	task.spawn(function()
 		local rest = weld.C0
 		local up = CFrame.new(0, if r6 then 1.6 else 1.2, -0.3) * rest
-		for bite = 1, 3 do
-			task.wait(0.9)
+		local bites = spec.bites or 3
+		local gap = spec.gap or 0.9
+		for bite = 1, bites do
+			task.wait(gap)
 			if not m.Parent then
 				return
 			end
 			TweenService:Create(weld, TweenInfo.new(0.25), { C0 = up }):Play()
 			task.wait(0.35)
-			yum(char, if id == "EnergyDrink" then "🥤 Gulp!" elseif bite == 3 then "😋 Yum!" else "Nom!")
+			yum(char, if id == "EnergyDrink" then "🥤 Gulp!" elseif bite == bites then "😋 Yum!" else "Nom!")
 			TweenService:Create(weld, TweenInfo.new(0.25), { C0 = rest }):Play()
 		end
 		task.wait(0.8)

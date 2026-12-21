@@ -57,6 +57,23 @@ local STANDS = {
 }
 local TIERS = 6
 local TIER_DEPTH = 3.5
+local SEAT_ROT = CFrame.Angles(0, math.pi / 2, 0) -- the seat's front (LookVector) points toward the pitch (frame -X)
+
+-- A real Seat you can sit on (walk onto it, or jump on it, and your avatar sits down facing the pitch).
+local function seat(m: Model, size: Vector3, cf: CFrame, color: Color3): Seat
+	local s = Instance.new("Seat")
+	s.Name = "StadiumSeat"
+	s.Anchored = true
+	s.Size = size
+	s.CFrame = cf
+	s.Color = color
+	s.Material = Enum.Material.SmoothPlastic
+	s.CanCollide = true
+	s.CanTouch = true
+	s.CastShadow = size.Magnitude > 4
+	s.Parent = m
+	return s
+end
 
 local function stand(m: Model, at: At, theme: Theme, side: string)
 	local s = STANDS[side]
@@ -64,11 +81,11 @@ local function stand(m: Model, at: At, theme: Theme, side: string)
 	local seats = math.floor(s.length / 5.8)
 	for tier = 0, TIERS - 1 do
 		local x = tier * TIER_DEPTH
-		Build.part(m, Vector3.new(TIER_DEPTH, 1.5 + tier * 1.8, s.length), f(x, 0.75 + tier * 0.9, 0), C.Concrete)
+		Build.part(m, Vector3.new(TIER_DEPTH, 1.5 + tier * 1.8, s.length), f(x, 0.75 + tier * 0.9, 0), C.Concrete, { material = Enum.Material.Concrete })
 		for i = 0, seats - 1 do
 			local z = -s.length / 2 + 3 + i * (s.length - 6) / math.max(1, seats - 1)
 			local col = if tier == 2 then theme.secondary else seatShade(theme.primary, if i % 2 == 0 then 0 else 0.12)
-			Build.part(m, Vector3.new(2, 1, 3.5), f(x - 0.4, 2 + tier * 1.8, z), col, { collide = false })
+			seat(m, Vector3.new(2, 1, 3.5), f(x - 0.4, 2 + tier * 1.8, z) * SEAT_ROT, col)
 		end
 	end
 	-- back wall: dark cladding with a thin club-colour stripe
@@ -585,11 +602,11 @@ local function upperTier(m: Model, at: At, theme: Theme, side: string, k: number
 	for row = 0, 5 do
 		local x = 1 + row * 3.2
 		local h = 1.5 + row * 1.6
-		Build.part(m, Vector3.new(3.2, h, s.length), f(x, base + h / 2, 0), C.Concrete)
+		Build.part(m, Vector3.new(3.2, h, s.length), f(x, base + h / 2, 0), C.Concrete, { material = Enum.Material.Concrete })
 		for i = 0, seats - 1 do
 			local z = -s.length / 2 + 3 + i * (s.length - 6) / math.max(1, seats - 1)
 			local col = if row == 3 then theme.secondary else seatShade(theme.primary, if i % 2 == 0 then 0.05 * k else 0.05 * k + 0.12)
-			Build.part(m, Vector3.new(2, 1, 3.5), f(x - 0.4, base + h + 0.5, z), col, { collide = false })
+			seat(m, Vector3.new(2, 1, 3.5), f(x - 0.4, base + h + 0.5, z) * SEAT_ROT, col)
 		end
 	end
 	Build.part(m, Vector3.new(1, 13, s.length), f(20, base + 6.5, 0), CLAD)

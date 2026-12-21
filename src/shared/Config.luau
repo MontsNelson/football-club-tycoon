@@ -342,6 +342,7 @@ Config.Shops = {
 			{ id = "Burger", name = "Big Burger", icon = "🍔", desc = "Use 40% less stamina next match", base = 30, incomeSecs = 6, kind = "boost", stamina = 40, matches = 1 },
 			{ id = "HotDog", name = "Hot Dog", icon = "🌭", desc = "+6% speed next match", base = 30, incomeSecs = 6, kind = "boost", speed = 6, matches = 1 },
 			{ id = "EnergyDrink", name = "Energy Drink", icon = "🥤", desc = "+8% shot power next match", base = 30, incomeSecs = 6, kind = "boost", shot = 8, matches = 1 },
+			{ id = "Popcorn", name = "Popcorn", icon = "🍿", desc = "+5% shot power next match. Perfect for the stands!", base = 25, incomeSecs = 5, kind = "boost", shot = 5, matches = 1 },
 		},
 	},
 	FanShop = {
