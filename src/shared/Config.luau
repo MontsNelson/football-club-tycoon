@@ -269,6 +269,43 @@ function Config.bootStats(id: string, level: number): (number, number)
 	return def.speed + l * Config.BootLevelSpeed, def.shot + l * Config.BootLevelShot
 end
 
+---------------------------------------------------------------- NPC shops on your plot
+-- Prices grow with your income: price = max(base, income per second x incomeSecs).
+-- Boosts last a number of matches; buying again adds more matches.
+--   speed: % faster in matches · shot: % stronger shots · stamina: % less stamina used when sprinting
+export type ShopItem = {
+	id: string, name: string, icon: string, desc: string, base: number, incomeSecs: number,
+	kind: string, -- "boost" or "wear"
+	speed: number?, shot: number?, stamina: number?, matches: number?,
+}
+Config.Shops = {
+	Gym = {
+		title = "🏋️ CLUB GYM", greeting = "Coach Muscles: Train hard, play harder!",
+		items = {
+			{ id = "SprintTraining", name = "Sprint Training", icon = "🏃", desc = "+10% speed for 3 matches", base = 120, incomeSecs = 25, kind = "boost", speed = 10, matches = 3 },
+			{ id = "PowerTraining", name = "Power Training", icon = "💪", desc = "+12% shot power for 3 matches", base = 120, incomeSecs = 25, kind = "boost", shot = 12, matches = 3 },
+			{ id = "CardioTraining", name = "Cardio Training", icon = "🫀", desc = "Use 30% less stamina for 3 matches", base = 100, incomeSecs = 20, kind = "boost", stamina = 30, matches = 3 },
+		},
+	},
+	Snacks = {
+		title = "🍔 BURGER STAND", greeting = "Chef Patty: Hungry? Snacks give you energy for your next match!",
+		items = {
+			{ id = "Burger", name = "Big Burger", icon = "🍔", desc = "Use 40% less stamina next match", base = 30, incomeSecs = 6, kind = "boost", stamina = 40, matches = 1 },
+			{ id = "HotDog", name = "Hot Dog", icon = "🌭", desc = "+6% speed next match", base = 30, incomeSecs = 6, kind = "boost", speed = 6, matches = 1 },
+			{ id = "EnergyDrink", name = "Energy Drink", icon = "🥤", desc = "+8% shot power next match", base = 30, incomeSecs = 6, kind = "boost", shot = 8, matches = 1 },
+		},
+	},
+	FanShop = {
+		title = "👕 FAN SHOP", greeting = "Shopkeeper Kit: Wear your club colours with pride!",
+		items = {
+			{ id = "ClubKit", name = "Club Kit", icon = "👕", desc = "Wear your club's shirt and shorts everywhere", base = 250, incomeSecs = 0, kind = "wear" },
+			{ id = "ClubScarf", name = "Club Scarf", icon = "🧣", desc = "A scarf in your club colours", base = 150, incomeSecs = 0, kind = "wear" },
+			{ id = "ClubCap", name = "Club Cap", icon = "🧢", desc = "A cap in your club colours", base = 200, incomeSecs = 0, kind = "wear" },
+		},
+	},
+} :: { [string]: { title: string, greeting: string, items: { ShopItem } } }
+Config.TicketSales = { cooldown = 120, incomeSecs = 20, min = 20 } -- ticket seller: collect every 2 minutes
+
 Config.TeamSizes = { 1, 2, 3, 4 } -- outfield players per team (each team always has a keeper too)
 Config.QuickFillSeconds = 15 -- after this, CPU players fill the empty slots
 Config.InviteSeconds = 20

@@ -87,6 +87,39 @@ local function hut(m: Model, at: At, x: number, z: number, size: Vector3, wall: 
 	label(s, text)
 end
 
+-- Spot where a shop NPC stands (the Shops module puts a character + prompt there).
+local function npcSpot(m: Model, cf: CFrame, shop: string, npcName: string)
+	local p = Build.part(m, Vector3.new(2, 1, 1), cf, C.White, { transparency = 1, collide = false, name = "NpcSpot" })
+	p:SetAttribute("Shop", shop)
+	p:SetAttribute("NpcName", npcName)
+end
+
+-- A walk-in building: floor, walls with a door in the +Z wall, roof, sign and a ceiling light.
+local function room(m: Model, at: At, x: number, z: number, size: Vector3, wall: Color3, roof: Color3, floor: Color3, text: string, signColor: Color3?)
+	local w, h, d = size.X, size.Y, size.Z
+	local door = 7
+	local fl = Build.part(m, Vector3.new(w, 0.4, d), at(x, 0.2, z), floor)
+	fl.Material = Enum.Material.WoodPlanks
+	Build.part(m, Vector3.new(w, h, 1), at(x, h / 2, z - d / 2 + 0.5), wall) -- back
+	Build.part(m, Vector3.new(1, h, d), at(x - w / 2 + 0.5, h / 2, z), wall) -- left
+	Build.part(m, Vector3.new(1, h, d), at(x + w / 2 - 0.5, h / 2, z), wall) -- right
+	local side = (w - door) / 2
+	Build.part(m, Vector3.new(side, h, 1), at(x - w / 2 + side / 2, h / 2, z + d / 2 - 0.5), wall)
+	Build.part(m, Vector3.new(side, h, 1), at(x + w / 2 - side / 2, h / 2, z + d / 2 - 0.5), wall)
+	Build.part(m, Vector3.new(door, h - 8, 1), at(x, 8 + (h - 8) / 2, z + d / 2 - 0.5), wall) -- above the door
+	Build.part(m, Vector3.new(door + 1, 0.6, 1.4), at(x, 8.2, z + d / 2 - 0.3), roof) -- door frame
+	local top = Build.part(m, Vector3.new(w + 2, 1, d + 2), at(x, h + 0.5, z), roof)
+	-- windows on the front
+	for _, dx in { -1, 1 } do
+		Build.part(m, Vector3.new(math.max(2, side - 3), 3, 0.3), at(x + dx * (door / 2 + side / 2), 5, z + d / 2 + 0.05), C.Glass, { transparency = 0.35, collide = false })
+	end
+	local lamp = Build.part(m, Vector3.new(3, 0.4, 3), at(x, h - 0.3, z), C.White, { material = Enum.Material.Neon, collide = false })
+	Build.light(lamp, Color3.fromRGB(255, 240, 220), math.max(w, d) + 6, 1.4)
+	local s = Build.part(m, Vector3.new(math.min(w - 2, 18), 2.4, 0.4), at(x, h + 2.4, z + d / 2), signColor or C.White)
+	label(s, text)
+	local _ = top
+end
+
 local function tree(m: Model, at: At, x: number, z: number, h: number)
 	Build.part(m, Vector3.new(1.6, h, 1.6), at(x, h / 2, z), C.Wood)
 	Build.part(m, Vector3.new(7, 7, 7), at(x, h + 2, z), C.GrassDark, { shape = Enum.PartType.Ball, collide = false })
@@ -108,6 +141,7 @@ Builders.DirtPitch = function(m, at, _theme)
 end
 
 Builders.TicketBooth = function(m, at, theme)
+	npcSpot(m, at(32, 3, 57.5), "Tickets", "Ticket Seller")
 	Build.part(m, Vector3.new(10, 8, 8), at(32, 4, 52), theme.primary)
 	Build.part(m, Vector3.new(6, 3, 0.4), at(32, 5, 56.1), C.Glass, { transparency = 0.4 })
 	Build.part(m, Vector3.new(12, 1, 10), at(32, 8.5, 52), theme.secondary)
@@ -211,14 +245,21 @@ Builders.SouthStand = function(m, at, theme)
 end
 
 Builders.FanShop = function(m, at, theme)
-	Build.part(m, Vector3.new(18, 9, 14), at(-55, 4.5, 85), theme.secondary)
-	Build.part(m, Vector3.new(20, 1, 16), at(-55, 9.5, 85), theme.primary)
-	Build.part(m, Vector3.new(12, 5, 0.4), at(-55, 3.5, 92.1), C.Glass, { transparency = 0.35 })
-	for i = -1, 1 do
-		Build.part(m, Vector3.new(2.5, 3, 0.6), at(-55 + i * 4, 4, 91.5), theme.primary) -- shirts on display
+	-- walk-in shop: shirt racks in the club colours, a counter and the shopkeeper
+	room(m, at, -55, 85, Vector3.new(24, 11, 20), theme.secondary, theme.primary, C.Path, "FAN SHOP", C.White)
+	for _, dx in { -9, 9 } do
+		Build.part(m, Vector3.new(0.4, 0.4, 10), at(-55 + dx, 6, 85), C.Dark) -- rail
+		for i = -2, 2 do
+			Build.part(m, Vector3.new(0.4, 3, 2.2), at(-55 + dx, 4.4, 85 + i * 2), if i % 2 == 0 then theme.primary else theme.secondary)
+		end
 	end
-	local s = Build.part(m, Vector3.new(14, 2.4, 0.4), at(-55, 11.5, 92.5), C.White)
-	label(s, "FAN SHOP")
+	Build.part(m, Vector3.new(10, 3.4, 2.5), at(-55, 1.9, 79), C.Wood) -- counter
+	Build.part(m, Vector3.new(10.4, 0.4, 2.9), at(-55, 3.8, 79), theme.primary)
+	-- scarves and caps on the back wall
+	for i = -2, 2 do
+		Build.part(m, Vector3.new(1, 4, 0.3), at(-55 + i * 3, 6.5, 75.8), if i % 2 == 0 then theme.primary else theme.secondary)
+	end
+	npcSpot(m, at(-55, 3.2, 77), "FanShop", "Shopkeeper Kit")
 end
 
 Builders.Scoreboard = function(m, at, theme)
@@ -322,6 +363,7 @@ end
 
 Builders.BurgerStand = function(m, at, theme)
 	hut(m, at, 64, 10, Vector3.new(10, 7, 8), C.Red, theme.secondary, "BURGERS", C.Yellow)
+	npcSpot(m, at(64, 3, 15.5) * CFrame.Angles(0, 0, 0), "Snacks", "Chef Patty")
 	-- a giant burger on top
 	Build.part(m, Vector3.new(4, 1.2, 4), at(64, 9.4, 10), C.Wood)
 	Build.part(m, Vector3.new(4.2, 0.8, 4.2), at(64, 10.3, 10), Color3.fromRGB(110, 60, 40))
@@ -329,7 +371,22 @@ Builders.BurgerStand = function(m, at, theme)
 end
 
 Builders.Gym = function(m, at, theme)
-	hut(m, at, -68, -15, Vector3.new(16, 10, 26), C.Concrete, theme.primary, "GYM", theme.secondary)
+	-- walk-in gym: weights, benches, mats and the coach
+	room(m, at, -68, -15, Vector3.new(18, 12, 26), C.Concrete, theme.primary, C.Dark, "GYM", theme.secondary)
+	for i = 0, 2 do
+		local z = -24 + i * 6
+		Build.part(m, Vector3.new(5, 1, 2), at(-74, 1.6, z), theme.secondary) -- bench
+		Build.part(m, Vector3.new(0.4, 0.4, 5), at(-72, 3.2, z), C.Dark) -- barbell
+		for _, dz in { -2.4, 2.4 } do
+			Build.part(m, Vector3.new(1.6, 1.6, 0.5), at(-72, 3.2, z + dz), C.Dark, { shape = Enum.PartType.Cylinder })
+		end
+	end
+	for i = 0, 1 do
+		local mat = Build.part(m, Vector3.new(4, 0.3, 7), at(-62, 0.5, -20 + i * 9), theme.primary)
+		mat.Material = Enum.Material.Fabric
+	end
+	Build.part(m, Vector3.new(10, 6, 0.3), at(-68, 6, -27.3), C.Glass, { transparency = 0.2, material = Enum.Material.Glass }) -- mirror
+	npcSpot(m, at(-68, 3.2, -24), "Gym", "Coach Muscles")
 	-- dumbbell sign on the roof
 	Build.part(m, Vector3.new(6, 0.8, 0.8), at(-68, 12.5, -15), C.Dark)
 	for _, dx in { -3, 3 } do

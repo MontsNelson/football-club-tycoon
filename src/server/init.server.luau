@@ -16,6 +16,7 @@ local Powers = require(script.Powers)
 local Leaderboards = require(script.Leaderboards)
 local Rewards = require(script.Rewards)
 local Boots = require(script.Boots)
+local Shops = require(script.Shops)
 
 local _ = Net -- creates the remotes
 
@@ -32,6 +33,7 @@ Powers.init()
 Leaderboards.init()
 Rewards.init()
 Boots.init()
+Shops.init()
 Plots.onChanged = Squad.onPlotChanged
 Data.init()
 

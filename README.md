@@ -65,3 +65,10 @@ Third-party: ProfileStore (Apache-2.0) in `src/server/Vendor`, license in `third
 - Squad: starting XI (★ on each card) and formations 4-4-2 / 4-3-3 / 3-5-2. Starters train on your pitch in formation, subs warm up on the sideline, and your starters are your teammates in matches.
 - New players: free welcome pack (Rare or better), gifts during the first 20 minutes, daily reward with a 7-day streak, extra-easy first match.
 - Boots (👟 button): 6 boots bought with Cash (some need Trophies), 10 upgrade levels each. Faster running and stronger shots in every match. Fire / Lightning / Ice boots add effects to strong shots. Boots show on your feet.
+
+## NPC shops (round 4)
+- **Ticket Seller** at the Ticket Booth: collect ticket sales every 2 minutes (20 s of income).
+- **Club Gym** is now a walk-in building. Coach Muscles sells Sprint / Power / Cardio training: boosts for your next 3 matches.
+- **Burger Stand**: Chef Patty sells snacks (burger, hot dog, energy drink) that boost your next match.
+- **Fan Shop** is now a walk-in shop. Buy the Club Kit, Club Scarf and Club Cap in your club colours and wear them everywhere.
+- Prices grow with your income. Everything uses in-game Cash.

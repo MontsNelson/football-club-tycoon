@@ -16,6 +16,7 @@ local PowersUI = require(script.PowersUI)
 local PlayUI = require(script.PlayUI)
 local MatchGuide = require(script.MatchGuide)
 local BootsUI = require(script.BootsUI)
+local ShopUI = require(script.ShopUI)
 
 UI.init()
 Effects.init()
@@ -27,6 +28,7 @@ PowersUI.init()
 PlayUI.init()
 MatchGuide.init()
 BootsUI.init()
+ShopUI.init()
 
 -- Hide the menu buttons on the left while playing a match.
 local function updateHudMenu()

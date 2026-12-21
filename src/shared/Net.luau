@@ -8,6 +8,8 @@ local EVENTS = {
 	"Notify", -- server -> client: { text, kind? }
 	"Boots", -- client -> server: { action, id }
 	"BootsState", -- server -> client: owned boots
+	"Shop", -- client -> server: { action, shop, id }
+	"ShopOpen", -- server -> client: shop window contents
 	"MatchState", -- server -> client: scoreboard / phase
 	"Fx", -- server -> client: { kind, ... } visual effects
 	"Kick", -- client -> server: (velocity, ballPos)

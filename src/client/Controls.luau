@@ -305,7 +305,9 @@ local function step(dt: number)
 	local moving = hum.MoveDirection.Magnitude > 0.1
 	local sprinting = sprintHeld and moving and stamina > 0.02
 	if sprinting then
-		stamina -= M.StaminaDrain * dt
+		local saver = player:GetAttribute("TrainStamina")
+		local keep = if inMatch and type(saver) == "number" then 1 - math.clamp(saver, 0, 70) / 100 else 1
+		stamina -= M.StaminaDrain * dt * keep
 	else
 		stamina = math.min(1, stamina + M.StaminaRegen * dt)
 	end
@@ -314,9 +316,9 @@ local function step(dt: number)
 	if inMatch then
 		-- boots make you faster in matches
 		local bs = player:GetAttribute("BootSpeed")
-		if type(bs) == "number" then
-			speed *= 1 + math.clamp(bs, 0, 40) / 100
-		end
+		local ts = player:GetAttribute("TrainSpeed")
+		local bonus = (if type(bs) == "number" then bs else 0) + (if type(ts) == "number" then ts else 0)
+		speed *= 1 + math.clamp(bonus, 0, 50) / 100
 	end
 	local c = player.Character
 	local tNow = workspace:GetServerTimeNow()

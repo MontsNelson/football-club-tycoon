@@ -29,6 +29,8 @@ local FxR = Net.event("Fx")
 local LobbyStateR = Net.event("LobbyState")
 
 local Match = {}
+Match.released = {} :: { (Player) -> () } -- called when a player leaves a match (kit removed)
+Match.played = {} :: { (Player) -> () } -- called after a finished match gave rewards
 
 -- Set by init.
 Match.getIncome = function(_p: Player): number
@@ -566,6 +568,9 @@ local function reward(s: State, a: Agent)
 	end
 	Data.sync(p)
 	NotifyR:FireClient(p, { text = msg, kind = "popup" })
+	for _, fn in Match.played do
+		task.spawn(fn, p)
+	end
 end
 
 -- Take a real player out of the match (finished, left, died) and restore them.
@@ -598,7 +603,14 @@ removeKit = function(char: Model)
 end
 
 local function applyKit(char: Model, info: TeamInfo)
-	if kitBackup[char] then
+	local old = kitBackup[char]
+	if old then
+		-- already wearing a kit (e.g. the fan-shop club kit): just recolour it
+		for part in old.colors do
+			if part.Parent then
+				part.Color = if SHIRT_PARTS[part.Name] then info.primary elseif SHORTS_PARTS[part.Name] then info.secondary else info.primary
+			end
+		end
 		return
 	end
 	local b = { colors = {}, hidden = {} }
@@ -635,6 +647,9 @@ local function releasePlayer(a: Agent, delayHome: number)
 	end
 	if p.Character then
 		removeKit(p.Character)
+		for _, fn in Match.released do
+			task.spawn(fn, p)
+		end
 		setGroup(p.Character, "Default")
 		p.Character:SetAttribute("StunUntil", nil)
 		p.Character:SetAttribute("SlowUntil", nil)
@@ -1624,7 +1639,9 @@ local function onKick(player: Player, vel: any, pos: any)
 		return
 	end
 	-- boots: stronger shots, and special boots add an effect to strong shots
-	local boot, _, _, shotBonus = Boots.of(player)
+	local boot, _, _, bootShot = Boots.of(player)
+	local train = player:GetAttribute("TrainShot")
+	local shotBonus = bootShot + (if type(train) == "number" then math.clamp(train, 0, 40) else 0)
 	local maxSpeed = M.MaxKickSpeed * (1 + shotBonus / 100)
 	vel *= 1 + shotBonus / 100
 	if vel.Magnitude > maxSpeed then
@@ -1883,5 +1900,8 @@ function Match.init(deps: { getIncome: (Player) -> number, teleportHome: (Player
 	end)
 	RunService.Heartbeat:Connect(step)
 end
+
+Match.applyKit = applyKit
+Match.removeKit = removeKit
 
 return Match
