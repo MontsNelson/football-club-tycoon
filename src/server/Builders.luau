@@ -475,12 +475,27 @@ Builders.Fountain = function(m, at, _theme)
 end
 
 Builders.PracticeGoals = function(m, at, theme)
+	-- training ground: two practice goals (free Toolbox model; white block goals as fallback) and a slalom of cones.
+	-- Benches, the ball and corner flags come from Props.
 	for _, z in { -78, -96 } do
-		Build.part(m, Vector3.new(0.6, 6, 14), at(-64, 3, z), C.White, { transparency = 0.45 })
-		Build.part(m, Vector3.new(4, 0.6, 14), at(-62, 6, z), theme.primary)
-		for _, dz in { -7, 7 } do
-			Build.part(m, Vector3.new(4, 6, 0.4), at(-62, 3, z + dz), C.White, { transparency = 0.5 })
+		-- the goal model's open side faces -Z; turn it to face the training ground (+X)
+		local g = Props.make("pitch/Goal1", at(-66, 0, z) * CFrame.Angles(0, -math.pi / 2, 0), 10, true)
+		if g then
+			g.Parent = m
+		else
+			Build.part(m, Vector3.new(0.6, 6, 14), at(-64, 3, z), C.White, { transparency = 0.45 })
+			Build.part(m, Vector3.new(4, 0.6, 14), at(-62, 6, z), theme.primary)
+			for _, dz in { -7, 7 } do
+				Build.part(m, Vector3.new(4, 6, 0.4), at(-62, 3, z + dz), C.White, { transparency = 0.5 })
+			end
 		end
+	end
+	-- dribble slalom: a zig-zag line of cones across the training ground
+	for i = 0, 5 do
+		local x = -59 + (if i % 2 == 0 then 1.6 else -1.6)
+		local z = -97 + i * 3.6
+		local cone = Build.part(m, Vector3.new(1.8, 1.5, 1.5), at(x, 0.85, z) * CFrame.Angles(0, 0, math.rad(90)), C.Orange, { collide = false, shape = Enum.PartType.Cylinder })
+		cone.Name = "Cone"
 	end
 end
 
