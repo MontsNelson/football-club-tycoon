@@ -39,6 +39,10 @@ end
 
 local function priceOf(player: Player, it: Config.ShopItem): number
 	local p = math.max(it.base, Plots.incomePerSecond(player) * it.incomeSecs)
+	if it.kind == "boost" then
+		-- snacks stay at normal prices: they grow a little with the club, but never past 500
+		p = math.min(it.base + Plots.incomePerSecond(player) * 0.5, 500)
+	end
 	return math.floor(p / 5 + 0.5) * 5
 end
 
