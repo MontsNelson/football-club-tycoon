@@ -36,6 +36,11 @@
         ],
         "Technology": "ShadowMap"
       }
+    },
+    "ServerStorage": {
+      "Toolbox": {
+        "$path": "assets/toolbox"
+      }
     }
   }
 }

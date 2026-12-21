@@ -14,6 +14,7 @@ local Build = require(script.Parent.Build)
 local Builders = require(script.Parent.Builders)
 local Data = require(script.Parent.Data)
 local World = require(script.Parent.World)
+local Props = require(script.Parent.Props)
 
 local C = Build.Colors
 local Notify = Net.event("Notify")
@@ -25,6 +26,7 @@ type Owned = {
 	theme: Builders.Theme,
 	pads: { [string]: BasePart },
 	safeLabel: TextLabel?,
+	moneyLevel: number?,
 }
 
 local owners: { [Player]: Owned } = {}
@@ -85,6 +87,68 @@ local function atFn(slot: World.PlotSlot): Builders.At
 	return function(x: number, y: number, z: number): CFrame
 		return slot.cf * CFrame.new(x, y, z)
 	end
+end
+
+local function ownedCount(d: Data.PlayerData): number
+	local n = 0
+	for _ in d.Owned do
+		n += 1
+	end
+	return n
+end
+
+-- Money piles next to the Club Safe: one more pile for every x10 in the safe (up to 6).
+local MONEY_SPOTS = { { -27.5, 61 }, { -16.5, 61 }, { -27.5, 66 }, { -16.5, 66 }, { -29.5, 63.5 }, { -14.5, 63.5 } }
+local function updateMoney(player: Player)
+	local o = owners[player]
+	local d = Data.get(player)
+	if not o or not d then
+		return
+	end
+	local level = if d.Safe >= 100 then math.clamp(math.floor(math.log10(d.Safe)) - 1, 0, #MONEY_SPOTS) else 0
+	if level == o.moneyLevel then
+		return
+	end
+	o.moneyLevel = level
+	local old = o.slot.pads:FindFirstChild("SafeMoney")
+	if old then
+		old:Destroy()
+	end
+	local folder = Instance.new("Folder")
+	folder.Name = "SafeMoney"
+	local at = atFn(o.slot)
+	for i = 1, level do
+		local spot = MONEY_SPOTS[i]
+		local path = if i % 2 == 1 then "money/MoneyStack" else "money/GoldPile"
+		local m = Props.make(path, at(spot[1], 0, spot[2]) * CFrame.Angles(0, math.rad(i * 37), 0), if i % 2 == 1 then 2.6 else 3.6)
+		if m then
+			m.Parent = folder
+		end
+	end
+	folder.Parent = o.slot.pads
+end
+
+-- Decorations from the Toolbox, plus the safe's vault (bigger once the club reaches the top tier).
+local function refreshProps(player: Player)
+	local o = owners[player]
+	local d = Data.get(player)
+	if not o or not d then
+		return
+	end
+	local at = atFn(o.slot)
+	local count = ownedCount(d)
+	Props.build(o.slot.facilities, at, d.Owned, count)
+	local folder = o.slot.facilities:FindFirstChild("Props")
+	if folder then
+		local vault = if Props.tier(count) >= 3
+			then Props.make("safe/BankVault", at(-22, 0, 64) * CFrame.Angles(0, math.rad(90), 0), 9, true)
+			else Props.make("safe/VaultSmall", at(-22, 0, 64), 7, true)
+		if vault then
+			vault.Name = "SafeVault"
+			vault.Parent = folder
+		end
+	end
+	player:SetAttribute("ClubTier", Props.tier(count))
 end
 
 -- Income from facilities only (used for market prices, so footballers don't feed back into them).
@@ -220,6 +284,7 @@ local function tryBuy(player: Player, id: string)
 	end
 	d.Owned[id] = true
 	buildFacility(player, id, true)
+	refreshProps(player)
 	player:SetAttribute("IncomePerSecond", Plots.incomePerSecond(player))
 	Notify:FireClient(player, { text = `Built {def.name}! +{Format.cash(def.income)}/s`, kind = "buy" })
 	if id == Config.FinalPad then
@@ -305,8 +370,8 @@ local function buildSafeAndMatchPad(player: Player)
 	local o = owners[player] :: Owned
 	local at = atFn(o.slot)
 	-- Club Safe
-	local safe = Build.part(o.slot.pads, Vector3.new(6, 5, 6), at(-22, 2.5, 64), C.Dark, { name = "Safe" })
-	Build.part(safe, Vector3.new(6.2, 1, 6.2), at(-22, 5.5, 64), C.Yellow)
+	-- invisible holder for the label; the vault model (Props) is the visible safe
+	local safe = Build.part(o.slot.pads, Vector3.new(6, 5, 6), at(-22, 2.5, 64), C.Dark, { name = "Safe", transparency = 1, collide = false })
 	local collect = Build.part(o.slot.pads, Vector3.new(10, 0.5, 10), at(-22, 0.25, 73), C.Yellow, { name = "CollectPad", touch = true, material = Enum.Material.Neon })
 	o.safeLabel = Build.billboard(safe, "CLUB SAFE\n$0", 6, C.Yellow, 28)
 	local cd = false
@@ -390,6 +455,8 @@ local function claim(player: Player, d: Data.PlayerData)
 		end
 	end
 	buildSafeAndMatchPad(player)
+	refreshProps(player)
+	updateMoney(player)
 	refreshPads(player)
 	player:SetAttribute("IncomePerSecond", Plots.incomePerSecond(player))
 
@@ -457,6 +524,7 @@ function Plots.applyClub(player: Player)
 			buildFacility(player, def.id, false)
 		end
 	end
+	refreshProps(player)
 	if Plots.onChanged then
 		Plots.onChanged(player, true)
 	end
@@ -478,6 +546,7 @@ function Plots.init()
 					if o.safeLabel then
 						o.safeLabel.Text = "CLUB SAFE\n" .. Format.cash(d.Safe)
 					end
+					updateMoney(player)
 					for id, pad in o.pads do
 						local def = Config.PadById[id]
 						pad.Color = if d.Cash >= def.price then Color3.fromRGB(70, 220, 90) else Color3.fromRGB(220, 70, 70)

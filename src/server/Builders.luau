@@ -186,14 +186,8 @@ Builders.Cones = function(m, at, _theme)
 end
 
 Builders.LockerRoom = function(m, at, theme)
-	Build.part(m, Vector3.new(24, 10, 16), at(-58, 5, 45), C.Concrete)
-	Build.part(m, Vector3.new(26, 1, 18), at(-58, 10.5, 45), theme.primary)
-	Build.part(m, Vector3.new(5, 7, 0.4), at(-58, 3.5, 53.1), C.Dark)
-	for _, x in { -66, -50 } do
-		Build.part(m, Vector3.new(4, 3, 0.4), at(x, 6, 53.1), C.Glass, { transparency = 0.3 })
-	end
-	local s = Build.part(m, Vector3.new(16, 2.4, 0.4), at(-58, 12.5, 53.5), theme.secondary)
-	label(s, "LOCKER ROOM")
+	-- walk-in locker room; lockers and bench come from Props
+	room(m, at, -58, 45, Vector3.new(24, 11, 16), C.Concrete, theme.primary, C.Path, "LOCKER ROOM", theme.secondary)
 end
 
 Builders.Floodlights = function(m, at, _theme)
@@ -283,6 +277,9 @@ Builders.TrophyRoom = function(m, at, theme)
 	Build.part(m, Vector3.new(5, 4, 5), at(62, 17, 50), gold, { material = Enum.Material.Metal, shape = Enum.PartType.Cylinder })
 	local s = Build.part(m, Vector3.new(14, 2.4, 0.4), at(62, 8, 43.6), theme.secondary)
 	Build.sign(s, Enum.NormalId.Front, "TROPHY ROOM", C.Dark)
+	for _, x in { 58, 66 } do -- plinths for the cups (Props)
+		Build.part(m, Vector3.new(3, 3, 3), at(x, 1.5, 41), C.Dark, { material = Enum.Material.Marble })
+	end
 end
 
 Builders.Roof = function(m, at, theme)
@@ -333,22 +330,10 @@ Builders.Trees = function(m, at, _theme)
 	end
 end
 
-Builders.Fountain = function(m, at, theme)
-	Build.part(m, Vector3.new(1.5, 12, 12), at(14, 0.75, 66) * CFrame.Angles(0, 0, math.rad(90)), C.Concrete, { shape = Enum.PartType.Cylinder })
-	Build.part(m, Vector3.new(0.4, 10.5, 10.5), at(14, 1.5, 66) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(90, 170, 255), { shape = Enum.PartType.Cylinder, material = Enum.Material.Glass, transparency = 0.2, collide = false })
-	Build.part(m, Vector3.new(1.2, 5, 1.2), at(14, 2.5, 66), theme.primary)
-	local top = Build.part(m, Vector3.new(2, 2, 2), at(14, 5.5, 66), Color3.fromRGB(150, 210, 255), { shape = Enum.PartType.Ball, material = Enum.Material.Neon, collide = false })
-	local pe = Instance.new("ParticleEmitter")
-	pe.Color = ColorSequence.new(Color3.fromRGB(180, 230, 255))
-	pe.Size = NumberSequence.new(0.5, 0.1)
-	pe.Transparency = NumberSequence.new(0.2, 1)
-	pe.Speed = NumberRange.new(10, 14)
-	pe.SpreadAngle = Vector2.new(15, 15)
-	pe.Acceleration = Vector3.new(0, -30, 0)
-	pe.Lifetime = NumberRange.new(0.8, 1.1)
-	pe.Rate = 40
-	pe.EmissionDirection = Enum.NormalId.Top
-	pe.Parent = top
+Builders.Fountain = function(m, at, _theme)
+	-- paved plaza; the fountain itself (it grows with the club) comes from Props
+	local plaza = Build.part(m, Vector3.new(0.3, 22, 22), at(14, 0.12, 66) * CFrame.Angles(0, 0, math.rad(90)), C.Path, { shape = Enum.PartType.Cylinder })
+	plaza.Material = Enum.Material.Cobblestone
 end
 
 Builders.PracticeGoals = function(m, at, theme)
@@ -395,9 +380,10 @@ Builders.Gym = function(m, at, theme)
 end
 
 Builders.MedicalRoom = function(m, at, _theme)
-	hut(m, at, -68, 16, Vector3.new(14, 8, 12), C.White, C.Red, "MEDICAL")
-	Build.part(m, Vector3.new(4, 1.2, 0.4), at(-68, 6, 22.2), C.Red)
-	Build.part(m, Vector3.new(1.2, 4, 0.4), at(-68, 6, 22.2), C.Red)
+	-- walk-in medical room; beds and first aid kit come from Props
+	room(m, at, -68, 16, Vector3.new(16, 10, 14), C.White, C.Red, C.Path, "MEDICAL")
+	Build.part(m, Vector3.new(4, 1.2, 0.4), at(-68, 16.5, 23.2), C.Red)
+	Build.part(m, Vector3.new(1.2, 4, 0.4), at(-68, 16.5, 23.2), C.Red)
 end
 
 Builders.Parking = function(m, at, _theme)
@@ -405,12 +391,7 @@ Builders.Parking = function(m, at, _theme)
 	for i = 0, 4 do
 		Build.part(m, Vector3.new(6, 0.05, 0.4), at(64, 0.25, -60 + i * 10), C.White, { collide = false })
 	end
-	local cars = { C.Red, C.Blue, C.Yellow }
-	for i, col in cars do
-		local z = -55 + i * 10
-		Build.part(m, Vector3.new(4, 2, 7), at(64, 1.4, z), col)
-		Build.part(m, Vector3.new(3.6, 1.4, 3.6), at(64, 3, z), C.Glass, { transparency = 0.3 })
-	end
+	-- the cars come from Props and get nicer as the club grows
 end
 
 Builders.ClubBus = function(m, at, theme)
@@ -429,12 +410,7 @@ end
 Builders.ClubStatue = function(m, at, theme)
 	Build.part(m, Vector3.new(7, 4, 7), at(-42, 2, 66), C.Concrete)
 	local gold = Color3.fromRGB(255, 200, 50)
-	-- a player kicking a ball
-	Build.part(m, Vector3.new(2, 3, 1.2), at(-42, 7.5, 66), gold, { material = Enum.Material.Metal })
-	Build.part(m, Vector3.new(1.6, 1.6, 1.6), at(-42, 9.9, 66), gold, { material = Enum.Material.Metal, shape = Enum.PartType.Ball })
-	Build.part(m, Vector3.new(0.9, 3, 0.9), at(-42.6, 4.6, 66), gold, { material = Enum.Material.Metal })
-	Build.part(m, Vector3.new(0.9, 3, 0.9), at(-41.2, 5, 67.4) * CFrame.Angles(math.rad(-40), 0, 0), gold, { material = Enum.Material.Metal })
-	Build.part(m, Vector3.new(1.6, 1.6, 1.6), at(-41, 4.8, 69.2), theme.primary, { shape = Enum.PartType.Ball })
+	-- the statue itself comes from Props
 	local plate = Build.part(m, Vector3.new(6, 1.4, 0.3), at(-42, 2, 69.6), C.Dark)
 	Build.sign(plate, Enum.NormalId.Back, string.upper(theme.name or "LEGEND"), gold)
 end
