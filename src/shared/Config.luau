@@ -456,6 +456,10 @@ Config.Footballers = {
 	{ id = "c10", name = "Bea Boinga", rarity = "Common", pos = "FWD", pace = 58, shot = 48, defense = 30 },
 	{ id = "c11", name = "Mo Muddinho", rarity = "Common", pos = "MID", pace = 52, shot = 44, defense = 46 },
 	{ id = "c12", name = "Lucky Lukasso", rarity = "Common", pos = "GK", pace = 38, shot = 22, defense = 58 },
+	{ id = "c13", name = "Wobbly Wally", rarity = "Common", pos = "DEF", pace = 42, shot = 30, defense = 57 },
+	{ id = "c14", name = "Pickles McPunt", rarity = "Common", pos = "MID", pace = 51, shot = 45, defense = 43 },
+	{ id = "c15", name = "Tiny Tornado Tess", rarity = "Common", pos = "FWD", pace = 59, shot = 49, defense = 27 },
+	{ id = "c16", name = "Barnaby Bootloop", rarity = "Common", pos = "GK", pace = 36, shot = 24, defense = 60 },
 	-- Uncommon
 	{ id = "u01", name = "Vinnie Volleyano", rarity = "Uncommon", pos = "FWD", pace = 64, shot = 66, defense = 32 },
 	{ id = "u02", name = "Hank Headerberg", rarity = "Uncommon", pos = "DEF", pace = 50, shot = 45, defense = 68 },
@@ -466,6 +470,10 @@ Config.Footballers = {
 	{ id = "u07", name = "Gus Glovemann", rarity = "Uncommon", pos = "GK", pace = 40, shot = 28, defense = 70 },
 	{ id = "u08", name = "Tilly Turbozzi", rarity = "Uncommon", pos = "MID", pace = 74, shot = 52, defense = 38 },
 	{ id = "u09", name = "Bertie Bootsenko", rarity = "Uncommon", pos = "DEF", pace = 46, shot = 50, defense = 66 },
+	{ id = "u10", name = "Slippery Salvatore", rarity = "Uncommon", pos = "MID", pace = 70, shot = 56, defense = 39 },
+	{ id = "u11", name = "Chunky Chipolata", rarity = "Uncommon", pos = "FWD", pace = 62, shot = 67, defense = 30 },
+	{ id = "u12", name = "Gravity Gregorio", rarity = "Uncommon", pos = "DEF", pace = 52, shot = 40, defense = 69 },
+	{ id = "u13", name = "Pancake Pippa", rarity = "Uncommon", pos = "GK", pace = 41, shot = 29, defense = 71 },
 	-- Rare
 	{ id = "r01", name = "Carla Cannonetti", rarity = "Rare", pos = "FWD", pace = 70, shot = 80, defense = 35 },
 	{ id = "r02", name = "Tom Tikitakis", rarity = "Rare", pos = "MID", pace = 72, shot = 70, defense = 55 },
@@ -474,16 +482,22 @@ Config.Footballers = {
 	{ id = "r05", name = "Esteban Spiderini", rarity = "Rare", pos = "GK", pace = 45, shot = 30, defense = 84 },
 	{ id = "r06", name = "Curlos Bendinho", rarity = "Rare", pos = "MID", pace = 68, shot = 78, defense = 48 },
 	{ id = "r07", name = "Dizzy Dribblesky", rarity = "Rare", pos = "MID", pace = 80, shot = 66, defense = 40 },
+	{ id = "r08", name = "Mongoose Montoya", rarity = "Rare", pos = "MID", pace = 74, shot = 69, defense = 52 },
+	{ id = "r09", name = "Elastic Eduardo", rarity = "Rare", pos = "FWD", pace = 78, shot = 74, defense = 33 },
+	{ id = "r10", name = "Boulder Billingsworth", rarity = "Rare", pos = "DEF", pace = 62, shot = 44, defense = 81 },
 	-- Epic
 	{ id = "e01", name = "Cometo Goalazo", rarity = "Epic", pos = "FWD", pace = 86, shot = 88, defense = 40 },
 	{ id = "e02", name = "Wolfgang Wallmeister", rarity = "Epic", pos = "DEF", pace = 66, shot = 50, defense = 92 },
 	{ id = "e03", name = "Maximo Maestrini", rarity = "Epic", pos = "MID", pace = 80, shot = 84, defense = 62 },
 	{ id = "e04", name = "Octo Grabowski", rarity = "Epic", pos = "GK", pace = 50, shot = 35, defense = 93 },
 	{ id = "e05", name = "Rosa Rocketti", rarity = "Epic", pos = "FWD", pace = 92, shot = 82, defense = 36 },
+	{ id = "e06", name = "Hurricane Hattie", rarity = "Epic", pos = "MID", pace = 84, shot = 82, defense = 60 },
+	{ id = "e07", name = "Zigzag Zorrito", rarity = "Epic", pos = "FWD", pace = 90, shot = 85, defense = 38 },
 	-- Legendary
 	{ id = "l01", name = "Thunderio Golazzo", rarity = "Legendary", pos = "FWD", pace = 94, shot = 98, defense = 45 },
 	{ id = "l02", name = "Señor Bicicleta", rarity = "Legendary", pos = "MID", pace = 92, shot = 94, defense = 70 },
 	{ id = "l03", name = "El Fortaleza", rarity = "Legendary", pos = "GK", pace = 60, shot = 40, defense = 99 },
+	{ id = "l04", name = "Súper Samba Solano", rarity = "Legendary", pos = "MID", pace = 93, shot = 93, defense = 68 },
 } :: { FootballerDef }
 
 Config.FootballerById = {} :: { [string]: FootballerDef }
