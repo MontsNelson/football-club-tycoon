@@ -7,6 +7,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Kit = require(ReplicatedStorage.Shared.Kit)
 local ProfileStore = require(script.Parent.Vendor.ProfileStore)
 
 local TEMPLATE = {
@@ -29,6 +30,9 @@ local TEMPLATE = {
 	TicketAt = 0, -- next time the ticket seller has sales to collect
 	-- Club identity from the club creator. Name "" = not created yet.
 	Club = { Name = "", Primary = 1, Secondary = 10, Shape = 2, Pattern = 1, Icon = 1 },
+	-- Kits (uniforms) designed in the Kits window; empty = made from the club colours on first use
+	Kits = {} :: { Kit.KitData },
+	ActiveKit = 1,
 	-- Footballers (M3)
 	Tokens = Config.StartTokens,
 	Squad = {} :: { { id: string, uid: number } },

@@ -19,6 +19,9 @@ local RateLimit = require(script.Parent.RateLimit)
 local Rigs = require(script.Parent.Rigs)
 local Lineup = require(ReplicatedStorage.Shared.Lineup)
 local Boots = require(script.Parent.Boots)
+local Kits = require(script.Parent.Kits)
+local Kit = require(ReplicatedStorage.Shared.Kit)
+local Crest = require(ReplicatedStorage.Shared.Crest)
 
 local A = Config.Arena
 local M = Config.Match
@@ -78,7 +81,7 @@ type Keeper = {
 	grabTryAt: number,
 }
 
-type TeamInfo = { name: string, primary: Color3, secondary: Color3 }
+type TeamInfo = { name: string, primary: Color3, secondary: Color3, kit: Kit.KitData?, crest: Crest.CrestData? }
 
 export type Spec = {
 	mode: "cpu" | "quick" | "challenge",
@@ -600,18 +603,27 @@ removeKit = function(char: Model)
 	for _, inst in b.hidden do
 		inst.Parent = char
 	end
-end
-
-local function applyKit(char: Model, info: TeamInfo)
-	local old = kitBackup[char]
-	if old then
-		-- already wearing a kit (e.g. the fan-shop club kit): just recolour it
-		for part in old.colors do
-			if part.Parent then
-				part.Color = if SHIRT_PARTS[part.Name] then info.primary elseif SHORTS_PARTS[part.Name] then info.secondary else info.primary
+	for _, part in char:GetChildren() do
+		for _, g in part:GetChildren() do
+			if g.Name == "FP_KitGui" then
+				g:Destroy()
 			end
 		end
-		return
+	end
+end
+
+-- Dress a character in a team kit. With a designed kit (info.kit) the shirt gets its pattern,
+-- crest, number and name; shirtName / shirtNumber override the kit's own (for teammates).
+local function applyKit(char: Model, info: TeamInfo, shirtName: string?, shirtNumber: number?)
+	if kitBackup[char] then
+		-- already wearing a kit (e.g. the fan-shop club kit): take it off and dress again
+		removeKit(char)
+	end
+	local shirtC, shortsC, socksC = info.primary, info.secondary, info.primary
+	local kit = info.kit
+	if kit then
+		local s, _, sh, so = Kit.colors(kit)
+		shirtC, shortsC, socksC = s, sh, so
 	end
 	local b = { colors = {}, hidden = {} }
 	for _, inst in char:GetChildren() do
@@ -623,7 +635,7 @@ local function applyKit(char: Model, info: TeamInfo)
 	end
 	for _, part in char:GetChildren() do
 		if part:IsA("BasePart") then
-			local col = if SHIRT_PARTS[part.Name] then info.primary elseif SHORTS_PARTS[part.Name] then info.secondary elseif SOCK_PARTS[part.Name] then info.primary else nil
+			local col = if SHIRT_PARTS[part.Name] then shirtC elseif SHORTS_PARTS[part.Name] then shortsC elseif SOCK_PARTS[part.Name] then socksC else nil
 			if col then
 				b.colors[part] = part.Color
 				part.Color = col
@@ -634,6 +646,29 @@ local function applyKit(char: Model, info: TeamInfo)
 	char.Destroying:Connect(function()
 		kitBackup[char] = nil
 	end)
+	if kit then
+		local torso = (char:FindFirstChild("UpperTorso") or char:FindFirstChild("Torso")) :: BasePart?
+		if torso then
+			local k = table.clone(kit)
+			if shirtName then
+				k.Player = shirtName
+			end
+			if shirtNumber then
+				k.Number = shirtNumber
+			end
+			for _, side in { "front", "back" } do
+				local sg = Instance.new("SurfaceGui")
+				sg.Name = "FP_KitGui"
+				sg.Face = if side == "front" then Enum.NormalId.Front else Enum.NormalId.Back
+				sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+				sg.PixelsPerStud = 60
+				sg.LightInfluence = 0.7
+				sg.Adornee = torso
+				Kit.draw(sg, k, side, info.crest)
+				sg.Parent = torso
+			end
+		end
+	end
 end
 
 local function releasePlayer(a: Agent, delayHome: number)
@@ -750,11 +785,34 @@ local function clubInfo(p: Player): TeamInfo
 	local d = Data.get(p)
 	local primary = Config.ClubColors[d and d.Club.Primary or 1] or Config.ClubColors[1]
 	local secondary = Config.ClubColors[d and d.Club.Secondary or 10] or Config.ClubColors[10]
+	local kit = d and Kits.active(d)
+	if kit then
+		-- team colours follow the kit, so the pitch markers and scoreboard match the shirts
+		primary, secondary = Kit.colors(kit)
+	end
 	return {
 		name = (p:GetAttribute("ClubName") :: string?) or (p.DisplayName .. "'s Club"),
 		primary = primary,
 		secondary = secondary,
+		kit = kit,
+		crest = d and Kits.crestOf(d),
 	}
+end
+
+-- In PvP, the away club changes to another of its kits when both shirts are the same colour.
+local function avoidClash(teams: { TeamInfo }, away: Player)
+	local a, b = teams[1].kit, teams[2].kit
+	local d = Data.get(away)
+	if not a or not b or not d or a.Shirt ~= b.Shirt then
+		return
+	end
+	for _, k in d.Kits do
+		if k.Shirt ~= a.Shirt then
+			teams[2].kit = k
+			teams[2].primary, teams[2].secondary = Kit.colors(k)
+			return
+		end
+	end
 end
 
 local function playable(p: Player): boolean
@@ -813,6 +871,9 @@ local function startSpec(spec: Spec): boolean
 			teams[t] = { name = rival.name, primary = rival.primary, secondary = rival.secondary }
 		end
 	end
+	if pvp and #teamsP[2] > 0 then
+		avoidClash(teams, teamsP[2][1])
+	end
 	if pvp and teams[1].name == teams[2].name then
 		teams[2] = { name = teams[2].name .. " B", primary = teams[2].primary, secondary = teams[2].secondary }
 	end
@@ -852,7 +913,12 @@ local function startSpec(spec: Spec): boolean
 			slot += 1
 			local char = p.Character :: Model
 			setGroup(char, "FPChars")
-			applyKit(char, teams[t])
+			-- the club owner wears their own name/number; teammates from other clubs get theirs
+			if p == teamsP[t][1] then
+				applyKit(char, teams[t])
+			else
+				applyKit(char, teams[t], p.DisplayName, slot + 1)
+			end
 			local a = newAgent("player", "P" .. p.UserId, p.DisplayName, char, t, slot, p)
 			table.insert(s.agents, a)
 			table.insert(s.startedWith, p)
@@ -1902,6 +1968,7 @@ function Match.init(deps: { getIncome: (Player) -> number, teleportHome: (Player
 end
 
 Match.applyKit = applyKit
+Match.clubInfo = clubInfo
 Match.removeKit = removeKit
 
 return Match

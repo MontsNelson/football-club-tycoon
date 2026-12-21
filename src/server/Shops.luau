@@ -142,7 +142,7 @@ local function dress(player: Player)
 	end
 	if d.Wearables.ClubKit then
 		Match.removeKit(char)
-		Match.applyKit(char, { primary = primary, secondary = secondary } :: any)
+		Match.applyKit(char, Match.clubInfo(player))
 	else
 		Match.removeKit(char)
 	end

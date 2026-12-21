@@ -24,6 +24,8 @@ local EVENTS = {
 	"Powers", -- client -> server: { action = "unlock" | "upgrade" | "equip", id }
 	"Lobby", -- client -> server: { action = "cpu" | "quick" | "cancel" | "challenge" | "respond", size?, userId?, accept? }
 	"LobbyState", -- server -> client: { queued?, size?, since?, invite? }
+	"Kits", -- client -> server: { action = "state" | "add" | "save", slot?, kit?, wear? }
+	"KitsState", -- server -> client: { kits, active, crest }
 }
 
 local Net = {}
