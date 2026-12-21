@@ -4,6 +4,7 @@ Roblox football club tycoon: build your club, collect footballers, unlock footba
 
 - `docs/research.md` — market & Roblox rules research
 - `docs/design.md` — approved game design plan
+- `docs/publish-checklist.md` — paso a paso para publicar (en español)
 - `src/` — Luau code (Rojo layout)
   - `src/shared` → `ReplicatedStorage.Shared` (Config, Net, Format)
   - `src/server` → `ServerScriptService.Server` (Data/ProfileStore, World, Plots, Match)
@@ -33,7 +34,7 @@ Third-party: ProfileStore (Apache-2.0) in `src/server/Vendor`, license in `third
 - Testing aid: set `Config.DebugOwnAllInStudio = true` to start with everything built (Studio only, keep it `false` in commits).
 
 ## Milestone 3 status
-- Footballers: 36 original made-up players in 5 rarities. Each one adds % income and $/s, and trains on your pitch (up to 8 shown).
+- Footballers: 50 original made-up players in 5 rarities. Each one adds % income and $/s, and trains on your pitch (up to 8 shown).
 - Scouting with Scout Tokens (earned only: start 3, win 3 / draw 2 / loss 1). Odds shown in game (55/27/12/5/1 %); Epic or better guaranteed within 30 scouts.
 - Transfer Market: 4 specific players for Cash, same for everyone, new list every 10 min.
 - Youth Academy: a free player every 10 min (6 min with Youth Dorms). Squad slots grow with facilities (3 to 18). Sell for Cash (two taps).
@@ -72,3 +73,15 @@ Third-party: ProfileStore (Apache-2.0) in `src/server/Vendor`, license in `third
 - **Burger Stand**: Chef Patty sells snacks (burger, hot dog, energy drink) that boost your next match.
 - **Fan Shop** is now a walk-in shop. Buy the Club Kit, Club Scarf and Club Cap in your club colours and wear them everywhere.
 - Prices grow with your income. Everything uses in-game Cash.
+- Snack prices stay normal: they grow a little with the club but are capped at 500 Cash.
+
+## Round 5: stadium life, animations, music and Robux shop code
+- **Real seats**: the seat blocks in the lower and upper stands are real `Seat` parts facing the pitch — walk onto one and your avatar sits down.
+- **Popcorn**: new 🍿 snack at the snack shop (free Toolbox PopcornBox held in the hand, six bites) — perfect for sitting in the stands.
+- **Walk-in Youth Academy**: brick classroom with a tactics board, teacher's desk, two rows of student desks with bench seats, changing benches and a grass training pitch. `room()` now takes wall/floor/roof materials.
+- **Training ground** (Practice Goals): free Toolbox Goal1 practice goals (block goals as fallback), a cone slalom, locker benches, a ball, corner flags and small Toolbox bleachers. The Academy training pitch goal now faces the pitch.
+- **Materials & props**: Brick, Concrete, Marble, Plaster, WoodPlanks, Metal, Asphalt and Fabric on stands, rooms, kiosk, bus, gates, screens and statue. New free Toolbox props: BurgerStand model, popcorn cart on the plaza, fries and striped soda cup on the snack counter.
+- **Dribble & tackle animations** (`src/shared/Pose.luau`): procedural poses written to joint `Transform` in PreSimulation — works with AnimationConstraint joints (R15) and Motor6D (R6 fallback). Q = quick 360 spin, F (Tornado Dribble) = double spin, E = slide tackle; CPU players play the slide when they tackle.
+- **Music & sounds** (`src/client/Audio.luau`, `Config.Audio`): free Creator Store audio via Roblox AudioPlayer objects — club playlist on your plot, match playlist plus looping stadium crowd in matches, kick / whistle / goal cheer effects. Swap any ID in `Config.Audio`.
+- **Robux shop code (M5)**: `Config.Robux` lists game passes and developer products with suggested Robux prices and IDs at 0 (shown as "Coming soon" until the owner creates them). `src/server/Robux.luau` handles ProcessReceipt (cash packs, 2x Cash boost, one-time Starter Pack, PurchaseIds idempotency), game pass ownership, 2x Cash multiplier (safe income, offline earnings, match cash, ticket sales — never match results) and Auto-Collect. Client window: `src/client/RobuxUI.luau` (🛒 Robux button).
+- **Publishing**: see `docs/publish-checklist.md`.
