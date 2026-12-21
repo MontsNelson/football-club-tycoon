@@ -88,12 +88,12 @@ local function stand(m: Model, at: At, theme: Theme, side: string)
 			seat(m, Vector3.new(2, 1, 3.5), f(x - 0.4, 2 + tier * 1.8, z) * SEAT_ROT, col)
 		end
 	end
-	-- back wall: dark cladding with a thin club-colour stripe
-	Build.part(m, Vector3.new(1, 13, s.length), f(TIERS * TIER_DEPTH, 6.5, 0), CLAD)
-	Build.part(m, Vector3.new(1.1, 0.8, s.length), f(TIERS * TIER_DEPTH, 10, 0), theme.primary, { collide = false })
+	-- back wall: dark metal cladding with a thin club-colour stripe
+	Build.part(m, Vector3.new(1, 13, s.length), f(TIERS * TIER_DEPTH, 6.5, 0), CLAD, { material = Enum.Material.Metal })
+	Build.part(m, Vector3.new(1.1, 0.8, s.length), f(TIERS * TIER_DEPTH, 10, 0), theme.primary, { collide = false, material = Enum.Material.Metal })
 	-- the club badge on the outside of the stand
 	if theme.crest then
-		local board = Build.part(m, Vector3.new(0.4, 9, 9), f(TIERS * TIER_DEPTH + 0.7, 6.5, 0), CLAD, { collide = false })
+		local board = Build.part(m, Vector3.new(0.4, 9, 9), f(TIERS * TIER_DEPTH + 0.7, 6.5, 0), CLAD, { collide = false, material = Enum.Material.Metal })
 		local sg = Instance.new("SurfaceGui")
 		sg.Face = Enum.NormalId.Right -- local +X: facing away from the pitch
 		sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
@@ -129,9 +129,9 @@ local function smallGoal(m: Model, at: At, z: number, color: Color3)
 end
 
 local function hut(m: Model, at: At, x: number, z: number, size: Vector3, wall: Color3, roof: Color3, text: string, signColor: Color3?)
-	Build.part(m, size, at(x, size.Y / 2, z), wall)
-	Build.part(m, Vector3.new(size.X + 2, 1, size.Z + 2), at(x, size.Y + 0.5, z), roof)
-	Build.part(m, Vector3.new(4, 6, 0.4), at(x, 3, z + size.Z / 2 + 0.1), C.Dark)
+	Build.part(m, size, at(x, size.Y / 2, z), wall, { material = Enum.Material.Brick })
+	Build.part(m, Vector3.new(size.X + 2, 1, size.Z + 2), at(x, size.Y + 0.5, z), roof, { material = Enum.Material.Metal })
+	Build.part(m, Vector3.new(4, 6, 0.4), at(x, 3, z + size.Z / 2 + 0.1), C.Dark, { material = Enum.Material.Wood })
 	local s = Build.part(m, Vector3.new(math.min(size.X, 18), 2.4, 0.4), at(x, size.Y + 2.4, z + size.Z / 2), signColor or C.White)
 	label(s, text)
 end
@@ -293,7 +293,7 @@ end
 
 Builders.LockerRoom = function(m, at, theme)
 	-- walk-in locker room; lockers and bench come from Props
-	room(m, at, -58, 45, Vector3.new(24, 11, 16), C.Concrete, theme.primary, C.Path, "LOCKER ROOM", theme.secondary)
+	room(m, at, -58, 45, Vector3.new(24, 11, 16), C.Concrete, theme.primary, C.Path, "LOCKER ROOM", theme.secondary, { wall = Enum.Material.Concrete, floor = Enum.Material.WoodPlanks })
 end
 
 Builders.Floodlights = function(m, at, _theme)
@@ -318,9 +318,9 @@ Builders.SmallStand = function(m, at, theme)
 end
 
 Builders.SnackKiosk = function(m, at, theme)
-	Build.part(m, Vector3.new(10, 7, 8), at(55, 3.5, 30), C.White)
-	Build.part(m, Vector3.new(11, 0.6, 9), at(55, 7.3, 30), theme.secondary)
-	Build.part(m, Vector3.new(12, 0.5, 3), at(55, 6, 35), theme.primary)
+	Build.part(m, Vector3.new(10, 7, 8), at(55, 3.5, 30), C.White, { material = Enum.Material.WoodPlanks })
+	Build.part(m, Vector3.new(11, 0.6, 9), at(55, 7.3, 30), theme.secondary, { material = Enum.Material.Metal })
+	Build.part(m, Vector3.new(12, 0.5, 3), at(55, 6, 35), theme.primary, { material = Enum.Material.Metal })
 	local s = Build.part(m, Vector3.new(8, 2, 0.4), at(55, 9, 34), C.Yellow)
 	label(s, "SNACKS")
 	Build.part(m, Vector3.new(3, 3, 3), at(55, 11.5, 30), C.Orange, { shape = Enum.PartType.Ball })
@@ -377,7 +377,7 @@ end
 
 Builders.FanShop = function(m, at, theme)
 	-- walk-in shop: shirt racks in the club colours, a counter and the shopkeeper
-	room(m, at, -55, 85, Vector3.new(24, 11, 20), theme.secondary, theme.primary, C.Path, "FAN SHOP", C.White)
+	room(m, at, -55, 85, Vector3.new(24, 11, 20), theme.secondary, theme.primary, C.Path, "FAN SHOP", C.White, { wall = Enum.Material.Brick, floor = Enum.Material.WoodPlanks })
 	for _, dx in { -9, 9 } do
 		Build.part(m, Vector3.new(0.4, 0.4, 10), at(-55 + dx, 6, 85), C.Dark) -- rail
 		for i = -2, 2 do
@@ -396,16 +396,16 @@ end
 Builders.Scoreboard = function(m, at, theme)
 	local z = NORTH_EDGE - 30
 	for _, x in { -9, 9 } do
-		Build.part(m, Vector3.new(1.2, 22, 1.2), at(x, 11, z), C.Dark)
+		Build.part(m, Vector3.new(1.2, 22, 1.2), at(x, 11, z), C.Dark, { material = Enum.Material.Metal })
 	end
-	local board = Build.part(m, Vector3.new(24, 9, 1.4), at(0, 24, z), C.Dark)
+	local board = Build.part(m, Vector3.new(24, 9, 1.4), at(0, 24, z), C.Dark, { material = Enum.Material.Metal })
 	Build.sign(board, Enum.NormalId.Back, "HOME 0 - 0 AWAY", Color3.fromRGB(255, 230, 80))
-	Build.part(m, Vector3.new(25, 1, 2), at(0, 29, z), theme.primary)
+	Build.part(m, Vector3.new(25, 1, 2), at(0, 29, z), theme.primary, { material = Enum.Material.Metal })
 end
 
 Builders.TrophyRoom = function(m, at, theme)
 	-- walk-in trophy room: cups on marble plinths in glass cases (cups come from Props)
-	room(m, at, 62, 50, Vector3.new(18, 11, 14), C.White, theme.primary, C.Path, "TROPHY ROOM", theme.secondary)
+	room(m, at, 62, 50, Vector3.new(18, 11, 14), C.White, theme.primary, C.Path, "TROPHY ROOM", theme.secondary, { wall = Enum.Material.Marble, floor = Enum.Material.Marble })
 	for _, x in { 56, 62, 68 } do
 		Build.part(m, Vector3.new(3, 3, 3), at(x, 1.9, 45.5), C.White, { material = Enum.Material.Marble })
 		Build.part(m, Vector3.new(3.2, 4, 3.2), at(x, 5.4, 45.5), C.Glass, { transparency = 0.75, collide = false })
@@ -430,7 +430,7 @@ Builders.VIPBoxes = function(m, at, theme)
 	for i = -2, 2 do
 		local z = i * 12
 		Build.part(m, Vector3.new(6, 5, 10), f(TIERS * TIER_DEPTH + 3, 19.5, z), C.Glass, { transparency = 0.35 })
-		Build.part(m, Vector3.new(6.4, 0.6, 10.4), f(TIERS * TIER_DEPTH + 3, 22.3, z), theme.secondary)
+		Build.part(m, Vector3.new(6.4, 0.6, 10.4), f(TIERS * TIER_DEPTH + 3, 22.3, z), theme.secondary, { material = Enum.Material.Metal })
 	end
 	local s = Build.part(m, Vector3.new(0.4, 2.4, 20), f(TIERS * TIER_DEPTH - 0.4, 23.8, 0), C.Dark)
 	Build.sign(s, Enum.NormalId.Front, "VIP", Color3.fromRGB(255, 210, 60))
@@ -441,12 +441,12 @@ Builders.StadiumFinish = function(m, at, theme)
 	-- four corner towers + a giant club banner over the south stand
 	for _, x in { -40, 40 } do
 		for _, z in { NORTH_EDGE - 15, SOUTH_EDGE + 19 } do
-			Build.part(m, Vector3.new(6, 30, 6), at(x, 15, z), CLAD)
-			Build.part(m, Vector3.new(6.2, 2, 6.2), at(x, 22, z), theme.primary)
+			Build.part(m, Vector3.new(6, 30, 6), at(x, 15, z), CLAD, { material = Enum.Material.Metal })
+			Build.part(m, Vector3.new(6.2, 2, 6.2), at(x, 22, z), theme.primary, { material = Enum.Material.Metal })
 			metal(Build.part(m, Vector3.new(7, 2, 7), at(x, 31, z), METAL))
 		end
 	end
-	local banner = Build.part(m, Vector3.new(40, 6, 0.6), at(0, 32, SOUTH_EDGE + 26), CLAD)
+	local banner = Build.part(m, Vector3.new(40, 6, 0.6), at(0, 32, SOUTH_EDGE + 26), CLAD, { material = Enum.Material.Fabric })
 	label(banner, string.upper(theme.name or "OUR STADIUM"), C.White)
 end
 
@@ -510,13 +510,13 @@ end
 
 Builders.Gym = function(m, at, theme)
 	-- walk-in gym: weights, benches, mats and the coach
-	room(m, at, -68, -15, Vector3.new(18, 12, 26), C.Concrete, theme.primary, C.Dark, "GYM", theme.secondary)
+	room(m, at, -68, -15, Vector3.new(18, 12, 26), C.Concrete, theme.primary, C.Dark, "GYM", theme.secondary, { wall = Enum.Material.Concrete, floor = Enum.Material.WoodPlanks })
 	for i = 0, 2 do
 		local z = -24 + i * 6
-		Build.part(m, Vector3.new(5, 1, 2), at(-74, 1.6, z), theme.secondary) -- bench
-		Build.part(m, Vector3.new(0.4, 0.4, 5), at(-72, 3.2, z), C.Dark) -- barbell
+		Build.part(m, Vector3.new(5, 1, 2), at(-74, 1.6, z), theme.secondary, { material = Enum.Material.Fabric }) -- bench
+		Build.part(m, Vector3.new(0.4, 0.4, 5), at(-72, 3.2, z), C.Dark, { material = Enum.Material.Metal }) -- barbell
 		for _, dz in { -2.4, 2.4 } do
-			Build.part(m, Vector3.new(1.6, 1.6, 0.5), at(-72, 3.2, z + dz), C.Dark, { shape = Enum.PartType.Cylinder })
+			Build.part(m, Vector3.new(1.6, 1.6, 0.5), at(-72, 3.2, z + dz), C.Dark, { shape = Enum.PartType.Cylinder, material = Enum.Material.Metal })
 		end
 	end
 	for i = 0, 1 do
@@ -534,13 +534,13 @@ end
 
 Builders.MedicalRoom = function(m, at, _theme)
 	-- walk-in medical room; beds and first aid kit come from Props
-	room(m, at, -68, 16, Vector3.new(16, 10, 14), C.White, C.Red, C.Path, "MEDICAL")
+	room(m, at, -68, 16, Vector3.new(16, 10, 14), C.White, C.Red, C.Path, "MEDICAL", nil, { wall = Enum.Material.Plaster, floor = Enum.Material.Pavement })
 	Build.part(m, Vector3.new(4, 1.2, 0.4), at(-68, 16.5, 23.2), C.Red)
 	Build.part(m, Vector3.new(1.2, 4, 0.4), at(-68, 16.5, 23.2), C.Red)
 end
 
 Builders.Parking = function(m, at, _theme)
-	Build.part(m, Vector3.new(20, 0.2, 50), at(71, 0.1, -40), C.Dark)
+	Build.part(m, Vector3.new(20, 0.2, 50), at(71, 0.1, -40), C.Dark, { material = Enum.Material.Asphalt })
 	for i = 0, 4 do
 		Build.part(m, Vector3.new(6, 0.05, 0.4), at(64, 0.25, -60 + i * 10), C.White, { collide = false })
 	end
@@ -548,9 +548,9 @@ Builders.Parking = function(m, at, _theme)
 end
 
 Builders.ClubBus = function(m, at, theme)
-	Build.part(m, Vector3.new(7, 7, 22), at(76, 4.2, -40), theme.primary)
+	Build.part(m, Vector3.new(7, 7, 22), at(76, 4.2, -40), theme.primary, { material = Enum.Material.Metal })
 	Build.part(m, Vector3.new(7.2, 2, 20), at(76, 5.5, -40), C.Glass, { transparency = 0.3 })
-	Build.part(m, Vector3.new(7.3, 1.2, 22.2), at(76, 2, -40), theme.secondary)
+	Build.part(m, Vector3.new(7.3, 1.2, 22.2), at(76, 2, -40), theme.secondary, { material = Enum.Material.Metal })
 	for _, z in { -48, -32 } do
 		for _, x in { 72.4, 79.6 } do
 			Build.part(m, Vector3.new(1, 2.6, 2.6), at(x, 1.3, z) * CFrame.Angles(0, 0, 0), C.Dark, { shape = Enum.PartType.Cylinder })
@@ -561,7 +561,7 @@ Builders.ClubBus = function(m, at, theme)
 end
 
 Builders.ClubStatue = function(m, at, theme)
-	Build.part(m, Vector3.new(7, 4, 7), at(-42, 2, 66), C.Concrete)
+	Build.part(m, Vector3.new(7, 4, 7), at(-42, 2, 66), C.Concrete, { material = Enum.Material.Concrete })
 	local gold = Color3.fromRGB(255, 200, 50)
 	-- the statue itself comes from Props
 	local plate = Build.part(m, Vector3.new(6, 1.4, 0.3), at(-42, 2, 69.6), C.Dark)
@@ -570,7 +570,7 @@ end
 
 Builders.YouthDorms = function(m, at, theme)
 	-- walk-in chill area: sofa, TV, bean bags, games table (sofa and drinks machine come from Props)
-	room(m, at, 75, -88, Vector3.new(16, 11, 20), theme.secondary, theme.primary, C.Path, "DORMS")
+	room(m, at, 75, -88, Vector3.new(16, 11, 20), theme.secondary, theme.primary, C.Path, "DORMS", nil, { wall = Enum.Material.Brick, floor = Enum.Material.WoodPlanks })
 	local rug = Build.part(m, Vector3.new(8, 0.1, 6), at(75, 0.45, -90), theme.primary, { collide = false })
 	rug.Material = Enum.Material.Fabric
 	local tv = Build.part(m, Vector3.new(7, 4, 0.3), at(75, 5.5, -97.3), C.Dark)
@@ -591,7 +591,7 @@ end
 
 Builders.PressBox = function(m, at, theme)
 	local f = frame(at, STANDS.East.x, STANDS.East.z, STANDS.East.yaw)
-	Build.part(m, Vector3.new(6, 5, 24), f(TIERS * TIER_DEPTH + 3.5, 15.5, 0), C.Concrete)
+	metal(Build.part(m, Vector3.new(6, 5, 24), f(TIERS * TIER_DEPTH + 3.5, 15.5, 0), CLAD))
 	Build.part(m, Vector3.new(0.4, 2.6, 22), f(TIERS * TIER_DEPTH + 0.4, 15.8, 0), C.Glass, { transparency = 0.3 })
 	local s = Build.part(m, Vector3.new(0.4, 2, 14), f(TIERS * TIER_DEPTH + 6.7, 16, 0), theme.primary)
 	Build.sign(s, Enum.NormalId.Front, "PRESS", C.White)
@@ -599,14 +599,14 @@ end
 
 Builders.MerchStall = function(m, at, theme)
 	-- walk-in market: food stands and club merch inside (models from Props), with a snack seller
-	room(m, at, -72, 64, Vector3.new(14, 10, 16), C.White, theme.primary, C.Path, "MARKET", theme.secondary)
+	room(m, at, -72, 64, Vector3.new(14, 10, 16), C.White, theme.primary, C.Path, "MARKET", theme.secondary, { wall = Enum.Material.WoodPlanks, floor = Enum.Material.WoodPlanks, roof = Enum.Material.Metal })
 	npcSpot(m, at(-72, 3.2, 61), "Snacks", "Market Max")
 end
 
 Builders.TicketGates = function(m, at, theme)
 	for _, x in { -18, -10, 10, 18 } do
-		Build.part(m, Vector3.new(1.4, 3.4, 3), at(x, 1.7, 104), theme.secondary, { collide = false })
-		Build.part(m, Vector3.new(3, 0.3, 0.3), at(x + 1.5, 2.8, 104), C.Concrete, { collide = false })
+		Build.part(m, Vector3.new(1.4, 3.4, 3), at(x, 1.7, 104), theme.secondary, { collide = false, material = Enum.Material.Metal })
+		Build.part(m, Vector3.new(3, 0.3, 0.3), at(x + 1.5, 2.8, 104), C.Concrete, { collide = false, material = Enum.Material.Metal })
 	end
 	-- small signs high up, so they don't block the camera at the spawn point
 	local s = Build.part(m, Vector3.new(8, 1.4, 0.4), at(-14, 9, 104), theme.primary, { collide = false })
@@ -618,11 +618,11 @@ end
 Builders.BigScreen = function(m, at, theme)
 	local z = SOUTH_EDGE + 30
 	for _, x in { -14, 14 } do
-		Build.part(m, Vector3.new(1.4, 22, 1.4), at(x, 11, z), C.Dark)
+		Build.part(m, Vector3.new(1.4, 22, 1.4), at(x, 11, z), C.Dark, { material = Enum.Material.Metal })
 	end
-	local screen = Build.part(m, Vector3.new(30, 12, 1), at(0, 26, z), C.Dark)
+	local screen = Build.part(m, Vector3.new(30, 12, 1), at(0, 26, z), C.Dark, { material = Enum.Material.Metal })
 	Build.sign(screen, Enum.NormalId.Front, "⚽ GOAL! ⚽", Color3.fromRGB(120, 255, 140))
-	Build.part(m, Vector3.new(31, 1, 2), at(0, 32.5, z), theme.primary)
+	Build.part(m, Vector3.new(31, 1, 2), at(0, 32.5, z), theme.primary, { material = Enum.Material.Metal })
 end
 
 ---------------------------------------------------------------- stadium levels (after Stadium Finish)
@@ -652,7 +652,7 @@ local function upperTier(m: Model, at: At, theme: Theme, side: string, k: number
 			seat(m, Vector3.new(2, 1, 3.5), f(x - 0.4, base + h + 0.5, z) * SEAT_ROT, col)
 		end
 	end
-	Build.part(m, Vector3.new(1, 13, s.length), f(20, base + 6.5, 0), CLAD)
+	Build.part(m, Vector3.new(1, 13, s.length), f(20, base + 6.5, 0), CLAD, { material = Enum.Material.Metal })
 	for _, z in { -s.length / 2 + 0.5, s.length / 2 - 0.5 } do -- end walls: glass with a metal frame
 		Build.part(m, Vector3.new(21, 13, 1), f(10, base + 6.5, z), C.Glass, { transparency = 0.5 })
 		metal(Build.part(m, Vector3.new(21, 0.6, 1.2), f(10, base + 13, z), METAL))
