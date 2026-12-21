@@ -1,5 +1,5 @@
 --!strict
--- Matches in the central arena: 1v1, 2v2 or 3v3. Any slot can be a real player or a CPU.
+-- Matches in the central arena: 1v1 to 4v4 (plus keepers). Any slot can be a real player or a CPU.
 -- Modes: vs CPU (pad or Play menu), Quick Match (players queue, CPU fills empty slots after
 -- a short wait) and Challenge (invite a player on the server).
 -- Server is authoritative for the ball, score and rewards. While a player has the ball,
@@ -17,6 +17,7 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local Data = require(script.Parent.Data)
 local RateLimit = require(script.Parent.RateLimit)
 local Rigs = require(script.Parent.Rigs)
+local Lineup = require(ReplicatedStorage.Shared.Lineup)
 
 local A = Config.Arena
 local M = Config.Match
@@ -200,6 +201,34 @@ local function makeBall()
 	fire.SecondaryColor = Color3.fromRGB(255, 220, 60)
 	fire.Enabled = false
 	fire.Parent = b
+	-- classic football look: black patches on the 12 points of an icosahedron
+	local phi = (1 + math.sqrt(5)) / 2
+	local pts = {
+		Vector3.new(0, 1, phi), Vector3.new(0, -1, phi), Vector3.new(0, 1, -phi), Vector3.new(0, -1, -phi),
+		Vector3.new(1, phi, 0), Vector3.new(-1, phi, 0), Vector3.new(1, -phi, 0), Vector3.new(-1, -phi, 0),
+		Vector3.new(phi, 0, 1), Vector3.new(-phi, 0, 1), Vector3.new(phi, 0, -1), Vector3.new(-phi, 0, -1),
+	}
+	for _, v in pts do
+		local n = v.Unit
+		local patch = Instance.new("Part")
+		patch.Name = "Patch"
+		patch.Shape = Enum.PartType.Cylinder
+		patch.Size = Vector3.new(0.12, A.BallRadius * 0.62, A.BallRadius * 0.62)
+		patch.Color = Color3.fromRGB(25, 25, 30)
+		patch.Material = Enum.Material.SmoothPlastic
+		patch.CanCollide = false
+		patch.CanQuery = false
+		patch.CanTouch = false
+		patch.Massless = true
+		patch.CastShadow = false
+		-- cylinder axis is X: point it along the normal, sitting on the surface
+		patch.CFrame = CFrame.lookAt(b.Position, b.Position + n) * CFrame.Angles(0, math.rad(90), 0) * CFrame.new(A.BallRadius - 0.03, 0, 0)
+		local w = Instance.new("WeldConstraint")
+		w.Part0 = b
+		w.Part1 = patch
+		w.Parent = patch
+		patch.Parent = b
+	end
 	b:SetAttribute("Owner", "")
 	b.Parent = workspace
 	ball = b
@@ -394,11 +423,22 @@ local function slow(a: Agent, t: number)
 	a.model:SetAttribute("SlowUntil", serverTime() + t)
 end
 
-local KICKOFF = {
-	{ Vector2.new(18, 0) },
-	{ Vector2.new(14, -9), Vector2.new(26, 10) },
-	{ Vector2.new(12, 0), Vector2.new(26, -15), Vector2.new(26, 15) },
+-- Formations: each slot's home spot as (depth, lane). depth: 0 = own goal line, 1 = rival goal line.
+-- Slot 1 is the striker (takes kick-offs). CPUs without the ball hold these spots, shifted with
+-- the ball, so teams keep their shape like real footballers.
+local FORMATION = {
+	{ { 0.6, 0 } },
+	{ { 0.68, -6 }, { 0.36, 8 } },
+	{ { 0.72, 0 }, { 0.48, -20 }, { 0.3, 14 } },
+	{ { 0.74, 0 }, { 0.52, -22 }, { 0.52, 22 }, { 0.28, 0 } },
 }
+
+local function homeSpot(team: number, size: number, slot: number): (number, number)
+	local f = FORMATION[math.clamp(size, 1, #FORMATION)]
+	local spot = f[math.clamp(slot, 1, #f)]
+	local dir = if team == 1 then 1 else -1
+	return -dir * A.HalfLength + dir * spot[1] * 2 * A.HalfLength, spot[2]
+end
 
 local function teamSize(s: State, team: number): number
 	local n = 0
@@ -413,8 +453,10 @@ end
 local function placeForKickoff(s: State)
 	resetBall(s)
 	for _, a in s.agents do
-		local layout = KICKOFF[math.clamp(teamSize(s, a.team), 1, 3)]
-		local off = layout[math.clamp(a.slot, 1, #layout)]
+		-- formation spot, pulled back into your own half for kick-off
+		local f = FORMATION[math.clamp(teamSize(s, a.team), 1, #FORMATION)]
+		local spot = f[math.clamp(a.slot, 1, #f)]
+		local off = Vector2.new(math.max(9, (0.5 - spot[1]) * 2 * A.HalfLength * 0.9 + 7), spot[2])
 		local side = if a.team == 1 then -1 else 1
 		if a.team == s.kickoffTeam and a.slot == 1 then
 			off = Vector2.new(2.5, 0) -- kick-off taker stands right behind the ball
@@ -666,15 +708,12 @@ local function topSquadNames(p: Player, n: number): { string }
 	local d = Data.get(p)
 	local out = {}
 	if d then
-		local rank = {}
-		for i, r in Config.Rarities do
-			rank[r] = i
+		-- your starting XI, strikers first (they play up front in small matches)
+		local starters = Lineup.split(d.Squad, d.Starters, d.Formation)
+		local list = {}
+		for i = #starters, 1, -1 do
+			table.insert(list, starters[i])
 		end
-		local list = table.clone(d.Squad)
-		table.sort(list, function(x, y)
-			local dx, dy = Config.FootballerById[x.id], Config.FootballerById[y.id]
-			return (dx and rank[dx.rarity] or 0) > (dy and rank[dy.rarity] or 0)
-		end)
 		for _, f in list do
 			local def = Config.FootballerById[f.id]
 			if def then
@@ -712,7 +751,7 @@ local function playable(p: Player): boolean
 end
 
 local function startSpec(spec: Spec): boolean
-	local size = math.clamp(spec.size, 1, 3)
+	local size = math.clamp(spec.size, 1, #FORMATION)
 	local teamsP: { { Player } } = { {}, {} }
 	for t = 1, 2 do
 		for _, p in spec.teams[t] or {} do
@@ -741,7 +780,12 @@ local function startSpec(spec: Spec): boolean
 		end
 	end
 	local chosen = if spec.difficulty and M.Difficulty[spec.difficulty] then spec.difficulty else nil
-	local difficulty = if pvp then "Medium" elseif chosen then chosen elseif maxTrophies < 9 then "Easy" elseif maxTrophies < 30 then "Medium" else "Hard"
+	local firstEver = false
+	if not pvp and #teamsP[1] == 1 then
+		local d0 = Data.get(teamsP[1][1])
+		firstEver = d0 ~= nil and d0.Wins + d0.Draws + d0.Losses == 0
+	end
+	local difficulty = if pvp then "Medium" elseif firstEver then "Guided" elseif chosen then chosen elseif maxTrophies < 9 then "Easy" elseif maxTrophies < 30 then "Medium" else "Hard"
 	local diff = M.Difficulty[difficulty]
 	local rival = Config.RivalClubs[math.random(#Config.RivalClubs)]
 
@@ -865,7 +909,7 @@ end
 
 ---------------------------------------------------------------- lobby: queues, invites
 local pending: { Spec } = {} -- matches waiting for the arena
-local quick: { [number]: { { player: Player, since: number } } } = { [1] = {}, [2] = {}, [3] = {} }
+local quick: { [number]: { { player: Player, since: number } } } = { [1] = {}, [2] = {}, [3] = {}, [4] = {} }
 local invites: { [Player]: { from: Player, size: number, expires: number } } = {}
 
 local function inPending(p: Player): number?
@@ -1028,7 +1072,7 @@ local function onLobby(player: Player, msg: any)
 		return
 	end
 	local action = msg.action
-	local size = if type(msg.size) == "number" then math.clamp(math.floor(msg.size), 1, 3) else 1
+	local size = if type(msg.size) == "number" then math.clamp(math.floor(msg.size), 1, #FORMATION) else 1
 	if action == "cancel" then
 		removeFromQueues(player)
 		sendLobby(player)
@@ -1205,6 +1249,7 @@ local function cpuTryTackle(s: State, a: Agent, dt: number)
 		else
 			setOwner(s, a)
 			stun(opp, M.StunTime * 0.8)
+			fxAll(s, { kind = "SlideFx", from = a.root.Position, to = opp.root.Position })
 			fx(opp, { kind = "Tackled" })
 		end
 	end
@@ -1252,10 +1297,13 @@ local function updateCpu(s: State, a: Agent, dt: number, chasers: { [number]: Ag
 		end
 		a.hum:MoveTo(target)
 	elseif owner and owner.team == a.team then
-		-- support run: ahead of the ball carrier, spread out
-		local lane = if a.slot % 2 == 0 then -14 else 14
-		local tx = math.clamp(owner.root.Position.X + dir * 14, -A.HalfLength + 8, A.HalfLength - 8)
-		a.hum:MoveTo(Vector3.new(tx, p.Y, math.clamp(owner.root.Position.Z * 0.3 + lane, -A.HalfWidth + 4, A.HalfWidth - 4)))
+		-- in possession: hold your lane and push up into space ahead of the carrier
+		local hx, hz = homeSpot(a.team, teamSize(s, a.team), a.slot)
+		local cx = owner.root.Position.X
+		local tx = math.max(hx * dir + 14, cx * dir + (if a.slot == 1 then 16 else 4)) * dir
+		tx = math.clamp(tx, -A.HalfLength + 8, A.HalfLength - 8)
+		local tz = hz + owner.root.Position.Z * 0.25 + math.sin(now() * 0.8 + a.slot) * 4
+		a.hum:MoveTo(Vector3.new(tx, p.Y, math.clamp(tz, -A.HalfWidth + 4, A.HalfWidth - 4)))
 	elseif chasers[a.team] == a then
 		if owner then
 			-- press the carrier: aim just in front of them, on the side of our goal
@@ -1269,12 +1317,13 @@ local function updateCpu(s: State, a: Agent, dt: number, chasers: { [number]: Ag
 		end
 		cpuTryTackle(s, a, dt)
 	else
-		-- defend: between the ball and our goal
+		-- hold the formation, sliding with the ball (drop back when the rival has it)
 		local bp = ball.Position
-		local gx = ownGoalX(a.team)
-		local lane = if a.slot % 2 == 0 then -8 else 8
-		local tx = gx + (bp.X - gx) * 0.45
-		a.hum:MoveTo(Vector3.new(tx, p.Y, math.clamp(bp.Z * 0.5 + lane, -A.HalfWidth + 4, A.HalfWidth - 4)))
+		local hx, hz = homeSpot(a.team, teamSize(s, a.team), a.slot)
+		local tx = hx + (bp.X - hx) * 0.35 - (if owner then dir * 8 else 0)
+		tx = math.clamp(tx, -A.HalfLength + 6, A.HalfLength - 6)
+		local tz = hz + (bp.Z - hz) * 0.35
+		a.hum:MoveTo(Vector3.new(tx, p.Y, math.clamp(tz, -A.HalfWidth + 4, A.HalfWidth - 4)))
 		cpuTryTackle(s, a, dt)
 	end
 end
@@ -1613,6 +1662,7 @@ local function tryTackle(s: State, a: Agent, range: number): (boolean, Agent?)
 	end
 	stun(opp, M.StunTime)
 	setOwner(s, a)
+	fxAll(s, { kind = "SlideFx", from = a.root.Position, to = opp.root.Position })
 	fx(a, { kind = "TackleWin" })
 	fx(opp, { kind = "Tackled" })
 	return true, opp
@@ -1640,6 +1690,7 @@ local function onDribble(player: Player)
 	end
 	a.dribbleReadyAt = now() + M.DribbleCooldown - 0.2 -- small leeway for latency
 	a.immuneUntil = now() + M.DribbleImmune
+	fxAll(s, { kind = "SpinFx", pos = a.root.Position })
 end
 
 ---------------------------------------------------------------- powers

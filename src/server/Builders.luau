@@ -96,8 +96,13 @@ end
 ---------------------------------------------------------------- main path
 
 Builders.DirtPitch = function(m, at, _theme)
-	local p = Build.part(m, Vector3.new(PITCH_W, 0.3, PITCH_L), at(0, 0.1, PITCH_Z), C.Dirt)
-	p.Material = Enum.Material.Ground
+	-- starter pitch: green but a bit worn, with muddy patches in the goal mouths
+	local p = Build.part(m, Vector3.new(PITCH_W, 0.3, PITCH_L), at(0, 0.1, PITCH_Z), Color3.fromRGB(95, 160, 70))
+	p.Material = Enum.Material.Grass
+	for _, z in { NORTH_EDGE + 5, SOUTH_EDGE - 5, PITCH_Z } do
+		local mud = Build.part(m, Vector3.new(10, 0.32, 7), at(0, 0.11, z), C.Dirt, { collide = false })
+		mud.Material = Enum.Material.Ground
+	end
 	smallGoal(m, at, NORTH_EDGE + 1, C.Wood)
 	smallGoal(m, at, SOUTH_EDGE - 1, C.Wood)
 end
@@ -121,7 +126,8 @@ end
 Builders.GrassPitch = function(m, at, _theme)
 	for i = 0, 6 do
 		local z = NORTH_EDGE + PITCH_L / 7 * (i + 0.5)
-		Build.part(m, Vector3.new(PITCH_W, 0.32, PITCH_L / 7), at(0, 0.12, z), if i % 2 == 0 then C.Grass else C.GrassDark)
+		local stripe = Build.part(m, Vector3.new(PITCH_W, 0.34, PITCH_L / 7), at(0, 0.13, z), if i % 2 == 0 then C.Grass else C.GrassDark)
+		stripe.Material = Enum.Material.Grass
 	end
 	local function line(sx: number, sz: number, x: number, z: number)
 		Build.part(m, Vector3.new(sx, 0.05, sz), at(x, 0.3, z), C.White, { collide = false })

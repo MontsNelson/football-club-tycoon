@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Lineup = require(ReplicatedStorage.Shared.Lineup)
 local Format = require(ReplicatedStorage.Shared.Format)
 local Net = require(ReplicatedStorage.Shared.Net)
 local UI = require(script.Parent.UI)
@@ -23,6 +24,7 @@ local window: Frame
 local pages: { [string]: Frame } = {}
 local tabButtons: { [string]: TextButton } = {}
 local squadHeader: TextLabel
+local formationButton: TextButton
 local squadGrid: ScrollingFrame
 local squadEmpty: TextLabel
 local academyLabel: TextLabel
@@ -127,6 +129,8 @@ local function renderSquad()
 		end
 	end
 	squadHeader.Text = `Squad {#state.squad}/{state.slots}  ·  +{bonus}% income  +{Format.cash(flat)}/s`
+	local form = Lineup.Formations[state.formation or 1] or Lineup.Formations[1]
+	formationButton.Text = `⚽ Formation: {form.name}`
 	clear(squadGrid)
 	local grid = squadGrid:FindFirstChildOfClass("UIGridLayout")
 	squadEmpty.Visible = #state.squad == 0
@@ -134,7 +138,13 @@ local function renderSquad()
 		local def = Config.FootballerById[f.id]
 		if def then
 			local c = card(squadGrid, def, UDim2.fromOffset(170, 126))
-			c.LayoutOrder = i
+			c.LayoutOrder = if f.starter then i else 100 + i
+			-- starter toggle: ★ = in your starting XI (gold = picked by you, white = filled in automatically)
+			local star = button(c, if f.starter then "★" else "☆", UDim2.fromOffset(30, 22), UDim2.new(1, -32, 0, 0), if f.picked then Color3.fromRGB(230, 170, 30) elseif f.starter then Color3.fromRGB(90, 110, 200) else Color3.fromRGB(70, 75, 95))
+			star.ZIndex = 5
+			star.Activated:Connect(function()
+				SquadR:FireServer({ action = "starter", uid = f.uid })
+			end)
 			local sell = button(c, `Sell {Format.cash(f.sell)}`, UDim2.new(1, -20, 0, 26), UDim2.new(0, 10, 1, -32), Color3.fromRGB(200, 90, 80))
 			local armed = false
 			sell.Activated:Connect(function()
@@ -277,9 +287,15 @@ function SquadUI.init()
 
 	-- SQUAD page
 	local sp = pages.SQUAD
-	squadHeader = text(sp, "Squad", UDim2.new(1, 0, 0, 28), UDim2.fromOffset(0, 0), Color3.fromRGB(255, 220, 80))
+	squadHeader = text(sp, "Squad", UDim2.new(1, -200, 0, 28), UDim2.fromOffset(0, 0), Color3.fromRGB(255, 220, 80))
+	formationButton = button(sp, "⚽ Formation: 4-4-2", UDim2.fromOffset(190, 28), UDim2.new(1, -190, 0, 0), Color3.fromRGB(60, 140, 90))
+	formationButton.Activated:Connect(function()
+		local cur = if state then state.formation or 1 else 1
+		SquadR:FireServer({ action = "formation", index = cur % #Lineup.Formations + 1 })
+	end)
+	text(sp, "★ = starting XI (tap to pick). Your starters train on your pitch and play with you.", UDim2.new(1, 0, 0, 16), UDim2.new(0, 0, 1, -46), Color3.fromRGB(170, 175, 195))
 	squadGrid = Instance.new("ScrollingFrame")
-	squadGrid.Size = UDim2.new(1, 0, 1, -66)
+	squadGrid.Size = UDim2.new(1, 0, 1, -82)
 	squadGrid.Position = UDim2.fromOffset(0, 32)
 	squadGrid.BackgroundTransparency = 1
 	squadGrid.ScrollBarThickness = 8
@@ -370,7 +386,32 @@ function SquadUI.init()
 		state = st
 		renderAll()
 		if type(st.reveal) == "table" then
-			showReveal(st.reveal)
+			if st.reveal.welcome then
+				-- welcome pack: open the squad window on the reveal once the club creator is closed
+				task.spawn(function()
+					local pg = player:WaitForChild("PlayerGui")
+					for _ = 1, 600 do
+						local cc = pg:FindFirstChild("ClubCreator")
+						local busy = false
+						if cc then
+							for _, ch in cc:GetChildren() do
+								if ch:IsA("GuiObject") and ch.Visible then
+									busy = true
+								end
+							end
+						end
+						if not busy then
+							break
+						end
+						task.wait(0.5)
+					end
+					window.Visible = true
+					showPage("SCOUT")
+					showReveal(st.reveal)
+				end)
+			else
+				showReveal(st.reveal)
+			end
 		end
 	end)
 

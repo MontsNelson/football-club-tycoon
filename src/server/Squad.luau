@@ -14,6 +14,7 @@ local Plots = require(script.Parent.Plots)
 local RateLimit = require(script.Parent.RateLimit)
 local Rigs = require(script.Parent.Rigs)
 local Build = require(script.Parent.Build)
+local Lineup = require(ReplicatedStorage.Shared.Lineup)
 
 local SquadR = Net.event("Squad")
 local SquadStateR = Net.event("SquadState")
@@ -122,7 +123,17 @@ local function sendState(player: Player, reveal: { id: string, uid: number, guar
 		local def = Config.FootballerById[f.id]
 		squad[i] = { uid = f.uid, id = f.id, sell = if def then sellValue(player, def) else 0 }
 	end
+	local starters = Lineup.split(d.Squad, d.Starters, d.Formation)
+	local isStarter = {}
+	for _, e in starters do
+		isStarter[e.uid] = true
+	end
+	for _, row in squad do
+		row.starter = isStarter[row.uid] == true
+		row.picked = d.Starters[tostring(row.uid)] == true
+	end
 	SquadStateR:FireClient(player, {
+		formation = d.Formation,
 		tokens = d.Tokens,
 		pity = d.Pity,
 		slots = Plots.squadSlots(player),
@@ -168,16 +179,20 @@ local function rebuildWalkers(player: Player)
 	folder.Parent = slot.model
 	w.folder = folder
 
-	-- best footballers first
-	local list = table.clone(d.Squad)
-	local rank = {}
-	for i, r in Config.Rarities do
-		rank[r] = i
+	-- starting XI on their formation spots, then a few subs on the sideline
+	local starters, bench, spotIdx = Lineup.split(d.Squad, d.Starters, d.Formation)
+	local form = Lineup.Formations[d.Formation] or Lineup.Formations[1]
+	local list = table.clone(starters)
+	local home: { Vector3 } = {}
+	for i, si in spotIdx do
+		local sp = form.spots[si]
+		home[i] = (slot.cf * CFrame.new(sp[1], 3, PITCH.maxZ - sp[2] * (PITCH.maxZ - PITCH.minZ))).Position
 	end
-	table.sort(list, function(a, b)
-		local da, db = Config.FootballerById[a.id], Config.FootballerById[b.id]
-		return (da and rank[da.rarity] or 0) > (db and rank[db.rarity] or 0)
-	end)
+	for i, e in bench do
+		table.insert(list, e)
+		home[#list] = (slot.cf * CFrame.new(PITCH.maxX + 6, 3, -16 + i * 3.2)).Position
+	end
+	local homeOf: { [Model]: Vector3 } = {}
 
 	task.spawn(function()
 		local rng = Random.new()
@@ -198,7 +213,9 @@ local function rebuildWalkers(player: Player)
 				hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 				hum.WalkSpeed = 8 + def.pace / 12
 				local root = rig:FindFirstChild("HumanoidRootPart") :: BasePart
-				rig:PivotTo(CFrame.new(randomPoint(slot.cf, rng)))
+				local hp = home[i] or randomPoint(slot.cf, rng)
+				homeOf[rig] = hp
+				rig:PivotTo(CFrame.new(hp))
 				local info = Config.RarityInfo[def.rarity]
 				local head = rig:FindFirstChild("Head") :: BasePart?
 				if head then
@@ -218,14 +235,16 @@ local function rebuildWalkers(player: Player)
 				table.insert(w.rigs, rig)
 			end
 		end
-		-- training loop: wander around the pitch, sometimes jump for joy
+		-- training: starters do short runs around their formation spot, subs warm up on the sideline
 		while w.gen == gen and folder.Parent do
-			task.wait(2)
+			task.wait(1.6)
 			for _, rig in w.rigs do
 				local hum = rig:FindFirstChildOfClass("Humanoid")
-				if hum and rig.Parent and rng:NextNumber() < 0.45 then
-					hum:MoveTo(randomPoint(slot.cf, rng))
-					if rng:NextNumber() < 0.08 then
+				local hp = homeOf[rig]
+				if hum and hp and rig.Parent and rng:NextNumber() < 0.55 then
+					local r = 4
+					hum:MoveTo(hp + Vector3.new(rng:NextNumber(-r, r), 0, rng:NextNumber(-r, r)))
+					if rng:NextNumber() < 0.07 then
 						hum.Jump = true
 					end
 				end
@@ -322,6 +341,7 @@ local function doSell(player: Player, d: Data.PlayerData, uid: any)
 		if f.uid == uid then
 			local def = Config.FootballerById[f.id]
 			local value = if def then sellValue(player, def) else 10
+			d.Starters[tostring(d.Squad[i].uid)] = nil
 			table.remove(d.Squad, i)
 			Data.addCash(player, value)
 			Plots.refreshIncome(player)
@@ -350,6 +370,41 @@ local function onRequest(player: Player, msg: any)
 		doBuy(player, d, msg.id)
 	elseif action == "sell" then
 		doSell(player, d, msg.uid)
+	elseif action == "starter" then
+		-- pick / unpick a starter (max 11 picked)
+		local uid = tonumber(msg.uid)
+		local owned = false
+		for _, f in d.Squad do
+			if f.uid == uid then
+				owned = true
+			end
+		end
+		if not owned or not uid then
+			return
+		end
+		local key = tostring(uid)
+		if d.Starters[key] then
+			d.Starters[key] = nil
+		else
+			local n = 0
+			for _ in d.Starters do
+				n += 1
+			end
+			if n >= Lineup.Size then
+				Notify:FireClient(player, { text = "Your starting XI is full. Unpick someone first.", kind = "error" })
+				return
+			end
+			d.Starters[key] = true
+		end
+		sendState(player)
+		rebuildWalkers(player)
+	elseif action == "formation" then
+		local i = tonumber(msg.index)
+		if i and Lineup.Formations[i] then
+			d.Formation = i
+			sendState(player)
+			rebuildWalkers(player)
+		end
 	end
 end
 
@@ -381,6 +436,22 @@ local function academyTick(player: Player, d: Data.PlayerData)
 	FxR:FireClient(player, { kind = "Confetti" })
 	sendState(player)
 end
+
+-- Give a footballer of this rarity (welcome pack) and show the reveal.
+function Squad.give(player: Player, rarity: string): Config.FootballerDef?
+	local d = Data.get(player)
+	if not d then
+		return nil
+	end
+	local def = pickFrom(Random.new(), rarity)
+	local uid = addFootballer(d, def.id)
+	Plots.refreshIncome(player)
+	rebuildWalkers(player)
+	sendState(player, { id = def.id, uid = uid, guaranteed = false, welcome = true })
+	return def
+end
+
+Squad.weightedPick = weightedPick
 
 function Squad.init()
 	SquadR.OnServerEvent:Connect(onRequest)

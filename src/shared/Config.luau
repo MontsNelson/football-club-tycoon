@@ -102,12 +102,12 @@ end
 ---------------------------------------------------------------- match
 Config.Arena = {
 	GroundY = 0,
-	HalfLength = 60, -- goal lines at x = +-60
-	HalfWidth = 38,
+	HalfLength = 70, -- goal lines at x = +-70
+	HalfWidth = 44,
 	GoalHalfWidth = 10,
 	GoalHeight = 8,
 	GoalDepth = 6,
-	KeeperX = 57,
+	KeeperX = 67,
 	BallRadius = 1.1,
 }
 
@@ -130,6 +130,8 @@ Config.Match = {
 	DribbleImmune = 0.6,
 	-- CPU difficulty
 	Difficulty = {
+		-- your very first match: extra easy so you learn and win
+		Guided = { walk = 10, keeperSave = 0.12, tacklePerSec = 0.12, shotSpeed = 55, shootRange = 18, reaction = 1.8, cashMult = 1, winTokens = 3 },
 		Easy = { walk = 12, keeperSave = 0.3, tacklePerSec = 0.35, shotSpeed = 62, shootRange = 22, reaction = 1.4, cashMult = 1, winTokens = 2 },
 		Medium = { walk = 14.5, keeperSave = 0.45, tacklePerSec = 0.7, shotSpeed = 78, shootRange = 26, reaction = 1.0, cashMult = 1.5, winTokens = 3 },
 		Hard = { walk = 16.5, keeperSave = 0.6, tacklePerSec = 1.1, shotSpeed = 92, shootRange = 30, reaction = 0.6, cashMult = 2.5, winTokens = 5 },
@@ -236,7 +238,7 @@ function Config.powerUpgradeCost(id: string, level: number): number
 end
 
 -- Match sizes for team modes
-Config.TeamSizes = { 1, 2, 3 }
+Config.TeamSizes = { 1, 2, 3, 4 } -- outfield players per team (each team always has a keeper too)
 Config.QuickFillSeconds = 15 -- after this, CPU players fill the empty slots
 Config.InviteSeconds = 20
 Config.PvPRewardsPerHour = 4 -- matches vs the same player that still give rewards per hour
@@ -269,6 +271,18 @@ export type FootballerDef = {
 }
 
 Config.StartTokens = 3
+
+-- New-player hooks: a free Rare+ footballer on your first visit, gifts during your first minutes,
+-- a daily reward that grows with your streak, and an extra-easy first match.
+Config.WelcomeOdds = { Rare = 85, Epic = 14, Legendary = 1 } :: { [string]: number }
+Config.EarlyGifts = {
+	{ at = 120, cash = 25, tokens = 0 },
+	{ at = 300, cash = 0, tokens = 2 },
+	{ at = 480, cash = 60, tokens = 0 },
+	{ at = 720, cash = 120, tokens = 1 },
+	{ at = 1200, cash = 250, tokens = 2 },
+}
+Config.DailyMaxStreak = 7 -- day 7 and after give the biggest reward
 Config.ScoutCost = 1 -- tokens per scout
 
 Config.Rarities = { "Common", "Uncommon", "Rare", "Epic", "Legendary" } :: { Rarity }
@@ -290,7 +304,7 @@ Config.SquadSlotsFrom = {
 	Benches = 1, LockerRoom = 1, SmallStand = 2, Academy = 2, EastStand = 1,
 	NorthStand = 1, SouthStand = 1, YouthDorms = 2, StadiumFinish = 2,
 } :: { [string]: number }
-Config.MaxWalkers = 8 -- footballers shown training on the plot (performance)
+Config.MaxWalkers = 14 -- footballers shown on the plot: starting XI + a few subs (performance)
 
 -- Transfer Market: a few specific footballers for Cash, no randomness in what you get.
 Config.MarketSize = 4

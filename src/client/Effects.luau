@@ -142,6 +142,36 @@ local function onFxImpl(msg: any)
 		Effects.shake(0.5)
 	elseif kind == "TackleWin" then
 		Effects.shake(0.3)
+	elseif kind == "SlideFx" then
+		-- slide tackle: a grass streak along the ground and a dust puff where the ball was won
+		if typeof(msg.from) == "Vector3" and typeof(msg.to) == "Vector3" then
+			local from, to = msg.from :: Vector3, msg.to :: Vector3
+			local y = Vector3.new(0, -2.6, 0)
+			beam(from + y, to + y, Color3.fromRGB(120, 200, 90), 1.6, 0.5)
+			burst(to + y, Color3.fromRGB(200, 180, 140), 25)
+		end
+	elseif kind == "SpinFx" then
+		-- dribble: a quick spinning ring around the player
+		if typeof(msg.pos) == "Vector3" then
+			local pos = msg.pos :: Vector3
+			local ring = Instance.new("Part")
+			ring.Shape = Enum.PartType.Cylinder
+			ring.Anchored = true
+			ring.CanCollide = false
+			ring.CanQuery = false
+			ring.CastShadow = false
+			ring.Material = Enum.Material.Neon
+			ring.Color = Color3.fromRGB(180, 255, 200)
+			ring.Transparency = 0.4
+			ring.Size = Vector3.new(0.2, 3, 3)
+			ring.CFrame = CFrame.new(pos - Vector3.new(0, 2.4, 0)) * CFrame.Angles(0, 0, math.rad(90))
+			ring.Parent = workspace
+			TweenService:Create(ring, TweenInfo.new(0.45), { Size = Vector3.new(0.2, 9, 9), Transparency = 1, CFrame = ring.CFrame * CFrame.Angles(math.rad(180), 0, 0) }):Play()
+			task.delay(0.5, function()
+				ring:Destroy()
+			end)
+			burst(pos - Vector3.new(0, 2, 0), Color3.fromRGB(230, 255, 230), 12)
+		end
 	elseif kind == "Dodge" then
 		UI.bigText("DODGED!", Color3.fromRGB(180, 255, 180), 0.8)
 	elseif kind == "Dash" then

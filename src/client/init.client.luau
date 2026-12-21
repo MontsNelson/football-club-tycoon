@@ -54,12 +54,69 @@ end
 Players.LocalPlayer:GetAttributeChangedSignal("InMatch"):Connect(updateHudMenu)
 updateHudMenu()
 
+-- "Next gift" timer during your first minutes (the server sets GiftIn every few seconds)
+do
+	local lp = Players.LocalPlayer
+	local gg = Instance.new("ScreenGui")
+	gg.Name = "GiftTimer"
+	gg.ResetOnSpawn = false
+	gg.Parent = lp:WaitForChild("PlayerGui")
+	local lbl = Instance.new("TextLabel")
+	lbl.AnchorPoint = Vector2.new(0.5, 0)
+	lbl.Position = UDim2.new(0.5, 0, 0, 96)
+	lbl.Size = UDim2.fromOffset(210, 30)
+	lbl.BackgroundColor3 = Color3.fromRGB(32, 36, 54)
+	lbl.BackgroundTransparency = 0.2
+	lbl.TextColor3 = Color3.fromRGB(255, 220, 90)
+	lbl.Font = Enum.Font.FredokaOne
+	lbl.TextScaled = true
+	lbl.Visible = false
+	lbl.Parent = gg
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0, 10)
+	c.Parent = lbl
+	local left, setAt = 0, 0
+	local function read()
+		local v = lp:GetAttribute("GiftIn")
+		left, setAt = if type(v) == "number" then v else -1, os.clock()
+	end
+	lp:GetAttributeChangedSignal("GiftIn"):Connect(read)
+	read()
+	task.spawn(function()
+		while true do
+			local t = math.max(0, math.ceil(left - (os.clock() - setAt)))
+			lbl.Visible = left >= 0 and lp:GetAttribute("InMatch") ~= true
+			lbl.Text = `🎁 Next gift in {t // 60}:{string.format("%02d", t % 60)}`
+			task.wait(0.5)
+		end
+	end)
+end
+
 Net.event("Notify").OnClientEvent:Connect(function(msg)
 	if type(msg) ~= "table" or type(msg.text) ~= "string" then
 		return
 	end
 	if msg.kind == "popup" then
-		UI.popup(msg.text)
+		-- wait while the club creator is open, so popups don't cover it
+		task.spawn(function()
+			local pg = Players.LocalPlayer:WaitForChild("PlayerGui")
+			for _ = 1, 600 do
+				local cc = pg:FindFirstChild("ClubCreator")
+				local open = false
+				if cc then
+					for _, ch in cc:GetChildren() do
+						if ch:IsA("GuiObject") and ch.Visible then
+							open = true
+						end
+					end
+				end
+				if not open then
+					break
+				end
+				task.wait(0.5)
+			end
+			UI.popup(msg.text)
+		end)
 	else
 		UI.toast(msg.text, msg.kind)
 	end

@@ -28,6 +28,14 @@ local TEMPLATE = {
 	Tokens = Config.StartTokens,
 	Squad = {} :: { { id: string, uid: number } },
 	NextUid = 1,
+	Starters = {} :: { [string]: boolean }, -- uids (as text) you picked for the starting XI
+	Formation = 1,
+	-- New-player hooks
+	WelcomePack = false, -- free footballer on the first visit
+	Playtime = 0, -- seconds played (for the early gifts)
+	GiftStep = 0, -- early gifts already given
+	DailyDay = 0, -- os.time() // 86400 of the last daily reward
+	DailyStreak = 0,
 	Pity = 0, -- scouts since the last Epic+
 	ScoutCount = 0,
 	MarketBought = { Rotation = 0, Ids = {} :: { [string]: boolean } },

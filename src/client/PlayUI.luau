@@ -52,7 +52,7 @@ function PlayUI.init()
 	end
 	pickLevel(difficulty)
 	for i, size in Config.TeamSizes do
-		local b = W.button(win, `{size}v{size}`, UDim2.fromOffset(160, 40), UDim2.fromOffset(20 + (i - 1) * 176, 148), W.BLUE)
+		local b = W.button(win, `{size}v{size}`, UDim2.fromOffset(120, 40), UDim2.fromOffset(20 + (i - 1) * 130, 148), W.BLUE)
 		b.Activated:Connect(function()
 			LobbyR:FireServer({ action = "cpu", size = size, difficulty = difficulty })
 			win.Visible = false
@@ -62,7 +62,7 @@ function PlayUI.init()
 	-- QUICK MATCH
 	W.text(win, "QUICK MATCH VS PLAYERS — CPU fills empty spots", UDim2.new(1, -24, 0, 22), UDim2.fromOffset(12, 200), Color3.fromRGB(200, 205, 225))
 	for i, size in Config.TeamSizes do
-		local b = W.button(win, `{size}v{size}`, UDim2.fromOffset(160, 40), UDim2.fromOffset(20 + (i - 1) * 176, 226), W.GREEN)
+		local b = W.button(win, `{size}v{size}`, UDim2.fromOffset(120, 40), UDim2.fromOffset(20 + (i - 1) * 130, 226), W.GREEN)
 		b.Activated:Connect(function()
 			LobbyR:FireServer({ action = "quick", size = size })
 		end)
@@ -115,7 +115,7 @@ function PlayUI.init()
 		plist.CanvasSize = UDim2.fromOffset(0, layout.AbsoluteContentSize.Y + 6)
 	end
 	sizeB.Activated:Connect(function()
-		challengeSize = challengeSize % 3 + 1
+		challengeSize = challengeSize % #Config.TeamSizes + 1
 		sizeB.Text = `Mode: {challengeSize}v{challengeSize}`
 	end)
 	Players.PlayerAdded:Connect(function()
