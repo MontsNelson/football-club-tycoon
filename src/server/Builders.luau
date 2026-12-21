@@ -457,4 +457,195 @@ Builders.BigScreen = function(m, at, theme)
 	Build.part(m, Vector3.new(31, 1, 2), at(0, 32.5, z), theme.primary)
 end
 
+---------------------------------------------------------------- stadium levels (after Stadium Finish)
+-- The stadium grows upward: each new tier sits on the roof of the one below, inside the same footprint.
+
+local GOLD = Color3.fromRGB(255, 200, 50)
+local SIDES = { "West", "East", "North", "South" }
+local TOWERS = { { -40, NORTH_EDGE - 15 }, { 40, NORTH_EDGE - 15 }, { -40, SOUTH_EDGE + 19 }, { 40, SOUTH_EDGE + 19 } }
+
+local function tierBase(k: number): number
+	return 16.5 + (k - 1) * 14.5
+end
+
+-- Upper tier k (1 = second deck, 2 = third, 3 = fourth) on one side.
+local function upperTier(m: Model, at: At, theme: Theme, side: string, k: number)
+	local s = STANDS[side]
+	local f = frame(at, s.x, s.z, s.yaw)
+	local base = tierBase(k)
+	local seats = math.floor(s.length / 5.8)
+	for row = 0, 5 do
+		local x = 1 + row * 3.2
+		local h = 1.5 + row * 1.6
+		Build.part(m, Vector3.new(3.2, h, s.length), f(x, base + h / 2, 0), C.Concrete)
+		for i = 0, seats - 1 do
+			local z = -s.length / 2 + 3 + i * (s.length - 6) / math.max(1, seats - 1)
+			local col = if (i + row + k) % 2 == 0 then theme.primary else theme.secondary
+			Build.part(m, Vector3.new(2, 1, 3.5), f(x - 0.4, base + h + 0.5, z), col, { collide = false })
+		end
+	end
+	Build.part(m, Vector3.new(1, 13, s.length), f(20, base + 6.5, 0), theme.primary)
+	for _, z in { -s.length / 2 + 0.5, s.length / 2 - 0.5 } do -- end walls
+		Build.part(m, Vector3.new(21, 13, 1), f(10, base + 6.5, z), C.Concrete)
+	end
+	local band = Build.part(m, Vector3.new(0.6, 1.2, s.length), f(-0.8, base + 0.6, 0), theme.secondary, { material = Enum.Material.Neon, collide = false })
+	band.CastShadow = false
+end
+
+-- Roof over upper tier k on one side.
+local function tierRoof(m: Model, at: At, theme: Theme, side: string, k: number)
+	local s = STANDS[side]
+	local f = frame(at, s.x, s.z, s.yaw)
+	local y = tierBase(k) + 14
+	Build.part(m, Vector3.new(24, 1, s.length + 4), f(11, y, 0), theme.primary)
+	for _, z in { -s.length / 2 - 1.4, s.length / 2 + 1.4 } do
+		Build.part(m, Vector3.new(24, 0.4, 1.2), f(11, y + 0.6, z), theme.secondary)
+	end
+end
+
+local function roofFront(at: At, side: string, _y: number): (At, number)
+	local s = STANDS[side]
+	return frame(at, s.x, s.z, s.yaw), s.length
+end
+
+Builders.StadiumLv2 = function(m, at, theme)
+	upperTier(m, at, theme, "West", 1)
+end
+Builders.StadiumLv3 = function(m, at, theme)
+	upperTier(m, at, theme, "East", 1)
+end
+Builders.StadiumLv4 = function(m, at, theme)
+	upperTier(m, at, theme, "North", 1)
+	upperTier(m, at, theme, "South", 1)
+end
+Builders.StadiumLv5 = function(m, at, theme)
+	-- roof over the second decks with a glowing LED ring along the front
+	for _, side in SIDES do
+		tierRoof(m, at, theme, side, 1)
+		local f, len = roofFront(at, side, 0)
+		local led = Build.part(m, Vector3.new(0.6, 1.6, len + 4), f(-1.2, tierBase(1) + 14, 0), theme.secondary, { material = Enum.Material.Neon, collide = false })
+		led.CastShadow = false
+	end
+end
+Builders.StadiumLv6 = function(m, at, _theme)
+	-- rows of floodlights on the front of the new roof
+	for _, side in SIDES do
+		local f, len = roofFront(at, side, 0)
+		local y = tierBase(1) + 16
+		for i = -2, 2 do
+			local z = i * (len / 5)
+			local lamp = Build.part(m, Vector3.new(1, 2.4, 5), f(0, y, z) * CFrame.Angles(0, 0, math.rad(-25)), C.White, { material = Enum.Material.Neon, collide = false })
+			Build.part(m, Vector3.new(1.4, 2.8, 5.4), f(0.8, y, z) * CFrame.Angles(0, 0, math.rad(-25)), C.Dark, { collide = false })
+			if i % 2 == 0 then
+				Build.light(lamp, Color3.fromRGB(255, 250, 235), 45, 1.2)
+			end
+		end
+	end
+end
+Builders.StadiumLv7 = function(m, at, theme)
+	-- giant screens on top of the four corner towers, facing the pitch
+	local centre = at(0, 44, PITCH_Z).Position
+	for i, t in TOWERS do
+		local pos = at(t[1], 44, t[2]).Position
+		local cf = CFrame.lookAt(pos, Vector3.new(centre.X, pos.Y, centre.Z))
+		Build.part(m, Vector3.new(1.4, 8, 1.4), cf * CFrame.new(0, -8, 1), C.Dark)
+		local screen = Build.part(m, Vector3.new(16, 9, 1), cf, C.Dark)
+		Build.part(m, Vector3.new(17, 10, 0.6), cf * CFrame.new(0, 0, 0.6), theme.primary, { material = Enum.Material.Neon })
+		local text = ({ "⚽ GOAL! ⚽", string.upper(theme.name or "HOME"), "HOME 0 - 0 AWAY", "🔥 WHAT A SHOT 🔥" })[i]
+		Build.sign(screen, Enum.NormalId.Front, text, Color3.fromRGB(120, 255, 140))
+	end
+end
+Builders.StadiumLv8 = function(m, at, theme)
+	upperTier(m, at, theme, "West", 2)
+	upperTier(m, at, theme, "East", 2)
+end
+Builders.StadiumLv9 = function(m, at, theme)
+	upperTier(m, at, theme, "North", 2)
+	upperTier(m, at, theme, "South", 2)
+end
+Builders.StadiumLv10 = function(m, at, theme)
+	for _, side in SIDES do
+		tierRoof(m, at, theme, side, 2)
+	end
+	-- a grand arch over the whole stadium
+	local R, H, N = 60, 78, 30
+	local function point(i: number): Vector3
+		local t = math.pi * i / N
+		return at(-R * math.cos(t), H * math.sin(t), PITCH_Z).Position
+	end
+	for i = 0, N - 1 do
+		local a, b = point(i), point(i + 1)
+		local seg = Build.part(m, Vector3.new(2.2, 2.2, (b - a).Magnitude + 0.6), CFrame.lookAt((a + b) / 2, b), C.White, { collide = false })
+		seg.Material = Enum.Material.Metal
+		if i % 3 == 0 then
+			Build.part(m, Vector3.new(2.6, 2.6, 1), CFrame.lookAt((a + b) / 2, b), theme.secondary, { material = Enum.Material.Neon, collide = false })
+		end
+	end
+	for _, x in { -R, R } do
+		Build.part(m, Vector3.new(6, 3, 6), at(x, 1.5, PITCH_Z), C.Concrete)
+	end
+end
+Builders.StadiumLv11 = function(m, at, theme)
+	-- fireworks launchers on the corner towers
+	for _, t in TOWERS do
+		local p = Build.part(m, Vector3.new(3, 2, 3), at(t[1], 50, t[2]), C.Dark)
+		local att = Instance.new("Attachment")
+		att.Position = Vector3.new(0, 1, 0)
+		att.Parent = p
+		local pe = Instance.new("ParticleEmitter")
+		pe.Color = ColorSequence.new(theme.primary, theme.secondary)
+		pe.LightEmission = 1
+		pe.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.2), NumberSequenceKeypoint.new(1, 0) })
+		pe.Lifetime = NumberRange.new(1.2, 2)
+		pe.Speed = NumberRange.new(35, 50)
+		pe.SpreadAngle = Vector2.new(18, 18)
+		pe.Acceleration = Vector3.new(0, -30, 0)
+		pe.Rate = 12
+		pe.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+		pe.Parent = att
+	end
+end
+Builders.StadiumLv12 = function(m, at, _theme)
+	-- golden trim on every roof front and golden domes on the towers
+	for _, side in SIDES do
+		local f, len = roofFront(at, side, 0)
+		for _, y in { 16, tierBase(1) + 14, tierBase(2) + 14 } do
+			Build.part(m, Vector3.new(0.8, 0.8, len + 4.4), f(-1.6, y + 1.1, 0), GOLD, { material = Enum.Material.Foil, collide = false })
+		end
+	end
+	for _, t in TOWERS do
+		Build.part(m, Vector3.new(5, 5, 5), at(t[1], 34, t[2]), GOLD, { shape = Enum.PartType.Ball, material = Enum.Material.Foil })
+	end
+end
+Builders.StadiumLv13 = function(m, at, theme)
+	upperTier(m, at, theme, "West", 3)
+	upperTier(m, at, theme, "East", 3)
+end
+Builders.StadiumLv14 = function(m, at, theme)
+	upperTier(m, at, theme, "North", 3)
+	upperTier(m, at, theme, "South", 3)
+end
+Builders.StadiumLv15 = function(m, at, theme)
+	-- top roof with a glowing crown, giant club name at both ends and light beams into the sky
+	local top = tierBase(3) + 14
+	for _, side in SIDES do
+		tierRoof(m, at, theme, side, 3)
+		local f, len = roofFront(at, side, 0)
+		Build.part(m, Vector3.new(0.8, 2.4, len + 4), f(-1.2, top, 0), theme.primary, { material = Enum.Material.Neon, collide = false })
+		Build.part(m, Vector3.new(0.8, 0.8, len + 4.4), f(-1.6, top + 1.6, 0), GOLD, { material = Enum.Material.Foil, collide = false })
+		for i = -3, 3 do -- crown spikes
+			Build.part(m, Vector3.new(1.5, 5, 1.5), f(20, top + 3, i * (len / 7)), GOLD, { material = Enum.Material.Foil, collide = false })
+		end
+	end
+	for _, side in { "North", "South" } do
+		local f = roofFront(at, side, 0)
+		local banner = Build.part(m, Vector3.new(1, 8, 44), f(18, top + 6, 0), theme.primary)
+		label(banner, string.upper(theme.name or "LEGEND STADIUM"), C.White)
+	end
+	for _, t in TOWERS do
+		local beam = Build.part(m, Vector3.new(2, 120, 2), at(t[1], 95, t[2]) * CFrame.Angles(math.rad(if t[2] < 0 then 8 else -8), 0, math.rad(if t[1] < 0 then -8 else 8)), Color3.fromRGB(255, 255, 220), { material = Enum.Material.Neon, transparency = 0.6, collide = false })
+		beam.CastShadow = false
+	end
+end
+
 return Builders

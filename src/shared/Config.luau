@@ -68,6 +68,55 @@ Config.Pads = {
 Config.FinalPad = "StadiumFinish"
 -- Studio-only testing aid: start with every facility built. Has no effect in a live game.
 Config.DebugOwnAllInStudio = false
+-- With the aid above: the stadium level to start at (1 = levels not bought yet).
+Config.DebugStadiumLevel = 1
+
+-- Stadium levels: after Stadium Finish the stadium keeps growing, up to level 15.
+-- Each level is a pad (id "StadiumLv<n>") that needs the one before it.
+-- Prices grow x1.6 per level, income x1.4, so each level takes a bit longer than the last.
+Config.StadiumMaxLevel = 15
+Config.StadiumLevelNames = {
+	[2] = "West Upper Tier",
+	[3] = "East Upper Tier",
+	[4] = "End Upper Tiers",
+	[5] = "LED Ring + New Roof",
+	[6] = "Roof Floodlights",
+	[7] = "Giant Corner Screens",
+	[8] = "Top Tiers West & East",
+	[9] = "Top Tiers at the Ends",
+	[10] = "Sky Roof + Grand Arch",
+	[11] = "Fireworks",
+	[12] = "Golden Trim",
+	[13] = "Sky Tiers West & East",
+	[14] = "Sky Tiers at the Ends",
+	[15] = "Legend Stadium",
+}
+do
+	local price, income = 500000, 300
+	for lv = 2, Config.StadiumMaxLevel do
+		local nice = if price >= 1e7 then math.floor(price / 1e6 + 0.5) * 1e6 else math.floor(price / 1e5 + 0.5) * 1e5
+		table.insert(Config.Pads, {
+			id = "StadiumLv" .. lv,
+			name = `Stadium Lv {lv}: {Config.StadiumLevelNames[lv]}`,
+			price = nice,
+			requires = if lv == 2 then Config.FinalPad else "StadiumLv" .. (lv - 1),
+			income = math.floor(income / 10 + 0.5) * 10,
+		})
+		price *= 1.6
+		income *= 1.4
+	end
+end
+
+-- Stadium level of a player's Owned set (1 = finished stadium or less).
+function Config.stadiumLevel(owned: { [string]: boolean }): number
+	local lv = 1
+	for i = 2, Config.StadiumMaxLevel do
+		if owned["StadiumLv" .. i] then
+			lv = i
+		end
+	end
+	return lv
+end
 
 ---------------------------------------------------------------- club creator
 Config.ClubNameMin = 3

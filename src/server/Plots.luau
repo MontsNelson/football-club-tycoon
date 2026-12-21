@@ -293,7 +293,13 @@ local function tryBuy(player: Player, id: string)
 			kind = "popup",
 		})
 		Notify:FireAllClients({ text = `{clubTitle(player, d)} finished their stadium! 🎉`, kind = "info" })
+	elseif id == "StadiumLv" .. Config.StadiumMaxLevel then
+		Notify:FireClient(player, { text = "👑 LEGEND STADIUM! Your stadium is at the top level. Amazing!", kind = "popup" })
+		Notify:FireAllClients({ text = `{clubTitle(player, d)} built a LEGEND STADIUM! 👑`, kind = "info" })
+	elseif string.match(id, "^StadiumLv") then
+		Notify:FireAllClients({ text = `{clubTitle(player, d)}'s stadium reached level {Config.stadiumLevel(d.Owned)}! 🏟️`, kind = "info" })
 	end
+	player:SetAttribute("StadiumLevel", Config.stadiumLevel(d.Owned))
 	refreshPads(player)
 	if Plots.onChanged then
 		Plots.onChanged(player, false)
@@ -433,7 +439,12 @@ local function claim(player: Player, d: Data.PlayerData)
 	slotTaken[slot.index] = player
 	if Config.DebugOwnAllInStudio and RunService:IsStudio() then
 		for _, def in Config.Pads do
-			if def.id ~= Config.FinalPad then
+			local lv = tonumber(string.match(def.id, "^StadiumLv(%d+)$"))
+			if lv then
+				if lv <= Config.DebugStadiumLevel then
+					d.Owned[def.id] = true
+				end
+			elseif def.id ~= Config.FinalPad or Config.DebugStadiumLevel > 1 then
 				d.Owned[def.id] = true
 			end
 		end
@@ -444,6 +455,7 @@ local function claim(player: Player, d: Data.PlayerData)
 	end
 	owners[player] = { slot = slot, theme = themeFor(d), pads = {} }
 	player:SetAttribute("PlotIndex", slot.index)
+	player:SetAttribute("StadiumLevel", Config.stadiumLevel(d.Owned))
 	player:SetAttribute("ClubName", clubTitle(player, d))
 	for _, t in slot.signTexts do
 		t.Text = string.upper(clubTitle(player, d))
