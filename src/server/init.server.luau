@@ -18,6 +18,7 @@ local Rewards = require(script.Rewards)
 local Boots = require(script.Boots)
 local Shops = require(script.Shops)
 local Kits = require(script.Kits)
+local Robux = require(script.Robux)
 
 local _ = Net -- creates the remotes
 
@@ -38,6 +39,8 @@ Shops.init()
 Kits.init()
 Kits.onChanged = Shops.dress
 Plots.onChanged = Squad.onPlotChanged
+Plots.cashMult = Robux.cashMult
+Robux.init()
 Data.init()
 
 ---------------------------------------------------------------- creator title

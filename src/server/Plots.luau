@@ -34,6 +34,8 @@ local slotTaken: { [number]: Player } = {}
 
 -- Hook set by init so the match pad can start a match without a require cycle.
 Plots.onMatchPad = nil :: ((player: Player) -> ())?
+-- Cash multiplier from the Robux shop (2x Cash pass / boost), set by init. Never changes match results.
+Plots.cashMult = nil :: ((player: Player) -> number)?
 
 local function themeFor(d: Data.PlayerData): Builders.Theme
 	local cols = Config.ClubColors
@@ -528,7 +530,8 @@ local function claim(player: Player, d: Data.PlayerData)
 	-- offline earnings
 	if d.LastOnline > 0 then
 		local away = math.clamp(os.time() - d.LastOnline, 0, Config.OfflineMaxSeconds)
-		local earned = math.floor(Plots.incomePerSecond(player) * away * Config.OfflineRate)
+		local mult = if Plots.cashMult then Plots.cashMult(player) else 1
+		local earned = math.floor(Plots.incomePerSecond(player) * away * Config.OfflineRate * mult)
 		if earned > 0 and away > 60 then
 			Data.addSafe(player, earned)
 			task.delay(3, function()
@@ -607,7 +610,8 @@ function Plots.init()
 				local d = Data.get(player)
 				if d then
 					local inc = Plots.incomePerSecond(player)
-					Data.addSafe(player, inc)
+					local mult = if Plots.cashMult then Plots.cashMult(player) else 1
+					Data.addSafe(player, inc * mult)
 					if o.safeLabel then
 						o.safeLabel.Text = "CLUB SAFE\n" .. Format.cash(d.Safe)
 					end

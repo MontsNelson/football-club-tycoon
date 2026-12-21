@@ -18,6 +18,7 @@ local Pose = require(ReplicatedStorage.Shared.Pose)
 local Data = require(script.Parent.Data)
 local RateLimit = require(script.Parent.RateLimit)
 local Rigs = require(script.Parent.Rigs)
+local Robux = require(script.Parent.Robux)
 local Lineup = require(ReplicatedStorage.Shared.Lineup)
 local Boots = require(script.Parent.Boots)
 local Kits = require(script.Parent.Kits)
@@ -548,7 +549,7 @@ local function reward(s: State, a: Agent)
 	local income = Match.getIncome(p)
 	local diff = M.Difficulty[s.difficulty] or M.Difficulty.Easy
 	local mult = if s.pvp then 1 else diff.cashMult
-	local winCash = math.floor(math.max(M.WinMinCash, income * M.WinIncomeSeconds) * mult)
+	local winCash = math.floor(math.max(M.WinMinCash, income * M.WinIncomeSeconds) * mult * Robux.cashMult(p))
 	local winTokens = if s.pvp then M.WinTokens else diff.winTokens
 	local msg
 	d.Goals += my

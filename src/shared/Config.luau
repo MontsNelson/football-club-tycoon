@@ -519,4 +519,27 @@ Config.Audio = {
 	},
 }
 
+---------------------------------------------------------------- Robux shop (M5)
+-- The owner creates the game passes and developer products in the Creator Dashboard and pastes
+-- their IDs here. ID 0 = not set up yet: the item shows "Coming soon" and can't be bought.
+-- The robux numbers are suggested prices; the owner decides the final prices.
+-- Scout Tokens are never sold, and nothing here makes you stronger in a match.
+Config.Robux = {
+	Passes = {
+		{ id = "Cash2x", name = "2x Cash", icon = "💰", robux = 299, passId = 0, desc = "Earn 2x Cash from your club, matches and ticket sales. Forever." },
+		{ id = "AutoCollect", name = "Auto-Collect", icon = "🧲", robux = 149, passId = 0, desc = "Your Club Safe is collected automatically every 15 seconds." },
+		{ id = "ExtraPowerSlot", name = "Extra Power Slot", icon = "✨", robux = 249, passId = 0, wip = true, desc = "Coming soon: equip 2 powers at the same time." },
+		{ id = "VipLounge", name = "VIP Lounge", icon = "👑", robux = 199, passId = 0, wip = true, desc = "Coming soon: private VIP room and chat tag." },
+		{ id = "ClubCustomizer", name = "Club Customizer+", icon = "🎨", robux = 99, passId = 0, wip = true, desc = "Coming soon: extra crest icons and patterns." },
+	},
+	Products = {
+		{ id = "CashSmall", name = "Pocket Cash", icon = "💵", robux = 25, productId = 0, kind = "cash", seconds = 600, minCash = 250, desc = "Club Cash: 10 minutes of your income." },
+		{ id = "CashMedium", name = "Bag of Cash", icon = "💰", robux = 99, productId = 0, kind = "cash", seconds = 1800, minCash = 1000, desc = "Club Cash: 30 minutes of your income." },
+		{ id = "CashLarge", name = "Safe Full of Cash", icon = "🏦", robux = 299, productId = 0, kind = "cash", seconds = 5400, minCash = 4000, desc = "Club Cash: 90 minutes of your income." },
+		{ id = "Boost15", name = "2x Cash Boost (15 min)", icon = "⏫", robux = 39, productId = 0, kind = "boost", minutes = 15, desc = "Earn 2x Cash from your club for 15 minutes. Stacks with the 2x Cash pass." },
+		{ id = "StarterPack", name = "Starter Pack", icon = "🎁", robux = 99, productId = 0, kind = "starter", seconds = 3600, minCash = 1500, minutes = 30, desc = "One-time pack: 1 hour of your income in Cash + a 30-minute 2x Cash boost." },
+	},
+	AutoCollectSeconds = 15,
+}
+
 return Config

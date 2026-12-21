@@ -15,6 +15,7 @@ local Rigs = require(script.Parent.Rigs)
 local Match = require(script.Parent.Match)
 local RateLimit = require(script.Parent.RateLimit)
 local Props = require(script.Parent.Props)
+local Robux = require(script.Parent.Robux)
 local TweenService = game:GetService("TweenService")
 
 local NotifyR = Net.event("Notify")
@@ -329,7 +330,7 @@ local function ticketSales(player: Player)
 		NotifyR:FireClient(player, { text = `🎟️ Ticket Seller: Come back in {d.TicketAt - now}s, fans are still buying tickets!`, kind = "info" })
 		return
 	end
-	local cash = math.max(Config.TicketSales.min, Plots.incomePerSecond(player) * Config.TicketSales.incomeSecs)
+	local cash = math.max(Config.TicketSales.min, Plots.incomePerSecond(player) * Config.TicketSales.incomeSecs) * Robux.cashMult(player)
 	d.TicketAt = now + Config.TicketSales.cooldown
 	Data.addCash(player, cash)
 	Data.sync(player)

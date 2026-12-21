@@ -26,6 +26,8 @@ local EVENTS = {
 	"LobbyState", -- server -> client: { queued?, size?, since?, invite? }
 	"Kits", -- client -> server: { action = "state" | "add" | "save", slot?, kit?, wear? }
 	"KitsState", -- server -> client: { kits, active, crest }
+	"RobuxShop", -- client -> server: { action = "state" | "buyPass" | "buyProduct", id? }
+	"RobuxState", -- server -> client: { passes, products }
 }
 
 local Net = {}
