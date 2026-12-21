@@ -60,14 +60,14 @@ local TIER_DEPTH = 3.5
 local SEAT_ROT = CFrame.Angles(0, math.pi / 2, 0) -- the seat's front (LookVector) points toward the pitch (frame -X)
 
 -- A real Seat you can sit on (walk onto it, or jump on it, and your avatar sits down facing the pitch).
-local function seat(m: Model, size: Vector3, cf: CFrame, color: Color3): Seat
+local function seat(m: Model, size: Vector3, cf: CFrame, color: Color3, material: Enum.Material?, name: string?): Seat
 	local s = Instance.new("Seat")
-	s.Name = "StadiumSeat"
+	s.Name = name or "StadiumSeat"
 	s.Anchored = true
 	s.Size = size
 	s.CFrame = cf
 	s.Color = color
-	s.Material = Enum.Material.SmoothPlastic
+	s.Material = material or Enum.Material.SmoothPlastic
 	s.CanCollide = true
 	s.CanTouch = true
 	s.CastShadow = size.Magnitude > 4
@@ -144,20 +144,22 @@ local function npcSpot(m: Model, cf: CFrame, shop: string, npcName: string)
 end
 
 -- A walk-in building: floor, walls with a door in the +Z wall, roof, sign and a ceiling light.
-local function room(m: Model, at: At, x: number, z: number, size: Vector3, wall: Color3, roof: Color3, floor: Color3, text: string, signColor: Color3?)
+-- mats picks the materials for the walls, floor and roof (default: smooth walls, wooden floor).
+local function room(m: Model, at: At, x: number, z: number, size: Vector3, wall: Color3, roof: Color3, floor: Color3, text: string, signColor: Color3?, mats: { wall: Enum.Material?, floor: Enum.Material?, roof: Enum.Material? }?)
 	local w, h, d = size.X, size.Y, size.Z
 	local door = 7
-	local fl = Build.part(m, Vector3.new(w, 0.4, d), at(x, 0.2, z), floor)
-	fl.Material = Enum.Material.WoodPlanks
-	Build.part(m, Vector3.new(w, h, 1), at(x, h / 2, z - d / 2 + 0.5), wall) -- back
-	Build.part(m, Vector3.new(1, h, d), at(x - w / 2 + 0.5, h / 2, z), wall) -- left
-	Build.part(m, Vector3.new(1, h, d), at(x + w / 2 - 0.5, h / 2, z), wall) -- right
+	local wallProps = { material = (mats and mats.wall) or Enum.Material.SmoothPlastic }
+	local roofProps = { material = (mats and mats.roof) or Enum.Material.SmoothPlastic }
+	Build.part(m, Vector3.new(w, 0.4, d), at(x, 0.2, z), floor, { material = (mats and mats.floor) or Enum.Material.WoodPlanks })
+	Build.part(m, Vector3.new(w, h, 1), at(x, h / 2, z - d / 2 + 0.5), wall, wallProps) -- back
+	Build.part(m, Vector3.new(1, h, d), at(x - w / 2 + 0.5, h / 2, z), wall, wallProps) -- left
+	Build.part(m, Vector3.new(1, h, d), at(x + w / 2 - 0.5, h / 2, z), wall, wallProps) -- right
 	local side = (w - door) / 2
-	Build.part(m, Vector3.new(side, h, 1), at(x - w / 2 + side / 2, h / 2, z + d / 2 - 0.5), wall)
-	Build.part(m, Vector3.new(side, h, 1), at(x + w / 2 - side / 2, h / 2, z + d / 2 - 0.5), wall)
-	Build.part(m, Vector3.new(door, h - 8, 1), at(x, 8 + (h - 8) / 2, z + d / 2 - 0.5), wall) -- above the door
-	Build.part(m, Vector3.new(door + 1, 0.6, 1.4), at(x, 8.2, z + d / 2 - 0.3), roof) -- door frame
-	local top = Build.part(m, Vector3.new(w + 2, 1, d + 2), at(x, h + 0.5, z), roof)
+	Build.part(m, Vector3.new(side, h, 1), at(x - w / 2 + side / 2, h / 2, z + d / 2 - 0.5), wall, wallProps)
+	Build.part(m, Vector3.new(side, h, 1), at(x + w / 2 - side / 2, h / 2, z + d / 2 - 0.5), wall, wallProps)
+	Build.part(m, Vector3.new(door, h - 8, 1), at(x, 8 + (h - 8) / 2, z + d / 2 - 0.5), wall, wallProps) -- above the door
+	Build.part(m, Vector3.new(door + 1, 0.6, 1.4), at(x, 8.2, z + d / 2 - 0.3), roof, roofProps) -- door frame
+	local top = Build.part(m, Vector3.new(w + 2, 1, d + 2), at(x, h + 0.5, z), roof, roofProps)
 	-- windows on the front
 	for _, dx in { -1, 1 } do
 		Build.part(m, Vector3.new(math.max(2, side - 3), 3, 0.3), at(x + dx * (door / 2 + side / 2), 5, z + d / 2 + 0.05), C.Glass, { transparency = 0.35, collide = false })
@@ -325,14 +327,40 @@ Builders.SnackKiosk = function(m, at, theme)
 end
 
 Builders.Academy = function(m, at, theme)
-	Build.part(m, Vector3.new(36, 14, 22), at(45, 7, -82), C.White)
-	Build.part(m, Vector3.new(38, 1.2, 24), at(45, 14.6, -82), theme.primary)
-	Build.part(m, Vector3.new(30, 4, 0.4), at(45, 8, -70.9), C.Glass, { transparency = 0.3 })
-	Build.part(m, Vector3.new(6, 8, 0.4), at(45, 4, -70.8), theme.secondary)
-	local s = Build.part(m, Vector3.new(22, 3, 0.4), at(45, 17, -70.6), theme.secondary)
-	label(s, "YOUTH ACADEMY", C.White)
+	-- walk-in youth academy: a classroom with a tactics board, desks and benches
+	room(m, at, 45, -82, Vector3.new(32, 13, 22), C.White, theme.primary, C.Path, "YOUTH ACADEMY", theme.secondary, { wall = Enum.Material.Brick, floor = Enum.Material.WoodPlanks })
+	-- the inside face of the back wall is at z = -92
+	local board = Build.part(m, Vector3.new(13, 4.6, 0.3), at(45, 7.1, -91.8), Color3.fromRGB(28, 92, 62))
+	Build.sign(board, Enum.NormalId.Back, "⚽ TACTICS ⚽", C.White)
+	Build.part(m, Vector3.new(13.6, 0.4, 0.5), at(45, 9.6, -91.8), C.Wood, { material = Enum.Material.Wood })
+	-- teacher's desk in front of the board
+	Build.part(m, Vector3.new(6.2, 0.3, 2.3), at(45, 3.5, -87.6), C.Wood, { material = Enum.Material.Wood })
+	for _, dx in { -2.8, 2.8 } do
+		Build.part(m, Vector3.new(0.3, 3, 2.1), at(45 + dx, 1.9, -87.6), C.Wood, { material = Enum.Material.WoodPlanks })
+	end
+	-- two rows of student desks, each with a bench seat facing the tactics board
+	for _, z in { -84, -78 } do
+		for _, x in { 36, 45, 54 } do
+			Build.part(m, Vector3.new(4.4, 0.25, 1.8), at(x, 3.2, z), C.Wood, { material = Enum.Material.Wood })
+			for _, dx in { -1.9, 1.9 } do
+				Build.part(m, Vector3.new(0.25, 2.8, 1.8), at(x + dx, 1.8, z), C.Wood, { material = Enum.Material.WoodPlanks })
+			end
+			seat(m, Vector3.new(4.4, 0.5, 1.0), at(x, 1.65, z + 1.9), C.Wood, Enum.Material.Wood, "ClassSeat")
+			for _, dx in { -1.7, 1.7 } do
+				Build.part(m, Vector3.new(0.3, 1.0, 0.8), at(x + dx, 0.9, z + 1.9), C.Wood, { material = Enum.Material.WoodPlanks })
+			end
+		end
+	end
+	-- changing benches along the side wall, facing the room
+	for _, z in { -86, -78 } do
+		seat(m, Vector3.new(4.2, 0.6, 1.2), at(58.6, 1.7, z) * SEAT_ROT, C.Wood, Enum.Material.Wood, "ClassSeat")
+		for _, dz in { -1.5, 1.5 } do
+			Build.part(m, Vector3.new(0.9, 1.0, 0.3), at(58.6, 0.9, z + dz), C.Wood, { material = Enum.Material.WoodPlanks })
+		end
+	end
 	-- small training pitch next to it
-	Build.part(m, Vector3.new(26, 0.3, 18), at(0, 0.1, -90), C.Grass)
+	local pitch = Build.part(m, Vector3.new(26, 0.3, 18), at(0, 0.1, -90), C.Grass)
+	pitch.Material = Enum.Material.Grass
 end
 
 Builders.EastStand = function(m, at, theme)
