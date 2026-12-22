@@ -333,11 +333,27 @@ local PAD_SPOTS: { [string]: { number } } = {
 	TicketGates = { -30, 100 }, BigScreen = { 0, 57 }, TrophyRoom = { 62, 50 }, Roof = { -40, 36 },
 	VIPBoxes = { -60, -40 }, StadiumFinish = { 40, 38 },
 }
-local STADIUM_LEVEL_SPOT = { -6, 72 }
+-- Stadium levels: walk to the side of the stadium that the level builds, so upgrades are all around the ground.
+local STADIUM_LEVEL_SPOTS: { [number]: { number } } = {
+	[2] = { -60, -40 }, -- west stand
+	[3] = { 58, -18 }, -- east stand
+	[4] = { -14, -80 }, -- behind the north end
+	[5] = { 40, 32 }, -- south-east corner
+	[6] = { -40, 32 }, -- south-west corner
+	[7] = { -50, -60 }, -- north-west corner tower
+	[8] = { -60, -40 }, -- west stand
+	[9] = { 0, 62 }, -- behind the south end
+	[10] = { 58, -2 }, -- foot of the arch
+	[11] = { 40, 52 }, -- south-east corner tower
+	[12] = { -40, 52 }, -- south-west corner tower
+	[13] = { 58, -18 }, -- east stand
+	[14] = { -14, -80 }, -- behind the north end
+	[15] = { 0, 82 }, -- in front of the main entrance
+}
 
 local function makePad(player: Player, def: Config.PadDef, slotIndex: number): BasePart
 	local o = owners[player] :: Owned
-	local spot = PAD_SPOTS[def.id] or (if string.match(def.id, "^StadiumLv") then STADIUM_LEVEL_SPOT else nil)
+	local spot = PAD_SPOTS[def.id] or STADIUM_LEVEL_SPOTS[tonumber(string.match(def.id, "^StadiumLv(%d+)$")) or 0]
 	local cf: CFrame
 	if spot then
 		cf = o.slot.cf * CFrame.new(spot[1], 0.25, spot[2])

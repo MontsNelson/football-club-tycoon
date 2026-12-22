@@ -65,7 +65,10 @@ type Agent = {
 	aiThinkAt: number,
 	aiWeave: number,
 	conns: { RBXScriptConnection },
+	yellows: number,
 }
+
+type Referee = { model: Model, hum: Humanoid, root: BasePart, moveAt: number, busyUntil: number }
 
 type Keeper = {
 	team: number, -- the team this keeper plays for (defends its own goal)
@@ -114,10 +117,12 @@ type State = {
 	cpuWakeAt: number,
 	folder: Folder,
 	startedWith: { Player },
+	referee: Referee?,
 }
 
 local state: State? = nil
 local removeKit: (Model) -> ()
+local applyKit: (char: Model, info: TeamInfo, shirtName: string?, shirtNumber: number?) -> ()
 local ball: BasePart
 local ballFire: Fire
 local ballTrail: Trail
@@ -307,6 +312,30 @@ local SKINS = {
 	Color3.fromRGB(141, 85, 36),
 }
 
+-- Plain kit from Config.ClubColors indexes (keepers, referee, CPU clubs).
+local function simpleKit(shirt: number, trim: number, shorts: number, socks: number, pattern: number?, number: number?): Kit.KitData
+	return { Name = "Match", Shirt = shirt, Trim = trim, Shorts = shorts, Socks = socks, Pattern = pattern or 1, Number = number or 0, Player = "", Crest = false }
+end
+
+-- The club colour closest to this one.
+local function nearestColor(c: Color3): number
+	local best, bd = 1, math.huge
+	for i, k in Config.ClubColors do
+		local d = (k.R - c.R) ^ 2 + (k.G - c.G) ^ 2 + (k.B - c.B) ^ 2
+		if d < bd then
+			best, bd = i, d
+		end
+	end
+	return best
+end
+
+-- "Glovanni Safehands" -> "SAFEHANDS"
+local function shirtName(name: string): string
+	return string.upper(string.sub(string.match(name, "(%S+)%s*$") or name, 1, Kit.NameMax))
+end
+
+local SHIRT_NUMBERS = { 9, 7, 8, 4, 11 }
+
 local function makeKeeper(s: State, team: number, saveChance: number): Keeper?
 	local colors = if team == 1 then { Color3.fromRGB(40, 200, 120), Color3.fromRGB(20, 20, 20) } else { Color3.fromRGB(240, 200, 40), Color3.fromRGB(20, 20, 20) }
 	local rig = Rigs.make(s.teams[team].name .. " Keeper", colors[1], colors[2], SKINS[math.random(#SKINS)])
@@ -325,6 +354,15 @@ local function makeKeeper(s: State, team: number, saveChance: number): Keeper?
 	local hum = rig:FindFirstChildOfClass("Humanoid") :: Humanoid
 	hum.PlatformStand = true
 	rig.Parent = s.folder
+	-- green / yellow keeper kit with number 1, and big white gloves
+	local info: TeamInfo = { name = "", primary = colors[1], secondary = colors[2], kit = simpleKit(if team == 1 then 4 else 3, 11, 11, 11, 1, 1) }
+	pcall(applyKit, rig, info)
+	for _, hand in { "LeftHand", "RightHand" } do
+		local h = rig:FindFirstChild(hand)
+		if h and h:IsA("BasePart") then
+			h.Color = Color3.fromRGB(245, 245, 245)
+		end
+	end
 	return {
 		team = team,
 		model = rig,
@@ -365,6 +403,7 @@ local function newAgent(kind: "player" | "cpu", id: string, name: string, model:
 		aiThinkAt = 0,
 		aiWeave = 0,
 		conns = {},
+		yellows = 0,
 	}
 end
 
@@ -384,6 +423,11 @@ local function makeCpuAgent(s: State, team: number, slot: number, name: string, 
 	end
 	rig:SetAttribute("Team", team)
 	rig.Parent = s.folder
+	local number = SHIRT_NUMBERS[slot] or slot + 1
+	if info.kit and info.kit.Number == number then
+		number = 14 -- the club owner already wears this number
+	end
+	pcall(applyKit, rig, info, shirtName(name), number)
 	setGroup(rig, "FPChars")
 	for _, part in rig:GetDescendants() do
 		if part:IsA("BasePart") then
@@ -491,6 +535,114 @@ local function setFrozen(s: State, frozen: boolean)
 			a.hum.WalkSpeed = 0
 		end
 	end
+end
+
+-- Before the first kick-off the CPU footballers come out of the tunnel in two lines and run to their spots.
+local function walkOut(s: State)
+	local row = { 0, 0 }
+	for _, a in s.agents do
+		if a.kind == "cpu" then
+			row[a.team] += 1
+			local home = a.root.Position
+			local x = if a.team == 1 then -2.5 else 2.5
+			local from = Vector3.new(x, home.Y, -A.HalfWidth + 1 + row[a.team] * 3)
+			a.model:PivotTo(CFrame.lookAt(from, from + Vector3.new(0, 0, 1)))
+			a.hum.WalkSpeed = 22
+			a.hum:MoveTo(home)
+		end
+	end
+end
+
+---------------------------------------------------------------- referee
+local function makeReferee(s: State): Referee?
+	local black = Color3.fromRGB(30, 30, 35)
+	local rig = Rigs.make("Referee", black, black, SKINS[math.random(#SKINS)])
+	if not rig then
+		return nil
+	end
+	local hum = rig:FindFirstChildOfClass("Humanoid") :: Humanoid
+	local root = rig:FindFirstChild("HumanoidRootPart") :: BasePart
+	rig:PivotTo(CFrame.lookAt(Vector3.new(0, A.GroundY + 3, -12), Vector3.new(0, A.GroundY + 3, 0)))
+	rig.Parent = s.folder
+	-- passes through players and the ball, so the referee is never in the way
+	setGroup(rig, "FPRef")
+	pcall(applyKit, rig, { name = "", primary = black, secondary = black, kit = simpleKit(11, 3, 11, 11) } :: TeamInfo)
+	pcall(function()
+		root:SetNetworkOwner(nil)
+	end)
+	hum.WalkSpeed = 18
+	return { model = rig, hum = hum, root = root, moveAt = 0, busyUntil = 0 }
+end
+
+-- Follows play from about 14 studs away, on the side nearer the middle of the pitch.
+local function updateReferee(s: State)
+	local r = s.referee
+	if not r or now() < r.moveAt or now() < r.busyUntil or not r.root.Parent then
+		return
+	end
+	r.moveAt = now() + 0.4
+	local bp = ball.Position
+	local z = bp.Z + (if bp.Z > 0 then -14 else 14)
+	local goal = Vector3.new(math.clamp(bp.X * 0.85, -A.HalfLength + 12, A.HalfLength - 12), r.root.Position.Y, z)
+	if (flat(goal) - flat(r.root.Position)).Magnitude > 5 then
+		r.hum:MoveTo(goal)
+	end
+end
+
+local function showCard(s: State, a: Agent, red: boolean)
+	fxAll(s, { kind = "Card", red = red, name = a.name })
+	local r = s.referee
+	if not r or not r.root.Parent then
+		return
+	end
+	r.busyUntil = now() + 2
+	r.hum:MoveTo(r.root.Position)
+	local look = Vector3.new(a.root.Position.X, r.root.Position.Y, a.root.Position.Z)
+	if (look - r.root.Position).Magnitude > 1 then
+		r.model:PivotTo(CFrame.lookAt(r.root.Position, look))
+	end
+	Pose.play(r.model, "Card")
+	local hand = (r.model:FindFirstChild("RightHand") or r.model:FindFirstChild("Right Arm")) :: BasePart?
+	if hand then
+		local card = Instance.new("Part")
+		card.Name = "Card"
+		card.Size = Vector3.new(0.9, 1.2, 0.1)
+		card.Color = if red then Color3.fromRGB(230, 40, 45) else Color3.fromRGB(255, 220, 40)
+		card.Material = Enum.Material.Neon
+		card.CanCollide = false
+		card.CanTouch = false
+		card.CanQuery = false
+		card.Massless = true
+		card.CFrame = hand.CFrame * CFrame.new(0, -(hand.Size.Y / 2 + 0.6), 0)
+		local w = Instance.new("WeldConstraint")
+		w.Part0 = hand
+		w.Part1 = card
+		w.Parent = card
+		card.Parent = r.model
+		task.delay(1.9, function()
+			card:Destroy()
+		end)
+	end
+end
+
+-- A tackle from behind can be a foul: the other team keeps the ball and the tackler gets a card.
+local function checkFoul(s: State, a: Agent, opp: Agent): boolean
+	if s.difficulty == "Guided" or math.random() > M.FoulChance then
+		return false
+	end
+	local from = unitFlat(a.root.Position - opp.root.Position)
+	if from:Dot(unitFlat(opp.root.CFrame.LookVector)) > -0.7 then
+		return false
+	end
+	a.yellows += 1
+	local red = a.yellows >= 2
+	if red then
+		a.yellows = 0
+	end
+	stun(a, if red then M.RedCardStun else M.FoulStun)
+	opp.immuneUntil = math.max(opp.immuneUntil, now() + 1.5)
+	showCard(s, a, red)
+	return true
 end
 
 ---------------------------------------------------------------- rewards
@@ -616,7 +768,7 @@ end
 
 -- Dress a character in a team kit. With a designed kit (info.kit) the shirt gets its pattern,
 -- crest, number and name; shirtName / shirtNumber override the kit's own (for teammates).
-local function applyKit(char: Model, info: TeamInfo, shirtName: string?, shirtNumber: number?)
+applyKit = function(char: Model, info: TeamInfo, shirtName: string?, shirtNumber: number?)
 	if kitBackup[char] then
 		-- already wearing a kit (e.g. the fan-shop club kit): take it off and dress again
 		removeKit(char)
@@ -783,6 +935,31 @@ local function topSquadNames(p: Player, n: number): { string }
 	return out
 end
 
+-- Made-up footballers for the CPU club, never the same ones as in your team.
+local function rivalNames(s: State, n: number): { string }
+	local used: { [string]: boolean } = {}
+	for _, a in s.agents do
+		used[a.name] = true
+	end
+	local pool = {}
+	for _, def in Config.FootballerById do
+		if not used[def.name] then
+			table.insert(pool, def.name)
+		end
+	end
+	local out = {}
+	for _ = 1, n do
+		if #pool == 0 then
+			break
+		end
+		table.insert(out, table.remove(pool, math.random(#pool)) :: string)
+	end
+	while #out < n do
+		table.insert(out, `Rival {#out + 1}`)
+	end
+	return out
+end
+
 local function clubInfo(p: Player): TeamInfo
 	local d = Data.get(p)
 	local primary = Config.ClubColors[d and d.Club.Primary or 1] or Config.ClubColors[1]
@@ -870,7 +1047,15 @@ local function startSpec(spec: Spec): boolean
 		if #teamsP[t] > 0 then
 			teams[t] = clubInfo(teamsP[t][1])
 		else
-			teams[t] = { name = rival.name, primary = rival.primary, secondary = rival.secondary }
+			local shirt, trim = nearestColor(rival.primary), nearestColor(rival.secondary)
+			local mine = teams[1] and teams[1].kit
+			local primary, secondary = rival.primary, rival.secondary
+			if mine and mine.Shirt == shirt then
+				-- same shirt colour as yours: they play in their away colours
+				shirt, trim = trim, shirt
+				primary, secondary = secondary, primary
+			end
+			teams[t] = { name = rival.name, primary = primary, secondary = secondary, kit = simpleKit(shirt, trim, trim, shirt, #rival.name % #Kit.Patterns + 1) }
 		end
 	end
 	if pvp and #teamsP[2] > 0 then
@@ -886,7 +1071,7 @@ local function startSpec(spec: Spec): boolean
 
 	local s: State = {
 		phase = "countdown",
-		phaseEnd = now() + M.Countdown,
+		phaseEnd = now() + M.WalkOut + M.Countdown,
 		timeLeft = M.Duration,
 		kickoffTeam = 1,
 		score = { 0, 0 },
@@ -906,6 +1091,7 @@ local function startSpec(spec: Spec): boolean
 		cpuWakeAt = 0,
 		folder = folder,
 		startedWith = {},
+		referee = nil,
 	}
 	state = s
 
@@ -927,10 +1113,10 @@ local function startSpec(spec: Spec): boolean
 		end
 		-- CPU fill: teammates of real players are your best footballers
 		local need = size - slot
-		local names = if #teamsP[t] > 0 then topSquadNames(teamsP[t][1], need) else {}
+		local names = if #teamsP[t] > 0 then topSquadNames(teamsP[t][1], need) else rivalNames(s, need)
 		for i = 1, need do
 			slot += 1
-			local name = if #teamsP[t] > 0 then names[i] else (if size == 1 then rival.name else `{rival.name} #{i}`)
+			local name = names[i]
 			local walk = if #teamsP[t] > 0 then math.max(diff.walk, M.Difficulty.Medium.walk) else diff.walk
 			local cpu = makeCpuAgent(s, t, slot, name, walk)
 			if not cpu then
@@ -966,12 +1152,19 @@ local function startSpec(spec: Spec): boolean
 	end
 	placeForKickoff(s)
 	setFrozen(s, true)
+	s.referee = makeReferee(s)
+	walkOut(s)
 	sendState(s)
+	task.delay(M.WalkOut, function()
+		if state == s and s.phase == "countdown" then
+			fxAll(s, { kind = "Countdown", seconds = M.Countdown })
+		end
+	end)
 	local label = `{size}v{size}`
 	for _, a in humans(s) do
 		local opp = teams[3 - a.team].name
 		NotifyR:FireClient(a.player :: Player, { text = `{label} vs {opp}{if pvp then "" else ` ({difficulty})`}!`, kind = "info" })
-		FxR:FireClient(a.player :: Player, { kind = "Countdown", seconds = M.Countdown })
+		FxR:FireClient(a.player :: Player, { kind = "WalkOut", home = teams[1].name, away = teams[2].name })
 	end
 
 	-- a real player who dies or leaves is replaced by a substitute
@@ -1331,7 +1524,7 @@ local function cpuTryTackle(s: State, a: Agent, dt: number)
 		Pose.play(a.model, "Tackle")
 		if now() < opp.immuneUntil then
 			fx(opp, { kind = "Dodge" })
-		else
+		elseif not checkFoul(s, a, opp) then
 			setOwner(s, a)
 			stun(opp, M.StunTime * 0.8)
 			fxAll(s, { kind = "SlideFx", from = a.root.Position, to = opp.root.Position })
@@ -1537,7 +1730,21 @@ local function onGoal(s: State, scoringTeam: number)
 	setOwner(s, nil)
 	ballFire.Enabled = false
 	s.curve = nil
-	fxAll(s, { kind = "Goal", team = scoringTeam, pos = ball.Position })
+	-- the scorer celebrates (own goals don't count)
+	local scorer = s.lastKicker
+	if scorer and (scorer.team ~= scoringTeam or not scorer.root.Parent) then
+		scorer = nil
+	end
+	fxAll(s, { kind = "Goal", team = scoringTeam, pos = ball.Position, scorer = scorer and scorer.name })
+	if scorer and scorer.kind == "player" then
+		fx(scorer, { kind = "Celebrate" }) -- each player picks their own celebration
+	elseif scorer then
+		local slide = math.random() < 0.6
+		local look = unitFlat(scorer.root.CFrame.LookVector)
+		scorer.hum.WalkSpeed = if slide then 20 else 15
+		scorer.hum:MoveTo(scorer.root.Position + look * (if slide then 14 else 26))
+		Pose.play(scorer.model, if slide then "KneeSlide" else "Airplane")
+	end
 	sendState(s)
 end
 
@@ -1648,6 +1855,7 @@ local function step(dt: number)
 	for _, k in s.keepers do
 		updateKeeper(s, k, dt)
 	end
+	updateReferee(s)
 
 	-- goal check
 	local bp = ball.Position
@@ -1760,7 +1968,7 @@ local function onClaim(player: Player)
 end
 
 -- Steal the ball from an opponent carrier in range. Returns the victim when it worked.
-local function tryTackle(s: State, a: Agent, range: number): (boolean, Agent?)
+local function tryTackle(s: State, a: Agent, range: number, isPower: boolean?): (boolean, Agent?)
 	local opp = s.owner
 	if not opp or opp.team == a.team then
 		return false, nil
@@ -1774,6 +1982,9 @@ local function tryTackle(s: State, a: Agent, range: number): (boolean, Agent?)
 	end
 	if a.kind == "cpu" then
 		Pose.play(a.model, "Tackle") -- players pose themselves on their own client
+	end
+	if not isPower and checkFoul(s, a, opp) then
+		return false, opp
 	end
 	stun(opp, M.StunTime)
 	setOwner(s, a)
@@ -1895,7 +2106,7 @@ local function onPower(player: Player, vel: any, pos: any)
 		used = true
 	elseif def.id == "IceTackle" then
 		local range = (def.range or 14) + (level - 1) * 0.5
-		local _, victim = tryTackle(s, a, range)
+		local _, victim = tryTackle(s, a, range, true)
 		if victim then
 			slow(victim, def.duration or 2)
 			fxAll(s, { kind = "Ice", pos = victim.root.Position })
@@ -1957,6 +2168,9 @@ function Match.init(deps: { getIncome: (Player) -> number, teleportHome: (Player
 	PhysicsService:RegisterCollisionGroup("FPBall")
 	PhysicsService:RegisterCollisionGroup("FPChars")
 	PhysicsService:CollisionGroupSetCollidable("FPBall", "FPChars", false)
+	PhysicsService:RegisterCollisionGroup("FPRef")
+	PhysicsService:CollisionGroupSetCollidable("FPRef", "FPChars", false)
+	PhysicsService:CollisionGroupSetCollidable("FPRef", "FPBall", false)
 	Rigs.prefetch()
 	makeBall()
 	ball.Parent = nil

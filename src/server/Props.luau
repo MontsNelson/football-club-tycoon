@@ -78,7 +78,12 @@ Props.List = {
 	{ facility = "MerchStall", model = "merch/ClothingRack", pos = { -77, F, 67 }, yaw = 90, size = 5 },
 	{ facility = "MerchStall", model = "merch/Scarf", pos = { -77, 5.5, 57 }, size = 1.6 },
 	-- dorms chill area (walk-in, back wall at z -98)
-	{ facility = "YouthDorms", model = "vip/Sofa", pos = { 75, F, -92 }, size = 8, collide = true },
+	{ facility = "YouthDorms", model = "vip/Sofa", pos = { 75, F, -92 }, size = 8, maxTier = 2, collide = true },
+	{ facility = "YouthDorms", model = "vip/SofaLuxury", pos = { 75, F, -92 }, size = 8, minTier = 3, collide = true },
+	-- press conference corner
+	{ facility = "PressBox", model = "press/PressDesk", pos = { 44, 0.4, 95.5 }, size = 9, collide = true },
+	{ facility = "PressBox", model = "press/TvCamera", pos = { 39, 0.4, 102 }, yaw = 180, size = 5 },
+	{ facility = "PressBox", model = "press/TvCamera", pos = { 49, 0.4, 102 }, yaw = 180, size = 5 },
 	{ facility = "YouthDorms", model = "drinks/VendingBloxy", pos = { 69, F, -82 }, yaw = 90, size = 6, collide = true },
 	-- locker room (walk-in)
 	{ facility = "LockerRoom", model = "locker/Locker", pos = { -63, F, 38.8 }, size = 9, collide = true },
@@ -91,6 +96,7 @@ Props.List = {
 	-- medical room (walk-in)
 	{ facility = "MedicalRoom", model = "medical/HospitalBed", pos = { -72, F, 13.5 }, size = 7, collide = true },
 	{ facility = "MedicalRoom", model = "medical/HospitalBed", pos = { -64, F, 13.5 }, size = 7, minTier = 2, collide = true },
+	{ facility = "MedicalRoom", model = "medical/HeartMonitor", pos = { -68, F, 11.8 }, size = 4 },
 	{ facility = "MedicalRoom", model = "medical/FirstAidKit", pos = { -68, 4, 10.2 }, size = 1.6 },
 	-- park
 	{ facility = "Fountain", model = "park/FountainPark", pos = { 14, 0, 66 }, size = 11, maxTier = 1, collide = true },

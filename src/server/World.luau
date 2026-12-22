@@ -38,6 +38,74 @@ local function buildGround(root: Instance)
 	spawn.Parent = root
 end
 
+-- The net: thin strings on the back, top and sides of the goal. The strings on the back are called
+-- "NetString" and are moved by each player's client when a goal goes in (Effects.netRipple).
+local function goalNet(gm: Model, gx: number, s: number, y: number)
+	local W, H, D = A.GoalHalfWidth, A.GoalHeight, A.GoalDepth
+	local STEP = 1.25
+	local COLOR = Color3.fromRGB(235, 238, 245)
+	local function string_(size: Vector3, pos: Vector3, name: string)
+		local p = Build.part(gm, size, CFrame.new(pos), COLOR, { collide = false, transparency = 0.15, name = name })
+		p.CanQuery = false
+		p.CastShadow = false
+	end
+	local bx = gx + s * D
+	for z = -W, W, STEP do
+		string_(Vector3.new(0.08, H, 0.08), Vector3.new(bx, y + H / 2, z), "NetString")
+		string_(Vector3.new(D, 0.08, 0.08), Vector3.new(gx + s * D / 2, y + H, z), "NetTop")
+	end
+	for h = STEP, H, STEP do
+		-- short pieces, so the back of the net can bulge in the middle
+		for z = -W, W - STEP * 2, STEP * 2 do
+			string_(Vector3.new(0.08, 0.08, STEP * 2), Vector3.new(bx, y + h, z + STEP), "NetString")
+		end
+		for _, side in { -W, W } do
+			string_(Vector3.new(D, 0.08, 0.08), Vector3.new(gx + s * D / 2, y + h, side), "NetSide")
+		end
+	end
+	for d = STEP, D - 0.5, STEP do
+		string_(Vector3.new(0.08, 0.08, 2 * W), Vector3.new(gx + s * d, y + H, 0), "NetTop")
+		for _, side in { -W, W } do
+			string_(Vector3.new(0.08, H, 0.08), Vector3.new(gx + s * d, y + H / 2, side), "NetSide")
+		end
+	end
+end
+
+-- Team dugout on the first step of the stand: four seats under a curved glass roof.
+local function dugout(m: Model, x: number, z: number, y: number, color: Color3, title: string)
+	local d = Build.model(m, "Dugout")
+	Build.part(d, Vector3.new(16, 5, 0.4), CFrame.new(x, y + 2.5, z + 1.8), C.Glass, { material = Enum.Material.Glass, transparency = 0.45, collide = false })
+	Build.part(d, Vector3.new(16, 0.4, 4.4), CFrame.new(x, y + 5.1, z) * CFrame.Angles(math.rad(-6), 0, 0), C.Glass, { material = Enum.Material.Glass, transparency = 0.35, collide = false })
+	for _, sx in { -8, 8 } do
+		Build.part(d, Vector3.new(0.4, 5.2, 4), CFrame.new(x + sx, y + 2.6, z), color, { collide = false })
+	end
+	for i = -2, 2 do
+		Build.part(d, Vector3.new(2.2, 0.5, 1.8), CFrame.new(x + i * 3, y + 1.4, z + 0.4), color, { material = Enum.Material.Fabric, collide = false })
+		Build.part(d, Vector3.new(2.2, 2.2, 0.4), CFrame.new(x + i * 3, y + 2.6, z + 1.3), color, { material = Enum.Material.Fabric, collide = false })
+	end
+	local sign = Build.part(d, Vector3.new(16.4, 1, 0.3), CFrame.new(x, y + 5.5, z - 2.2), C.Dark, { collide = false })
+	Build.sign(sign, Enum.NormalId.Front, title, C.White)
+end
+
+-- Players' tunnel in the middle of the stand at -Z. The players walk out of it before kick-off.
+local TUNNEL_HALF = 6
+local function tunnel(m: Model, y: number)
+	local t = Build.model(m, "Tunnel")
+	local z0 = -(A.HalfWidth + 4) -- front of the stand
+	local depth = 24
+	local mid = z0 - depth / 2
+	Build.part(t, Vector3.new(TUNNEL_HALF * 2, 0.2, depth), CFrame.new(0, y + 0.05, mid), Color3.fromRGB(60, 64, 78), { material = Enum.Material.Pavement })
+	for _, sx in { -1, 1 } do
+		Build.part(t, Vector3.new(0.6, 9, depth), CFrame.new(sx * (TUNNEL_HALF - 0.3), y + 4.5, mid), C.Dark, { material = Enum.Material.Concrete })
+		local strip = Build.part(t, Vector3.new(0.2, 0.4, depth - 2), CFrame.new(sx * (TUNNEL_HALF - 0.7), y + 7.5, mid), C.White, { material = Enum.Material.Neon, collide = false })
+		strip.CastShadow = false
+	end
+	Build.part(t, Vector3.new(TUNNEL_HALF * 2, 0.6, depth), CFrame.new(0, y + 9.2, mid), C.Dark, { material = Enum.Material.Concrete })
+	Build.part(t, Vector3.new(TUNNEL_HALF * 2, 9, 0.6), CFrame.new(0, y + 4.5, z0 - depth), Color3.fromRGB(20, 22, 30))
+	local sign = Build.part(t, Vector3.new(TUNNEL_HALF * 2 + 1, 2, 0.5), CFrame.new(0, y + 10.4, z0), C.Blue, { collide = false })
+	Build.sign(sign, Enum.NormalId.Back, "PLAYERS", C.White)
+end
+
 local function buildArena(root: Instance): Model
 	local m = Build.model(root, "Arena")
 	local L, W = A.HalfLength, A.HalfWidth
@@ -91,14 +159,20 @@ local function buildArena(root: Instance): Model
 		local gx = s * L
 		local gm = Build.model(m, if s > 0 then "GoalEast" else "GoalWest")
 		for _, z in { -A.GoalHalfWidth, A.GoalHalfWidth } do
-			Build.part(gm, Vector3.new(0.7, A.GoalHeight, 0.7), CFrame.new(gx, y + A.GoalHeight / 2, z), C.White)
+			-- round posts, with thin bars going back to hold the net
+			Build.part(gm, Vector3.new(A.GoalHeight + 0.4, 0.8, 0.8), CFrame.new(gx, y + A.GoalHeight / 2 + 0.2, z) * CFrame.Angles(0, 0, math.rad(90)), C.White, { shape = Enum.PartType.Cylinder, material = Enum.Material.Metal })
+			local bar = Build.part(gm, Vector3.new(A.GoalDepth, 0.3, 0.3), CFrame.new(gx + s * A.GoalDepth / 2, y + A.GoalHeight, z), C.White, { shape = Enum.PartType.Cylinder, material = Enum.Material.Metal, collide = false })
+			bar.CastShadow = false
+			Build.part(gm, Vector3.new(A.GoalHeight, 0.3, 0.3), CFrame.new(gx + s * A.GoalDepth, y + A.GoalHeight / 2, z) * CFrame.Angles(0, 0, math.rad(90)), C.White, { shape = Enum.PartType.Cylinder, material = Enum.Material.Metal, collide = false })
 		end
-		Build.part(gm, Vector3.new(0.7, 0.7, 2 * A.GoalHalfWidth + 0.7), CFrame.new(gx, y + A.GoalHeight, 0), C.White)
+		Build.part(gm, Vector3.new(2 * A.GoalHalfWidth + 0.8, 0.8, 0.8), CFrame.new(gx, y + A.GoalHeight, 0) * CFrame.Angles(0, math.rad(90), 0), C.White, { shape = Enum.PartType.Cylinder, material = Enum.Material.Metal })
+		goalNet(gm, gx, s, y)
+		-- invisible walls behind the net keep the ball in the goal
 		local bx = gx + s * A.GoalDepth
-		Build.part(gm, Vector3.new(0.3, A.GoalHeight, 2 * A.GoalHalfWidth), CFrame.new(bx, y + A.GoalHeight / 2, 0), C.White, { transparency = 0.45, name = "Net", material = Enum.Material.Fabric })
-		Build.part(gm, Vector3.new(A.GoalDepth, 0.3, 2 * A.GoalHalfWidth), CFrame.new(gx + s * A.GoalDepth / 2, y + A.GoalHeight, 0), C.White, { transparency = 0.45, name = "Net", material = Enum.Material.Fabric })
+		Build.part(gm, Vector3.new(0.3, A.GoalHeight, 2 * A.GoalHalfWidth), CFrame.new(bx, y + A.GoalHeight / 2, 0), C.White, { transparency = 1, name = "Net" })
+		Build.part(gm, Vector3.new(A.GoalDepth, 0.3, 2 * A.GoalHalfWidth), CFrame.new(gx + s * A.GoalDepth / 2, y + A.GoalHeight, 0), C.White, { transparency = 1, name = "Net" })
 		for _, z in { -A.GoalHalfWidth, A.GoalHalfWidth } do
-			Build.part(gm, Vector3.new(A.GoalDepth, A.GoalHeight, 0.3), CFrame.new(gx + s * A.GoalDepth / 2, y + A.GoalHeight / 2, z), C.White, { transparency = 0.45, name = "Net", material = Enum.Material.Fabric })
+			Build.part(gm, Vector3.new(A.GoalDepth, A.GoalHeight, 0.3), CFrame.new(gx + s * A.GoalDepth / 2, y + A.GoalHeight / 2, z), C.White, { transparency = 1, name = "Net" })
 		end
 	end
 
@@ -109,6 +183,7 @@ local function buildArena(root: Instance): Model
 	crowd.Parent = m
 	local SHIRTS = { C.Red, C.Blue, C.Yellow, C.White, Color3.fromRGB(40, 170, 80), Color3.fromRGB(240, 130, 30), Color3.fromRGB(140, 70, 200), Color3.fromRGB(30, 30, 40) }
 	local SKIN = { Color3.fromRGB(255, 220, 180), Color3.fromRGB(230, 180, 130), Color3.fromRGB(180, 120, 80), Color3.fromRGB(120, 80, 50) }
+	local HAIR = { Color3.fromRGB(35, 25, 20), Color3.fromRGB(90, 55, 30), Color3.fromRGB(225, 180, 90), Color3.fromRGB(165, 65, 30), C.Red, C.Blue }
 	local rng = Random.new(7)
 	local function fan(pos: Vector3)
 		if rng:NextNumber() > 0.72 then
@@ -120,19 +195,50 @@ local function buildArena(root: Instance): Model
 		local head = Build.part(f, Vector3.new(1.15, 1.15, 1.15), CFrame.new(pos + Vector3.new(0, 2.9, 0)), SKIN[rng:NextInteger(1, #SKIN)], { collide = false })
 		head.Shape = Enum.PartType.Ball
 		head.CastShadow = false
+		if rng:NextNumber() < 0.7 then
+			local hair = Build.part(f, Vector3.new(1.25, 0.75, 1.25), CFrame.new(pos + Vector3.new(0, 3.25, 0)), HAIR[rng:NextInteger(1, #HAIR)], { collide = false })
+			local round = Instance.new("SpecialMesh")
+			round.MeshType = Enum.MeshType.Sphere
+			round.Parent = hair
+			hair.CastShadow = false
+		end
+		if rng:NextNumber() < 0.4 then -- arms in the air
+			for _, side in { -1, 1 } do
+				local arm = Build.part(f, Vector3.new(0.45, 1.7, 0.45), CFrame.new(pos + Vector3.new(side * 1.05, 2.7, 0)) * CFrame.Angles(0, 0, math.rad(-18 * side)), body.Color, { collide = false })
+				arm.CastShadow = false
+			end
+		end
 		f.PrimaryPart = body
 	end
 	for _, sz in { -1, 1 } do
 		for tier = 0, 5 do
 			local d = W + 6 + tier * 4
-			Build.part(m, Vector3.new(2 * L + 20, 2 + tier * 2.2, 4), CFrame.new(0, y + 1 + tier * 1.1, sz * d), C.Concrete, { material = Enum.Material.Concrete })
+			local len = 2 * L + 20
+			if sz < 0 then
+				-- a gap in the middle of this stand for the players' tunnel
+				local part = len / 2 - TUNNEL_HALF
+				for _, sx in { -1, 1 } do
+					Build.part(m, Vector3.new(part, 2 + tier * 2.2, 4), CFrame.new(sx * (TUNNEL_HALF + part / 2), y + 1 + tier * 1.1, sz * d), C.Concrete, { material = Enum.Material.Concrete })
+				end
+			else
+				Build.part(m, Vector3.new(len, 2 + tier * 2.2, 4), CFrame.new(0, y + 1 + tier * 1.1, sz * d), C.Concrete, { material = Enum.Material.Concrete })
+			end
 			for i = -9, 9 do
+				if sz < 0 and math.abs(i) <= 1 then
+					continue -- tunnel
+				end
+				if sz > 0 and tier <= 1 and math.abs(i) >= 1 and math.abs(i) <= 4 then
+					continue -- dugouts
+				end
 				Build.part(m, Vector3.new(4, 1, 2), CFrame.new(i * 7, y + 2.4 + tier * 2.2, sz * (d - 0.5)), seatColors[(i + tier) % 4 + 1], { collide = false })
 				fan(Vector3.new(i * 7 - 1, y + 2.9 + tier * 2.2, sz * (d - 0.5)))
 				fan(Vector3.new(i * 7 + 1.5, y + 2.9 + tier * 2.2, sz * (d - 0.5)))
 			end
 		end
 	end
+	tunnel(m, y)
+	dugout(m, -17, W + 6, y + 2, C.Red, "HOME")
+	dugout(m, 17, W + 6, y + 2, C.Blue, "AWAY")
 	-- stands behind both goals
 	for _, sx in { -1, 1 } do
 		for tier = 0, 4 do
@@ -148,9 +254,17 @@ local function buildArena(root: Instance): Model
 	-- corner flags
 	for _, sx in { -1, 1 } do
 		for _, sz in { -1, 1 } do
-			Build.part(m, Vector3.new(0.3, 5, 0.3), CFrame.new(sx * L, y + 2.5, sz * W), C.White, { collide = false })
-			local flag = Build.part(m, Vector3.new(0.1, 1.2, 1.6), CFrame.new(sx * L, y + 4.4, sz * W - sz * 0.8), C.Yellow, { collide = false, material = Enum.Material.Fabric })
+			local base = Vector3.new(sx * L, y, sz * W)
+			for k = 0, 4 do -- red and white striped pole
+				Build.part(m, Vector3.new(1.1, 0.35, 0.35), CFrame.new(base + Vector3.new(0, 0.55 + k * 1.1, 0)) * CFrame.Angles(0, 0, math.rad(90)), if k % 2 == 0 then C.White else C.Red, { collide = false, shape = Enum.PartType.Cylinder })
+			end
+			local flag = Build.part(m, Vector3.new(0.12, 1.5, 2.2), CFrame.new(base + Vector3.new(0, 4.7, -sz * 1.2)), C.Yellow, { collide = false, material = Enum.Material.Fabric, name = "CornerFlag" })
 			flag.CastShadow = false
+			local stripe = Build.part(m, Vector3.new(0.14, 0.5, 2.2), CFrame.new(base + Vector3.new(0, 4.7, -sz * 1.2)), C.Red, { collide = false, material = Enum.Material.Fabric, name = "CornerFlag" })
+			stripe.CastShadow = false
+			local quarter = Build.part(m, Vector3.new(0.05, 4, 4), CFrame.new(base + Vector3.new(0, 0.01, 0)) * CFrame.Angles(0, 0, math.rad(90)), C.White, { shape = Enum.PartType.Cylinder, collide = false })
+			quarter.Transparency = 0.3
+			quarter.CastShadow = false
 		end
 	end
 	-- roofs over the long stands, on steel pillars
@@ -168,6 +282,35 @@ local function buildArena(root: Instance): Model
 			Build.part(m, Vector3.new(2, 44, 2), CFrame.new(base + Vector3.new(0, 22, 0)), C.Dark, { material = Enum.Material.Metal })
 			local head = Build.part(m, Vector3.new(10, 6, 1), CFrame.lookAt(base + Vector3.new(0, 45, 0), Vector3.new(0, 0, 0)), C.White, { material = Enum.Material.Neon, collide = false })
 			head.CastShadow = false
+			-- a wide beam onto the pitch; bright at night, barely visible by day
+			local beam = Instance.new("SpotLight")
+			beam.Name = "PitchLight"
+			beam.Face = Enum.NormalId.Front
+			beam.Angle = 75
+			beam.Range = 60
+			beam.Brightness = 3
+			beam.Color = Color3.fromRGB(255, 250, 235)
+			beam.Shadows = false
+			beam.Parent = head
+			for k = -1, 1 do
+				Build.part(m, Vector3.new(10.4, 0.3, 1.4), head.CFrame * CFrame.new(0, k * 2, 0), C.Dark, { material = Enum.Material.Metal, collide = false })
+			end
+		end
+	end
+	-- lamps under the two long roofs light the middle of the pitch
+	for _, sz in { -1, 1 } do
+		for i = -2, 2 do
+			local lamp = Build.part(m, Vector3.new(4, 0.5, 1.5), CFrame.lookAt(Vector3.new(i * 28, y + 22.5, sz * (W + 6)), Vector3.new(i * 28, y, sz * 12)), C.White, { material = Enum.Material.Neon, collide = false })
+			lamp.CastShadow = false
+			local beam = Instance.new("SpotLight")
+			beam.Name = "PitchLight"
+			beam.Face = Enum.NormalId.Front
+			beam.Angle = 90
+			beam.Range = 60
+			beam.Brightness = 2.5
+			beam.Color = Color3.fromRGB(255, 250, 235)
+			beam.Shadows = false
+			beam.Parent = lamp
 		end
 	end
 	-- LED advertising boards around the pitch
@@ -177,6 +320,9 @@ local function buildArena(root: Instance): Model
 	for _, sz in { -1, 1 } do
 		for i = -2, 2 do
 			n += 1
+			if sz < 0 and i == 0 then
+				continue -- the tunnel opens here
+			end
 			local board = Build.part(m, Vector3.new(23, 2.6, 0.5), CFrame.new(i * 24, y + 1.3, sz * (W + 3.3)), adColors[n % #adColors + 1], { material = Enum.Material.Neon, collide = false })
 			board.CastShadow = false
 			Build.sign(board, if sz > 0 then Enum.NormalId.Front else Enum.NormalId.Back, ads[n % #ads + 1], Color3.new(1, 1, 1))

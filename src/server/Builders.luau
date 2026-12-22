@@ -143,9 +143,134 @@ local function npcSpot(m: Model, cf: CFrame, shop: string, npcName: string)
 	p:SetAttribute("NpcName", npcName)
 end
 
+-- Extra detail for every walk-in building: stone base, metal corners, side windows, a roof edge with
+-- machines on it, an awning, wall lamps, plants, ceiling beams and a mat. None of it blocks the way.
+local function roomDetails(m: Model, at: At, x: number, z: number, size: Vector3, wall: Color3, theme: Theme)
+	local w, h, d = size.X, size.Y, size.Z
+	local front = z + d / 2
+	local det = Build.model(m, "Details")
+	local function deco(s: Vector3, cf: CFrame, color: Color3, material: Enum.Material?, extra: Build.PartProps?): BasePart
+		local props: Build.PartProps = extra or {}
+		props.material = material
+		props.collide = false
+		local p = Build.part(det, s, cf, color, props)
+		p.CastShadow = false
+		p.CanQuery = false
+		return p
+	end
+	local stone = Color3.fromRGB(120, 122, 130)
+	local trim = wall:Lerp(Color3.new(1, 1, 1), 0.55)
+	-- stone base around the walls (open at the door)
+	local side = (w - 7) / 2
+	for _, dx in { -1, 1 } do
+		deco(Vector3.new(0.3, 1.6, d + 0.6), at(x + dx * (w / 2 + 0.1), 0.8, z), stone, Enum.Material.Cobblestone)
+		deco(Vector3.new(side, 1.6, 0.3), at(x + dx * (3.5 + side / 2), 0.8, front + 0.1), stone, Enum.Material.Cobblestone)
+		-- metal corners
+		for _, cz in { front, z - d / 2 } do
+			deco(Vector3.new(0.7, h, 0.7), at(x + dx * w / 2, h / 2, cz), METAL, Enum.Material.Metal)
+		end
+		-- side windows: thicker than the wall, so they show inside and outside
+		local n = math.max(1, math.floor(d / 9))
+		for i = 1, n do
+			local wz = z - d / 2 + d / n * (i - 0.5)
+			deco(Vector3.new(1.2, 3.4, 4), at(x + dx * (w / 2 - 0.5), h * 0.62, wz), trim, Enum.Material.SmoothPlastic)
+			deco(Vector3.new(1.3, 2.8, 3.4), at(x + dx * (w / 2 - 0.5), h * 0.62, wz), Color3.fromRGB(150, 205, 235), Enum.Material.Glass, { transparency = 0.15 })
+			deco(Vector3.new(1.35, 2.8, 0.2), at(x + dx * (w / 2 - 0.5), h * 0.62, wz), trim)
+		end
+		-- white frame around the front windows
+		local fw = math.max(2, side - 3)
+		for _, dy in { 3.35, 6.65 } do
+			deco(Vector3.new(fw + 0.6, 0.3, 0.4), at(x + dx * (3.5 + side / 2), dy, front + 0.1), trim)
+		end
+		-- lamp and plant on each side of the door
+		local lamp = deco(Vector3.new(0.5, 1, 0.5), at(x + dx * 4.4, 7, front + 0.4), Color3.fromRGB(255, 225, 160), Enum.Material.Neon)
+		Build.light(lamp, Color3.fromRGB(255, 220, 160), 12, 0.8)
+		deco(Vector3.new(1.4, 1.2, 1.4), at(x + dx * 4.9, 0.6, front + 1.2), C.Dark, Enum.Material.Slate)
+		deco(Vector3.new(1.9, 1.9, 1.9), at(x + dx * 4.9, 1.9, front + 1.2), C.GrassDark, Enum.Material.Grass, { shape = Enum.PartType.Ball })
+	end
+	deco(Vector3.new(w + 0.6, 1.6, 0.3), at(x, 0.8, z - d / 2 - 0.1), stone, Enum.Material.Cobblestone)
+	-- striped awning over the door
+	for i = 0, 5 do
+		deco(Vector3.new(1.5, 0.25, 2.8), at(x - 3.75 + i * 1.5, 9.1, front + 1.3) * CFrame.Angles(math.rad(18), 0, 0), if i % 2 == 0 then theme.primary else theme.secondary, Enum.Material.Fabric)
+	end
+	-- raised roof edge, air conditioning, pipe and skylight
+	for _, dz in { -1, 1 } do
+		deco(Vector3.new(w + 2, 0.8, 0.5), at(x, h + 1.4, z + dz * (d / 2 + 0.75)), METAL, Enum.Material.Metal)
+	end
+	for _, dx in { -1, 1 } do
+		deco(Vector3.new(0.5, 0.8, d + 2), at(x + dx * (w / 2 + 0.75), h + 1.4, z), METAL, Enum.Material.Metal)
+	end
+	deco(Vector3.new(3.4, 1.8, 2.6), at(x + w / 4, h + 1.9, z - d / 4), METAL, Enum.Material.DiamondPlate)
+	deco(Vector3.new(0.2, 1.8, 1.8), at(x + w / 4, h + 2.9, z - d / 4) * CFrame.Angles(0, 0, math.rad(90)), C.Dark, Enum.Material.Metal, { shape = Enum.PartType.Cylinder })
+	deco(Vector3.new(2.4, 0.8, 0.8), at(x - w / 4, h + 2.2, z - d / 3) * CFrame.Angles(0, 0, math.rad(90)), METAL, Enum.Material.Metal, { shape = Enum.PartType.Cylinder })
+	deco(Vector3.new(3.4, 0.4, 3.4), at(x - w / 4, h + 1.1, z + d / 5), C.Glass, Enum.Material.Glass, { transparency = 0.3 })
+	-- inside: ceiling beams, skirting board and a mat in the club colour
+	local beams = math.max(2, math.floor(d / 6))
+	for i = 1, beams do
+		deco(Vector3.new(w - 2, 0.5, 0.5), at(x, h - 0.3, z - d / 2 + d / (beams + 1) * i), C.Wood, Enum.Material.Wood)
+	end
+	deco(Vector3.new(w - 2, 0.7, 0.2), at(x, 0.75, z - d / 2 + 1.1), trim)
+	deco(Vector3.new(6, 0.08, 3), at(x, 0.46, front - 2.6), theme.primary, Enum.Material.Fabric)
+	-- club colours all around the top of the walls: a wide main stripe and a thin second one
+	for _, band in { { y = h - 0.9, tall = 1.2, color = theme.primary }, { y = h - 1.8, tall = 0.4, color = theme.secondary } } do
+		for _, dz in { -1, 1 } do
+			deco(Vector3.new(w + 0.5, band.tall, 0.2), at(x, band.y, z + dz * (d / 2 + 0.12)), band.color)
+		end
+		for _, dx in { -1, 1 } do
+			deco(Vector3.new(0.2, band.tall, d + 0.5), at(x + dx * (w / 2 + 0.12), band.y, z), band.color)
+		end
+	end
+	-- a club flag on the roof
+	deco(Vector3.new(0.25, 6, 0.25), at(x - w / 2 + 1, h + 4, front - 1), METAL, Enum.Material.Metal)
+	deco(Vector3.new(3.2, 1, 0.12), at(x - w / 2 + 2.7, h + 6.4, front - 1), theme.primary, Enum.Material.Fabric)
+	deco(Vector3.new(3.2, 1, 0.12), at(x - w / 2 + 2.7, h + 5.4, front - 1), theme.secondary, Enum.Material.Fabric)
+end
+
+---------------------------------------------------------------- building fronts: each one looks like what it is
+type Deco = (size: Vector3, cf: CFrame, color: Color3, material: Enum.Material?, shape: Enum.PartType?) -> BasePart
+local function decorator(m: Model): Deco
+	local folder = Build.model(m, "Front")
+	return function(size, cf, color, material, shape)
+		local p = Build.part(folder, size, cf, color, { material = material, shape = shape, collide = false })
+		p.CastShadow = false
+		p.CanQuery = false
+		return p
+	end
+end
+
+-- The club badge on a round plate. `cf` looks out of the building along +Z.
+local function badge(deco: Deco, cf: CFrame, size: number, theme: Theme)
+	deco(Vector3.new(0.3, size + 0.6, size + 0.6), cf * CFrame.Angles(0, math.rad(90), 0), C.White, Enum.Material.Metal, Enum.PartType.Cylinder)
+	if not theme.crest then
+		return
+	end
+	local plate = deco(Vector3.new(size, size, 0.1), cf * CFrame.new(0, 0, 0.2), C.White)
+	plate.Transparency = 1
+	local sg = Instance.new("SurfaceGui")
+	sg.Face = Enum.NormalId.Back
+	sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	sg.PixelsPerStud = 40
+	sg.LightInfluence = 0.4
+	local holder = Instance.new("Frame")
+	holder.BackgroundTransparency = 1
+	holder.Size = UDim2.fromScale(1, 1)
+	holder.Parent = sg
+	Crest.render(holder, theme.crest)
+	sg.Parent = plate
+end
+
+-- A football shirt made of parts, for shop windows and signs.
+local function shirt(deco: Deco, cf: CFrame, k: number, body: Color3, sleeves: Color3)
+	deco(Vector3.new(2, 2.6, 0.4) * k, cf, body, Enum.Material.Fabric)
+	for _, dx in { -1, 1 } do
+		deco(Vector3.new(0.9, 1.2, 0.4) * k, cf * CFrame.new(dx * 1.25 * k, 0.65 * k, 0) * CFrame.Angles(0, 0, math.rad(dx * 28)), sleeves, Enum.Material.Fabric)
+	end
+	deco(Vector3.new(0.8, 0.25, 0.45) * k, cf * CFrame.new(0, 1.25 * k, 0), sleeves, Enum.Material.Fabric)
+end
+
 -- A walk-in building: floor, walls with a door in the +Z wall, roof, sign and a ceiling light.
 -- mats picks the materials for the walls, floor and roof (default: smooth walls, wooden floor).
-local function room(m: Model, at: At, x: number, z: number, size: Vector3, wall: Color3, roof: Color3, floor: Color3, text: string, signColor: Color3?, mats: { wall: Enum.Material?, floor: Enum.Material?, roof: Enum.Material? }?)
+local function room(m: Model, at: At, x: number, z: number, size: Vector3, wall: Color3, roof: Color3, floor: Color3, text: string, signColor: Color3?, mats: { wall: Enum.Material?, floor: Enum.Material?, roof: Enum.Material? }?, theme: Theme?)
 	local w, h, d = size.X, size.Y, size.Z
 	local door = 7
 	local wallProps = { material = (mats and mats.wall) or Enum.Material.SmoothPlastic }
@@ -168,6 +293,7 @@ local function room(m: Model, at: At, x: number, z: number, size: Vector3, wall:
 	Build.light(lamp, Color3.fromRGB(255, 240, 220), math.max(w, d) + 6, 1.4)
 	local s = Build.part(m, Vector3.new(math.min(w - 2, 18), 2.4, 0.4), at(x, h + 2.4, z + d / 2), signColor or C.White)
 	label(s, text)
+	roomDetails(m, at, x, z, size, wall, theme or { primary = roof, secondary = C.White })
 	local _ = top
 end
 
@@ -218,10 +344,22 @@ Builders.TicketBooth = function(m, at, theme)
 end
 
 Builders.Benches = function(m, at, theme)
-	for _, z in { PITCH_Z - 8, PITCH_Z + 8 } do
-		Build.part(m, Vector3.new(3, 1, 10), at(27.5, 1.5, z), theme.primary)
-		Build.part(m, Vector3.new(0.6, 5, 10), at(29, 3, z), C.Glass, { transparency = 0.5 })
-		Build.part(m, Vector3.new(4, 0.4, 10.5), at(28, 5.6, z), theme.secondary)
+	-- two dugouts: padded seats in the club colours under a glass roof
+	for _, z in { PITCH_Z - 9, PITCH_Z + 9 } do
+		Build.part(m, Vector3.new(4.4, 0.3, 13), at(28, 0.25, z), C.Concrete, { material = Enum.Material.Pavement })
+		for i = -2, 2 do
+			local sz = z + i * 2.4
+			local seatPart = Build.part(m, Vector3.new(1.8, 0.5, 1.9), at(28, 1.6, sz), theme.primary, { material = Enum.Material.Fabric })
+			seatPart.CastShadow = false
+			Build.part(m, Vector3.new(0.4, 2.4, 1.9), at(29, 2.9, sz), if i % 2 == 0 then theme.primary else theme.secondary, { material = Enum.Material.Fabric })
+			Build.part(m, Vector3.new(0.4, 1.2, 0.4), at(28, 0.8, sz), C.Dark, { material = Enum.Material.Metal })
+		end
+		Build.part(m, Vector3.new(0.4, 5.6, 13), at(29.9, 3, z), C.Glass, { transparency = 0.45, material = Enum.Material.Glass })
+		Build.part(m, Vector3.new(4.6, 0.3, 13.4), at(28, 6, z) * CFrame.Angles(0, 0, math.rad(-8)), C.Glass, { transparency = 0.35, material = Enum.Material.Glass })
+		for _, dz in { -6.6, 6.6 } do
+			Build.part(m, Vector3.new(4, 5.6, 0.3), at(28, 3, z + dz), theme.secondary, { transparency = 0.1 })
+		end
+		Build.part(m, Vector3.new(0.4, 0.7, 13.4), at(25.8, 6.3, z), theme.primary, { material = Enum.Material.Metal })
 	end
 end
 
@@ -279,21 +417,63 @@ Builders.GrassPitch = function(m, at, _theme)
 	end
 end
 
-Builders.Cones = function(m, at, _theme)
+-- Training cone: rubber base, tapered orange body and a white band.
+local function trainingCone(m: Model, at: At, x: number, z: number)
+	local cone = Build.model(m, "Cone")
+	Build.part(cone, Vector3.new(1.9, 0.2, 1.9), at(x, 0.35, z), Color3.fromRGB(235, 95, 25), { collide = false, material = Enum.Material.Rubber })
+	for i, width in { 1.35, 1.1, 0.85, 0.6, 0.4 } do
+		local part = Build.part(cone, Vector3.new(0.42, width, width), at(x, 0.25 + i * 0.4, z) * CFrame.Angles(0, 0, math.rad(90)), if i == 3 then C.White else Color3.fromRGB(255, 115, 30), { collide = false, material = Enum.Material.Rubber, shape = Enum.PartType.Cylinder })
+		part.CastShadow = false
+	end
+end
+
+Builders.Cones = function(m, at, theme)
+	-- striped training pitch with white lines
+	for i = 0, 7 do
+		local strip = Build.part(m, Vector3.new(18, 0.24, 4.25), at(-36, 0.1, -101 + i * 4.25), if i % 2 == 0 then C.Grass else C.GrassDark, { material = Enum.Material.Grass })
+		strip.CastShadow = false
+	end
+	for _, dx in { -9, 9 } do
+		Build.part(m, Vector3.new(0.35, 0.05, 34), at(-36 + dx, 0.25, -86), C.White, { collide = false })
+	end
+	for _, z in { -103, -69 } do
+		Build.part(m, Vector3.new(18, 0.05, 0.35), at(-36, 0.25, z), C.White, { collide = false })
+	end
+	-- slalom: a straight line of cones; the youth player (Training) weaves through it
 	for i = 0, 6 do
-		local x = -38 + (i % 2) * 5
-		local z = -98 + i * 4
-		local cone = Build.part(m, Vector3.new(2, 1.6, 1.6), at(x, 1, z) * CFrame.Angles(0, 0, math.rad(90)), C.Orange, { collide = false, shape = Enum.PartType.Cylinder })
-		cone.Name = "Cone"
+		trainingCone(m, at, -36, -98 + i * 4)
 	end
-	for _, z in { -102, -70 } do
-		Build.part(m, Vector3.new(6, 3, 0.4), at(-36, 1.5, z), C.White, { transparency = 0.4 })
+	-- agility ladder and hoops in the club colours
+	for i = 0, 6 do
+		Build.part(m, Vector3.new(2.6, 0.08, 0.2), at(-42.5, 0.28, -96 + i * 1.6), theme.primary, { collide = false })
 	end
+	for _, dx in { -1.3, 1.3 } do
+		Build.part(m, Vector3.new(0.2, 0.08, 9.8), at(-42.5 + dx, 0.28, -91.2), theme.secondary, { collide = false })
+	end
+	-- free-kick wall of dummies
+	for i = -1, 1 do
+		local x = -42.5 + i * 1.9
+		Build.part(m, Vector3.new(1.5, 4.2, 0.5), at(x, 2.7, -76), theme.primary, { material = Enum.Material.Rubber, collide = false })
+		Build.part(m, Vector3.new(1.2, 1.2, 1.2), at(x, 5.3, -76), theme.secondary, { shape = Enum.PartType.Ball, collide = false })
+	end
+	-- coach's bench with a roof
+	Build.part(m, Vector3.new(1.8, 0.5, 9), at(-29.6, 1.6, -96), theme.primary, { material = Enum.Material.WoodPlanks })
+	Build.part(m, Vector3.new(0.4, 5, 9.6), at(-28.4, 2.7, -96), C.Glass, { material = Enum.Material.Glass, transparency = 0.45 })
+	Build.part(m, Vector3.new(3.2, 0.3, 10), at(-29.4, 5.3, -96), theme.secondary, { material = Enum.Material.Metal })
 end
 
 Builders.LockerRoom = function(m, at, theme)
 	-- walk-in locker room; lockers and bench come from Props
-	room(m, at, -58, 45, Vector3.new(24, 11, 16), C.Concrete, theme.primary, C.Path, "LOCKER ROOM", theme.secondary, { wall = Enum.Material.Concrete, floor = Enum.Material.WoodPlanks })
+	room(m, at, -58, 45, Vector3.new(24, 11, 16), C.Concrete, theme.primary, C.Path, "LOCKER ROOM", theme.secondary, { wall = Enum.Material.Concrete, floor = Enum.Material.WoodPlanks }, theme)
+	-- front (z = 53): a row of shirts on the wall like in a changing room, and the club badge
+	local deco = decorator(m)
+	for _, dx in { -1, 1 } do
+		deco(Vector3.new(7.6, 0.3, 0.3), at(-58 + dx * 7.8, 8.2, 53.3), METAL, Enum.Material.Metal)
+		for i = -1, 1 do
+			shirt(deco, at(-58 + dx * 7.8 + i * 2.5, 6.9, 53.4), 0.7, if i == 0 then theme.secondary else theme.primary, if i == 0 then theme.primary else theme.secondary)
+		end
+	end
+	badge(deco, at(-58, 17.2, 52.6), 4, theme)
 end
 
 Builders.Floodlights = function(m, at, _theme)
@@ -328,7 +508,7 @@ end
 
 Builders.Academy = function(m, at, theme)
 	-- walk-in youth academy: a classroom with a tactics board, desks and benches
-	room(m, at, 45, -82, Vector3.new(32, 13, 22), C.White, theme.primary, C.Path, "YOUTH ACADEMY", theme.secondary, { wall = Enum.Material.Brick, floor = Enum.Material.WoodPlanks })
+	room(m, at, 45, -82, Vector3.new(32, 13, 22), C.White, theme.primary, C.Path, "YOUTH ACADEMY", theme.secondary, { wall = Enum.Material.Brick, floor = Enum.Material.WoodPlanks }, theme)
 	-- the inside face of the back wall is at z = -92
 	local board = Build.part(m, Vector3.new(13, 4.6, 0.3), at(45, 7.1, -91.8), Color3.fromRGB(28, 92, 62))
 	Build.sign(board, Enum.NormalId.Back, "⚽ TACTICS ⚽", C.White)
@@ -358,6 +538,23 @@ Builders.Academy = function(m, at, theme)
 			Build.part(m, Vector3.new(0.9, 1.0, 0.3), at(58.6, 0.9, z + dz), C.Wood, { material = Enum.Material.WoodPlanks })
 		end
 	end
+	-- front (z = -71): school entrance with columns, a pointed roof with the club badge, and a clock
+	local deco = decorator(m)
+	for _, dx in { -5.5, 5.5 } do
+		deco(Vector3.new(11.5, 1.3, 1.3), at(45 + dx, 5.75, -69.4) * CFrame.Angles(0, 0, math.rad(90)), C.White, Enum.Material.Marble, Enum.PartType.Cylinder)
+		deco(Vector3.new(2, 0.6, 2), at(45 + dx, 0.3, -69.4), C.White, Enum.Material.Marble)
+	end
+	deco(Vector3.new(14.5, 0.8, 3.4), at(45, 11.8, -69.6), C.White, Enum.Material.Marble)
+	for _, dx in { -1, 1 } do
+		deco(Vector3.new(8.6, 0.7, 3.4), at(45 + dx * 3.7, 20, -70.6) * CFrame.Angles(0, 0, math.rad(-dx * 28)), theme.primary, Enum.Material.Metal)
+	end
+	badge(deco, at(45, 17.6, -69.6), 3, theme)
+	-- colourful pencils by the wall
+	for i, col in { theme.primary, theme.secondary, theme.primary } do
+		local px = 55 + i * 1.6
+		deco(Vector3.new(6, 0.9, 0.9), at(px, 3, -70.2) * CFrame.Angles(0, 0, math.rad(90)), col, nil, Enum.PartType.Cylinder)
+		deco(Vector3.new(0.9, 0.9, 0.9), at(px, 6.1, -70.2), C.Wood, Enum.Material.Wood, Enum.PartType.Ball)
+	end
 	-- small training pitch next to it
 	local pitch = Build.part(m, Vector3.new(26, 0.3, 18), at(0, 0.1, -90), C.Grass)
 	pitch.Material = Enum.Material.Grass
@@ -377,7 +574,7 @@ end
 
 Builders.FanShop = function(m, at, theme)
 	-- walk-in shop: shirt racks in the club colours, a counter and the shopkeeper
-	room(m, at, -55, 85, Vector3.new(24, 11, 20), theme.secondary, theme.primary, C.Path, "FAN SHOP", C.White, { wall = Enum.Material.Brick, floor = Enum.Material.WoodPlanks })
+	room(m, at, -55, 85, Vector3.new(24, 11, 20), theme.secondary, theme.primary, C.Path, "FAN SHOP", C.White, { wall = Enum.Material.Brick, floor = Enum.Material.WoodPlanks }, theme)
 	for _, dx in { -9, 9 } do
 		Build.part(m, Vector3.new(0.4, 0.4, 10), at(-55 + dx, 6, 85), C.Dark) -- rail
 		for i = -2, 2 do
@@ -391,6 +588,21 @@ Builders.FanShop = function(m, at, theme)
 		Build.part(m, Vector3.new(1, 4, 0.3), at(-55 + i * 3, 6.5, 75.8), if i % 2 == 0 then theme.primary else theme.secondary)
 	end
 	npcSpot(m, at(-55, 3.2, 77), "FanShop", "Shopkeeper Kit")
+	-- front (z = 95): shop windows with your shirts on show, and a big shirt over the sign
+	local deco = decorator(m)
+	for _, dx in { -1, 1 } do
+		local wx = -55 + dx * 7.7
+		deco(Vector3.new(7.4, 6.4, 0.3), at(wx, 4.9, 95.1), C.White)
+		deco(Vector3.new(6.8, 5.8, 0.4), at(wx, 4.9, 95.1), Color3.fromRGB(255, 240, 205), Enum.Material.Neon).Transparency = 0.35
+		shirt(deco, at(wx - 1.7, 5.4, 95.5), 0.95, theme.primary, theme.secondary)
+		shirt(deco, at(wx + 1.7, 5.4, 95.5), 0.95, theme.secondary, theme.primary)
+		local pane = deco(Vector3.new(6.8, 5.8, 0.1), at(wx, 4.9, 95.9), C.Glass, Enum.Material.Glass)
+		pane.Transparency = 0.75
+		deco(Vector3.new(7.6, 0.5, 1.3), at(wx, 1.8, 95.6), theme.primary)
+		local sale = deco(Vector3.new(5, 0.9, 0.15), at(wx, 2.9, 96), theme.primary)
+		Build.sign(sale, Enum.NormalId.Back, if dx < 0 then "NEW KIT" else "OPEN", C.White)
+	end
+	shirt(deco, at(-55, 17.6, 94.6), 1.9, theme.primary, theme.secondary)
 end
 
 Builders.Scoreboard = function(m, at, theme)
@@ -405,7 +617,23 @@ end
 
 Builders.TrophyRoom = function(m, at, theme)
 	-- walk-in trophy room: cups on marble plinths in glass cases (cups come from Props)
-	room(m, at, 62, 50, Vector3.new(18, 11, 14), C.White, theme.primary, C.Path, "TROPHY ROOM", theme.secondary, { wall = Enum.Material.Marble, floor = Enum.Material.Marble })
+	room(m, at, 62, 50, Vector3.new(18, 11, 14), C.White, theme.primary, C.Path, "TROPHY ROOM", theme.secondary, { wall = Enum.Material.Marble, floor = Enum.Material.Marble }, theme)
+	-- front (z = 57): marble columns, a red carpet and a giant golden cup on the roof
+	local deco = decorator(m)
+	local cupGold = Color3.fromRGB(255, 200, 60)
+	for _, dx in { -7.6, -4.6, 4.6, 7.6 } do
+		deco(Vector3.new(10, 1.2, 1.2), at(62 + dx, 5, 58.2) * CFrame.Angles(0, 0, math.rad(90)), C.White, Enum.Material.Marble, Enum.PartType.Cylinder)
+	end
+	deco(Vector3.new(18, 0.8, 2.6), at(62, 10.4, 58), cupGold, Enum.Material.Metal)
+	deco(Vector3.new(5, 0.12, 8), at(62, 0.1, 61), theme.primary, Enum.Material.Fabric)
+	deco(Vector3.new(3, 1, 3), at(62, 15.5, 55.5), C.Dark, Enum.Material.Marble)
+	deco(Vector3.new(1.6, 0.9, 0.9), at(62, 16.8, 55.5) * CFrame.Angles(0, 0, math.rad(90)), cupGold, Enum.Material.Metal, Enum.PartType.Cylinder)
+	deco(Vector3.new(3.6, 3.6, 3.6), at(62, 19, 55.5), cupGold, Enum.Material.Metal, Enum.PartType.Ball)
+	deco(Vector3.new(1.2, 3.8, 3.8), at(62, 20.4, 55.5) * CFrame.Angles(0, 0, math.rad(90)), cupGold, Enum.Material.Metal, Enum.PartType.Cylinder)
+	for _, dx in { -1, 1 } do
+		deco(Vector3.new(0.5, 2.4, 0.5), at(62 + dx * 2.7, 19.4, 55.5), cupGold, Enum.Material.Metal)
+		deco(Vector3.new(1.2, 0.5, 0.5), at(62 + dx * 2.2, 18.3, 55.5), cupGold, Enum.Material.Metal)
+	end
 	for _, x in { 56, 62, 68 } do
 		Build.part(m, Vector3.new(3, 3, 3), at(x, 1.9, 45.5), C.White, { material = Enum.Material.Marble })
 		Build.part(m, Vector3.new(3.2, 4, 3.2), at(x, 5.4, 45.5), C.Glass, { transparency = 0.75, collide = false })
@@ -494,8 +722,7 @@ Builders.PracticeGoals = function(m, at, theme)
 	for i = 0, 5 do
 		local x = -59 + (if i % 2 == 0 then 1.6 else -1.6)
 		local z = -97 + i * 3.6
-		local cone = Build.part(m, Vector3.new(1.8, 1.5, 1.5), at(x, 0.85, z) * CFrame.Angles(0, 0, math.rad(90)), C.Orange, { collide = false, shape = Enum.PartType.Cylinder })
-		cone.Name = "Cone"
+		trainingCone(m, at, x, z)
 	end
 end
 
@@ -510,7 +737,7 @@ end
 
 Builders.Gym = function(m, at, theme)
 	-- walk-in gym: weights, benches, mats and the coach
-	room(m, at, -68, -15, Vector3.new(18, 12, 26), C.Concrete, theme.primary, C.Dark, "GYM", theme.secondary, { wall = Enum.Material.Concrete, floor = Enum.Material.WoodPlanks })
+	room(m, at, -68, -15, Vector3.new(18, 12, 26), C.Concrete, theme.primary, C.Dark, "GYM", theme.secondary, { wall = Enum.Material.Concrete, floor = Enum.Material.WoodPlanks }, theme)
 	for i = 0, 2 do
 		local z = -24 + i * 6
 		Build.part(m, Vector3.new(5, 1, 2), at(-74, 1.6, z), theme.secondary, { material = Enum.Material.Fabric }) -- bench
@@ -525,18 +752,51 @@ Builders.Gym = function(m, at, theme)
 	end
 	Build.part(m, Vector3.new(10, 6, 0.3), at(-68, 6, -27.3), C.Glass, { transparency = 0.2, material = Enum.Material.Glass }) -- mirror
 	npcSpot(m, at(-68, 3.2, -24), "Gym", "Coach Muscles")
-	-- dumbbell sign on the roof
-	Build.part(m, Vector3.new(6, 0.8, 0.8), at(-68, 12.5, -15), C.Dark)
-	for _, dx in { -3, 3 } do
-		Build.part(m, Vector3.new(1.2, 2.4, 2.4), at(-68 + dx, 12.5, -15), C.Dark)
+	-- front (z = -2): a giant dumbbell in the club colours over the sign, and tall glass with people training behind it
+	local deco = decorator(m)
+	local dy, dz = 18.4, -2.6
+	deco(Vector3.new(9, 0.9, 0.9), at(-68, dy, dz), METAL, Enum.Material.Metal, Enum.PartType.Cylinder)
+	for _, dx in { -1, 1 } do
+		deco(Vector3.new(1, 4.6, 4.6), at(-68 + dx * 3.4, dy, dz), theme.primary, Enum.Material.Metal, Enum.PartType.Cylinder)
+		deco(Vector3.new(0.9, 3.4, 3.4), at(-68 + dx * 4.4, dy, dz), theme.secondary, Enum.Material.Metal, Enum.PartType.Cylinder)
+		deco(Vector3.new(0.6, 4, 0.6), at(-68 + dx * 2, 15, dz), C.Dark, Enum.Material.Metal)
+		-- window with the shape of somebody lifting a barbell
+		local wx = -68 + dx * 6.2
+		local pane = deco(Vector3.new(4.6, 7, 0.3), at(wx, 5.4, -1.8), Color3.fromRGB(150, 205, 235), Enum.Material.Glass)
+		pane.Transparency = 0.2
+		deco(Vector3.new(1.1, 1.1, 1.1), at(wx, 6.3, -1.75), C.Dark, nil, Enum.PartType.Ball)
+		deco(Vector3.new(1.3, 2, 0.35), at(wx, 4.7, -1.75), C.Dark)
+		deco(Vector3.new(1.1, 1.8, 0.35), at(wx, 3, -1.75), C.Dark)
+		for _, ax in { -1, 1 } do
+			deco(Vector3.new(0.35, 2.4, 0.35), at(wx + ax * 0.95, 6.5, -1.75), C.Dark)
+			deco(Vector3.new(0.4, 1.5, 0.35), at(wx + ax * 1.8, 7.8, -1.75), theme.primary)
+		end
+		deco(Vector3.new(3.8, 0.25, 0.35), at(wx, 7.8, -1.75), C.Dark)
+	end
+	-- weight rack along the left wall
+	for i = 0, 4 do
+		deco(Vector3.new(0.6, 1.5, 1.5), at(-76, 2.2, -6 - i * 0.9), if i % 2 == 0 then theme.primary else theme.secondary, Enum.Material.Metal, Enum.PartType.Cylinder)
 	end
 end
 
-Builders.MedicalRoom = function(m, at, _theme)
+Builders.MedicalRoom = function(m, at, theme)
 	-- walk-in medical room; beds and first aid kit come from Props
-	room(m, at, -68, 16, Vector3.new(16, 10, 14), C.White, C.Red, C.Path, "MEDICAL", nil, { wall = Enum.Material.Plaster, floor = Enum.Material.Pavement })
-	Build.part(m, Vector3.new(4, 1.2, 0.4), at(-68, 16.5, 23.2), C.Red)
-	Build.part(m, Vector3.new(1.2, 4, 0.4), at(-68, 16.5, 23.2), C.Red)
+	room(m, at, -68, 16, Vector3.new(16, 10, 14), C.White, theme.primary, C.Path, "MEDICAL", nil, { wall = Enum.Material.Plaster, floor = Enum.Material.Pavement }, theme)
+	-- front (z = 23): green pharmacy-style cross on a white plate (the red cross is a protected symbol)
+	local deco = decorator(m)
+	local green = Color3.fromRGB(40, 190, 100)
+	deco(Vector3.new(0.4, 5.6, 5.6), at(-68, 16.8, 23) * CFrame.Angles(0, math.rad(90), 0), C.White, Enum.Material.Metal, Enum.PartType.Cylinder)
+	deco(Vector3.new(4, 1.3, 0.4), at(-68, 16.8, 23.3), green, Enum.Material.Neon)
+	deco(Vector3.new(1.3, 4, 0.4), at(-68, 16.8, 23.3), green, Enum.Material.Neon)
+	-- heartbeat line along the front wall
+	local points = { { -75.4, 0 }, { -73.6, 0 }, { -73.2, 0.9 }, { -72.6, -0.9 }, { -72.2, 0 }, { -71.8, 0 } }
+	for _, shift in { 0, 11.2 } do
+		for i = 1, #points - 1 do
+			local a = at(points[i][1] + shift, 7.6 + points[i][2], 23.25).Position
+			local b = at(points[i + 1][1] + shift, 7.6 + points[i + 1][2], 23.25).Position
+			deco(Vector3.new(0.18, 0.18, (b - a).Magnitude + 0.1), CFrame.lookAt((a + b) / 2, b), green, Enum.Material.Neon)
+		end
+	end
 end
 
 Builders.Parking = function(m, at, _theme)
@@ -570,7 +830,20 @@ end
 
 Builders.YouthDorms = function(m, at, theme)
 	-- walk-in chill area: sofa, TV, bean bags, games table (sofa and drinks machine come from Props)
-	room(m, at, 75, -88, Vector3.new(16, 11, 20), theme.secondary, theme.primary, C.Path, "DORMS", nil, { wall = Enum.Material.Brick, floor = Enum.Material.WoodPlanks })
+	room(m, at, 75, -88, Vector3.new(16, 11, 20), theme.secondary, theme.primary, C.Path, "DORMS", nil, { wall = Enum.Material.Brick, floor = Enum.Material.WoodPlanks }, theme)
+	-- front (z = -78): a second floor with lit bedroom windows and flower boxes
+	local deco = decorator(m)
+	deco(Vector3.new(15, 7, 17), at(75, 15.5, -89), theme.secondary, Enum.Material.Brick)
+	deco(Vector3.new(16.4, 0.8, 18.4), at(75, 19.4, -89), theme.primary, Enum.Material.Metal)
+	for _, dx in { -5, 0, 5 } do
+		deco(Vector3.new(3, 3.4, 0.3), at(75 + dx, 16.4, -80.4), C.White)
+		deco(Vector3.new(2.4, 2.8, 0.4), at(75 + dx, 16.4, -80.4), Color3.fromRGB(255, 225, 150), Enum.Material.Neon).Transparency = 0.25
+		deco(Vector3.new(0.2, 2.8, 0.5), at(75 + dx, 16.4, -80.4), C.White)
+		deco(Vector3.new(3.2, 0.7, 0.9), at(75 + dx, 14.4, -80), C.Wood, Enum.Material.Wood)
+		for i = -1, 1 do
+			deco(Vector3.new(0.8, 0.8, 0.8), at(75 + dx + i, 15, -80), if i == 0 then theme.primary else C.GrassDark, nil, Enum.PartType.Ball)
+		end
+	end
 	local rug = Build.part(m, Vector3.new(8, 0.1, 6), at(75, 0.45, -90), theme.primary, { collide = false })
 	rug.Material = Enum.Material.Fabric
 	local tv = Build.part(m, Vector3.new(7, 4, 0.3), at(75, 5.5, -97.3), C.Dark)
@@ -595,11 +868,28 @@ Builders.PressBox = function(m, at, theme)
 	Build.part(m, Vector3.new(0.4, 2.6, 22), f(TIERS * TIER_DEPTH + 0.4, 15.8, 0), C.Glass, { transparency = 0.3 })
 	local s = Build.part(m, Vector3.new(0.4, 2, 14), f(TIERS * TIER_DEPTH + 6.7, 16, 0), theme.primary)
 	Build.sign(s, Enum.NormalId.Front, "PRESS", C.White)
+	-- press conference corner near the entrance; the desk and TV camera come from Props
+	Build.part(m, Vector3.new(16, 0.4, 13), at(44, 0.2, 98), CLAD, { material = Enum.Material.WoodPlanks })
+	local wall = Build.part(m, Vector3.new(16, 8, 0.5), at(44, 4.4, 92), CLAD, { material = Enum.Material.Metal })
+	Build.part(m, Vector3.new(16, 0.5, 0.7), at(44, 8.6, 92), theme.primary, { collide = false })
+	Build.sign(wall, Enum.NormalId.Back, string.upper(theme.name or "PRESS CONFERENCE"), C.White)
 end
 
 Builders.MerchStall = function(m, at, theme)
 	-- walk-in market: food stands and club merch inside (models from Props), with a snack seller
-	room(m, at, -72, 64, Vector3.new(14, 10, 16), C.White, theme.primary, C.Path, "MARKET", theme.secondary, { wall = Enum.Material.WoodPlanks, floor = Enum.Material.WoodPlanks, roof = Enum.Material.Metal })
+	room(m, at, -72, 64, Vector3.new(14, 10, 16), C.White, theme.primary, C.Path, "MARKET", theme.secondary, { wall = Enum.Material.WoodPlanks, floor = Enum.Material.WoodPlanks, roof = Enum.Material.Metal }, theme)
+	-- front (z = 72): striped market roof and crates of fruit
+	local deco = decorator(m)
+	for i = 0, 6 do
+		deco(Vector3.new(2, 0.3, 4.4), at(-78 + i * 2, 9.6, 74) * CFrame.Angles(math.rad(20), 0, 0), if i % 2 == 0 then theme.primary else theme.secondary, Enum.Material.Fabric)
+	end
+	local fruit = { Color3.fromRGB(230, 60, 50), Color3.fromRGB(255, 150, 40), Color3.fromRGB(110, 200, 70) }
+	for i, dx in { -5.6, 5.6 } do
+		deco(Vector3.new(2.6, 1.6, 2), at(-72 + dx, 0.8, 74.6), C.Wood, Enum.Material.WoodPlanks)
+		for k = 0, 5 do
+			deco(Vector3.new(0.8, 0.8, 0.8), at(-72 + dx - 0.8 + (k % 3) * 0.8, 1.9, 74.2 + (k // 3) * 0.8), fruit[(i + k // 3) % #fruit + 1], nil, Enum.PartType.Ball)
+		end
+	end
 	npcSpot(m, at(-72, 3.2, 61), "Snacks", "Market Max")
 end
 

@@ -85,3 +85,17 @@ Third-party: ProfileStore (Apache-2.0) in `src/server/Vendor`, license in `third
 - **Music & sounds** (`src/client/Audio.luau`, `Config.Audio`): free Creator Store audio via Roblox AudioPlayer objects — club playlist on your plot, match playlist plus looping stadium crowd in matches, kick / whistle / goal cheer effects. Swap any ID in `Config.Audio`.
 - **Robux shop code (M5)**: `Config.Robux` lists game passes and developer products with suggested Robux prices and IDs at 0 (shown as "Coming soon" until the owner creates them). `src/server/Robux.luau` handles ProcessReceipt (cash packs, 2x Cash boost, one-time Starter Pack, PurchaseIds idempotency), game pass ownership, 2x Cash multiplier (safe income, offline earnings, match cash, ticket sales — never match results) and Auto-Collect. Client window: `src/client/RobuxUI.luau` (🛒 Robux button).
 - **Publishing**: see `docs/publish-checklist.md`.
+
+## Round 6: stadium upgrade (branch `stadium-upgrade`, not play-tested yet)
+Written without opening Studio: every file parses and has no undeclared names, but nothing here has been run. Check it in Studio before merging.
+- **Players**: rounded body, hair picked from the footballer's name, designed kits with surname and number for teammates and CPU clubs, keeper kits with gloves (`Rigs.luau`, `Match.luau`). If the rounded body parts don't load, the game falls back to the plain body.
+- **Main stadium** (`World.luau`): round goalposts, a string net that ripples on goals, dugouts, players' tunnel with a walk-out before kick-off, striped corner flags, pitch lights, fans with hair and raised arms.
+- **Matches**: referee who follows play; a tackle from behind can be a foul (yellow card, the second is red = 6 seconds out; `Config.Match.FoulChance`). Scorers celebrate.
+- **Play window**: day / night, no weather / rain / snow, and your celebration (`Sky.luau`; only on your own screen, not saved).
+- **Club buildings** (`Builders.luau`): `roomDetails` adds bases, windows, awnings and club-colour stripes to every walk-in building, and each one has its own front (gym, fan shop, academy, medical, locker room, trophy room, dorms, market). Press conference corner with the Press Box.
+- **Training** (`Training.luau`, `Squad.luau`): the starters play a small match on the club pitch with kicks, shots and celebrations; a youth player dribbles through the cones, another shoots at the practice goal, and a coach watches.
+- **Upgrade pads**: each stadium level is bought at the part of the stadium it builds, instead of all at one spot (`STADIUM_LEVEL_SPOTS` in `Plots.luau`).
+
+Check first in Studio: players' bodies and hair, players' height off the ground, the knee slide, pads not hidden by buildings, building signs not covered, and speed on a phone with several clubs built.
+
+Still to build from the owner's list: replay screen, league table, cups with penalty shootouts and a trophy lift, and choosing the stadium's name.

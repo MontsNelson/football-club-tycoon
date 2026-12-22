@@ -55,23 +55,100 @@ local function buildFallbackRig(): Model
 	return m
 end
 
+-- Rounded classic body ("Man" parts) instead of the default blocks. If Roblox can't load these
+-- parts, the plain default body is used, so a match can always start.
+local function roundedBody(): HumanoidDescription
+	local d = Instance.new("HumanoidDescription")
+	d.Torso = 86500008
+	d.RightArm = 86500036
+	d.LeftArm = 86500054
+	d.LeftLeg = 86500064
+	d.RightLeg = 86500078
+	return d
+end
+
 function Rigs.prefetch()
-	local done = false
+	local loaded = false
 	task.spawn(function()
-		local ok, rig = pcall(function()
-			return Players:CreateHumanoidModelFromDescription(Instance.new("HumanoidDescription"), Enum.HumanoidRigType.R15)
-		end)
-		if ok and rig and not rigTemplate then
-			rigTemplate = rig
+		for _, make in { roundedBody, function(): HumanoidDescription
+			return Instance.new("HumanoidDescription")
+		end } do
+			local ok, rig = pcall(function()
+				return Players:CreateHumanoidModelFromDescription(make(), Enum.HumanoidRigType.R15)
+			end)
+			if ok and rig then
+				-- replaces the built-in rig if that one had to be used while waiting
+				rigTemplate = rig
+				loaded = true
+				return
+			end
+			warn("[Rigs] body didn't load, trying a simpler one:", rig)
 		end
-		done = true
 	end)
 	task.delay(6, function()
-		if not done and not rigTemplate then
+		if not loaded and not rigTemplate then
 			warn("[Match] avatar service slow; using built-in rig")
 			rigTemplate = buildFallbackRig()
 		end
 	end)
+end
+
+---------------------------------------------------------------- hair
+local HAIR_COLORS = {
+	Color3.fromRGB(35, 25, 20), Color3.fromRGB(70, 42, 25), Color3.fromRGB(120, 75, 35),
+	Color3.fromRGB(225, 180, 90), Color3.fromRGB(165, 65, 30), Color3.fromRGB(20, 20, 25),
+}
+
+-- Each style is a list of round pieces: { offset x, y, z, size x, y, z } in head units (1 = head size). -Z is the face.
+local HAIR: { { { number } } } = {
+	{ { 0, 0.3, 0.06, 1.08, 0.62, 1.06 } }, -- short
+	{ { 0, 0.32, 0.08, 1.12, 0.66, 1.08 }, { 0, 0.52, -0.3, 0.8, 0.36, 0.5 } }, -- quiff
+	{ { 0, 0.36, 0.05, 1.3, 0.95, 1.25 } }, -- afro
+	{ { 0, 0.52, -0.2, 0.26, 0.46, 0.5 }, { 0, 0.6, 0.08, 0.26, 0.46, 0.5 }, { 0, 0.42, 0.36, 0.26, 0.46, 0.5 } }, -- mohawk
+	{ { 0, 0.3, 0.08, 1.1, 0.64, 1.08 }, { 0, 0.2, 0.62, 0.36, 0.36, 0.36 }, { 0, -0.12, 0.72, 0.26, 0.6, 0.26 } }, -- ponytail
+	{ { 0, 0.3, 0.1, 1.14, 0.66, 1.08 }, { 0, -0.12, 0.38, 1.0, 0.9, 0.42 } }, -- long
+	{}, -- bald
+}
+
+-- The same name always gets the same hair, so every footballer is easy to recognise.
+local function hash(text: string): number
+	local h = 7
+	for i = 1, #text do
+		h = (h * 31 + string.byte(text, i)) % 1000003
+	end
+	return h
+end
+
+local function addHair(rig: Model, name: string)
+	local head = rig:FindFirstChild("Head") :: BasePart?
+	if not head then
+		return
+	end
+	local h = hash(name)
+	local color = HAIR_COLORS[h // 7 % #HAIR_COLORS + 1]
+	-- the block head is wider than it looks, so size the hair from its height
+	local unit = head.Size.Y
+	for _, piece in HAIR[h % #HAIR + 1] do
+		local p = Instance.new("Part")
+		p.Name = "Hair"
+		p.Size = Vector3.new(piece[4], piece[5], piece[6]) * unit
+		p.Color = color
+		p.Material = Enum.Material.SmoothPlastic
+		p.CanCollide = false
+		p.CanTouch = false
+		p.CanQuery = false
+		p.Massless = true
+		p.CastShadow = false
+		local mesh = Instance.new("SpecialMesh")
+		mesh.MeshType = Enum.MeshType.Sphere
+		mesh.Parent = p
+		p.CFrame = head.CFrame * CFrame.new(Vector3.new(piece[1], piece[2], piece[3]) * unit)
+		local w = Instance.new("WeldConstraint")
+		w.Part0 = head
+		w.Part1 = p
+		w.Parent = p
+		p.Parent = rig
+	end
 end
 
 function Rigs.color(rig: Model, primary: Color3, secondary: Color3, skin: Color3)
@@ -100,6 +177,7 @@ function Rigs.make(name: string, primary: Color3, secondary: Color3, skin: Color
 	local rig = template:Clone()
 	rig.Name = name
 	Rigs.color(rig, primary, secondary, skin)
+	addHair(rig, name)
 	local hum = rig:FindFirstChildOfClass("Humanoid") :: Humanoid
 	hum.DisplayName = name
 	hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.Viewer

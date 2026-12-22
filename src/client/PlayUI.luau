@@ -8,6 +8,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
 local W = require(script.Parent.Widgets)
+local Effects = require(script.Parent.Effects)
+local Sky = require(script.Parent.Sky)
 
 local player = Players.LocalPlayer
 local LobbyR = Net.event("Lobby")
@@ -24,7 +26,7 @@ local function fmt(sec: number): string
 end
 
 function PlayUI.init()
-	local gui, win = W.window("Play", "⚽ PLAY A MATCH", 560, 540)
+	local gui, win = W.window("Play", "⚽ PLAY A MATCH", 560, 600)
 
 	-- VS CPU: pick a level (harder pays more), then a size
 	W.text(win, "VS CPU CLUB — your best footballers are your teammates", UDim2.new(1, -24, 0, 22), UDim2.fromOffset(12, 56), Color3.fromRGB(200, 205, 225))
@@ -78,7 +80,7 @@ function PlayUI.init()
 	W.text(win, "CHALLENGE A PLAYER", UDim2.new(0.6, 0, 0, 22), UDim2.fromOffset(12, 314), Color3.fromRGB(200, 205, 225), Enum.TextXAlignment.Left)
 	local sizeB = W.button(win, "Mode: 1v1", UDim2.fromOffset(130, 28), UDim2.new(1, -150, 0, 311), Color3.fromRGB(130, 80, 200))
 	local plist = Instance.new("ScrollingFrame")
-	plist.Size = UDim2.new(1, -24, 1, -356)
+	plist.Size = UDim2.new(1, -24, 1, -416)
 	plist.Position = UDim2.fromOffset(12, 346)
 	plist.BackgroundTransparency = 1
 	plist.ScrollBarThickness = 8
@@ -129,6 +131,26 @@ function PlayUI.init()
 				renderPlayers()
 			end
 		end)
+	end)
+
+	-- MATCH OPTIONS: only change what this player sees and does. Each button goes to the next choice.
+	local function option(i: number, choices: { { id: string, label: string } }, pick: (id: string) -> ())
+		local at = 1
+		local b = W.button(win, choices[1].label, UDim2.fromOffset(168, 38), UDim2.new(0, 18 + (i - 1) * 178, 1, -50), Color3.fromRGB(75, 85, 130))
+		b.Activated:Connect(function()
+			at = at % #choices + 1
+			b.Text = choices[at].label
+			pick(choices[at].id)
+		end)
+	end
+	option(1, { { id = "Day", label = "☀️ Day" }, { id = "Night", label = "🌙 Night" } }, function(id)
+		Sky.time = id
+	end)
+	option(2, { { id = "Clear", label = "🌤️ No weather" }, { id = "Rain", label = "🌧️ Rain" }, { id = "Snow", label = "❄️ Snow" } }, function(id)
+		Sky.weather = id
+	end)
+	option(3, { { id = "KneeSlide", label = "🎉 Knee slide" }, { id = "Airplane", label = "🎉 Airplane" }, { id = "None", label = "🎉 No party" } }, function(id)
+		Effects.celebration = id
 	end)
 
 	-- HUD: play button + queue status next to it

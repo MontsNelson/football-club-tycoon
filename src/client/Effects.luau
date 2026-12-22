@@ -2,15 +2,21 @@
 -- Camera shake, FOV punch, confetti and big text for match events.
 
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local Debris = game:GetService("Debris")
 
 local UI = require(script.Parent.UI)
 local Audio = require(script.Parent.Audio)
+local Config = require(ReplicatedStorage.Shared.Config)
+local Pose = require(ReplicatedStorage.Shared.Pose)
 
 local player = Players.LocalPlayer
 local Effects = {}
+
+-- Goal celebration picked in the Play window: "KneeSlide", "Airplane" or "None".
+Effects.celebration = "KneeSlide"
 
 local shake = 0
 local BASE_FOV = 70
@@ -115,6 +121,48 @@ local function burst(pos: Vector3, color: Color3, count: number)
 	Debris:AddItem(p, 1.5)
 end
 
+-- The net bulges where the ball went in, then swings back.
+local function netRipple(pos: Vector3)
+	local world = workspace:FindFirstChild("World")
+	local goal = world and world:FindFirstChild(if pos.X > 0 then "GoalEast" else "GoalWest", true)
+	if not goal then
+		return
+	end
+	local out = if pos.X > 0 then 1 else -1
+	for _, p in goal:GetChildren() do
+		if p:IsA("BasePart") and p.Name == "NetString" then
+			local rest = p:GetAttribute("Rest") :: CFrame?
+			if not rest then
+				rest = p.CFrame
+				p:SetAttribute("Rest", rest)
+			end
+			local home = rest :: CFrame
+			-- upright strings only care about how far to the side the ball is
+			local dy = if p.Size.Y > 1 then 0 else home.Position.Y - pos.Y
+			local dist = Vector2.new(home.Position.Z - pos.Z, dy).Magnitude
+			local push = 2.4 * math.max(0, 1 - dist / 9)
+			if push > 0.05 then
+				p.CFrame = home + Vector3.new(out * push, 0, 0)
+				TweenService:Create(p, TweenInfo.new(1.3, Enum.EasingStyle.Elastic, Enum.EasingDirection.Out), { CFrame = home }):Play()
+			end
+		end
+	end
+end
+
+-- Point the camera at the goal we attack (+X for team 1, -X for team 2) so "W" runs toward it.
+local function faceGoal()
+	local dir = if player:GetAttribute("MatchTeam") == 2 then -1 else 1
+	task.delay(0.15, function()
+		local char = player.Character
+		local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
+		local cam = workspace.CurrentCamera
+		if root and cam then
+			local p = root.Position
+			cam.CFrame = CFrame.lookAt(p + Vector3.new(-16 * dir, 9, 0), p + Vector3.new(12 * dir, 0, 0))
+		end
+	end)
+end
+
 local function onFxImpl(msg: any)
 	if type(msg) ~= "table" then
 		return
@@ -127,12 +175,35 @@ local function onFxImpl(msg: any)
 		UI.bigText(if mine then "GOOOAL!" else "They scored...", if mine then Color3.fromRGB(255, 230, 60) else Color3.fromRGB(255, 120, 120), 2.5)
 		if typeof(msg.pos) == "Vector3" then
 			confetti(msg.pos + Vector3.new(0, 4, 0))
+			netRipple(msg.pos)
+		end
+		if type(msg.scorer) == "string" then
+			UI.toast(`⚽ {msg.scorer}`, "info")
 		end
 		if mine then
 			Effects.shake(0.6)
 		end
 		Audio.sfx("Cheer", 0.75)
 		Effects.crowdCheer()
+	elseif kind == "Celebrate" then
+		local char = player.Character
+		local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if root and Effects.celebration ~= "None" then
+			Pose.play(char, Effects.celebration)
+			if Effects.celebration == "KneeSlide" then
+				local look = root.CFrame.LookVector
+				root.AssemblyLinearVelocity = Vector3.new(look.X, 0, look.Z) * 38
+			end
+		end
+	elseif kind == "Card" then
+		UI.bigText(if msg.red then "🟥 RED CARD!" else "🟨 YELLOW CARD!", if msg.red then Color3.fromRGB(255, 90, 90) else Color3.fromRGB(255, 225, 70), 1.6)
+		if type(msg.name) == "string" then
+			UI.toast(if msg.red then `{msg.name}: {Config.Match.RedCardStun} seconds out!` else `{msg.name}: tackle from behind!`, "info")
+		end
+		Audio.sfx("Whistle")
+	elseif kind == "WalkOut" then
+		UI.bigText(`{msg.home} vs {msg.away}`, Color3.fromRGB(255, 230, 90), 2.2)
+		faceGoal()
 	elseif kind == "Save" then
 		UI.bigText("SAVED!", Color3.fromRGB(150, 220, 255), 1.2)
 		Effects.shake(0.25)
@@ -238,17 +309,7 @@ local function onFxImpl(msg: any)
 		Effects.shake(0.4)
 	elseif kind == "Countdown" then
 		local n = tonumber(msg.seconds) or 3
-		-- face the goal we attack (+X for team 1, -X for team 2) so "W" runs toward it
-		local dir = if player:GetAttribute("MatchTeam") == 2 then -1 else 1
-		task.delay(0.15, function()
-			local char = game:GetService("Players").LocalPlayer.Character
-			local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
-			local cam = workspace.CurrentCamera
-			if root and cam then
-				local p = root.Position
-				cam.CFrame = CFrame.lookAt(p + Vector3.new(-16 * dir, 9, 0), p + Vector3.new(12 * dir, 0, 0))
-			end
-		end)
+		faceGoal()
 		task.spawn(function()
 			for i = n, 1, -1 do
 				UI.bigText(tostring(i), Color3.new(1, 1, 1), 0.9)
