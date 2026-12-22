@@ -807,17 +807,80 @@ Builders.Parking = function(m, at, _theme)
 	-- the cars come from Props and get nicer as the club grows
 end
 
+-- The team coach, in the club colours. It faces the entrance (+Z); its frame is centred under the bus.
 Builders.ClubBus = function(m, at, theme)
-	Build.part(m, Vector3.new(7, 7, 22), at(76, 4.2, -40), theme.primary, { material = Enum.Material.Metal })
-	Build.part(m, Vector3.new(7.2, 2, 20), at(76, 5.5, -40), C.Glass, { transparency = 0.3 })
-	Build.part(m, Vector3.new(7.3, 1.2, 22.2), at(76, 2, -40), theme.secondary, { material = Enum.Material.Metal })
-	for _, z in { -48, -32 } do
-		for _, x in { 72.4, 79.6 } do
-			Build.part(m, Vector3.new(1, 2.6, 2.6), at(x, 1.3, z) * CFrame.Angles(0, 0, 0), C.Dark, { shape = Enum.PartType.Cylinder })
-		end
+	local bus = decorator(m)
+	local W, L = 7.4, 27 -- width, length
+	local function b(x: number, y: number, z: number): CFrame
+		return at(76, 0, -40) * CFrame.new(x, y, z)
 	end
-	local s = Build.part(m, Vector3.new(0.4, 1.6, 12), at(79.7, 7, -40), C.White)
-	Build.sign(s, Enum.NormalId.Right, string.upper(theme.name or "TEAM BUS"), C.Dark)
+	local plastic, neon, metalM = Enum.Material.SmoothPlastic, Enum.Material.Neon, Enum.Material.Metal
+	local tint = Color3.fromRGB(22, 28, 38)
+	local dark = theme.primary:Lerp(Color3.new(0, 0, 0), 0.35)
+	-- one solid block to walk into; everything else is only for looks
+	Build.part(m, Vector3.new(W, 9.4, L), b(0, 5.7, 0), theme.primary, { transparency = 1 })
+	-- body: skirt, lower half, window band, roof
+	bus(Vector3.new(W - 0.2, 1, L - 1), b(0, 1.5, 0), C.Dark, metalM)
+	bus(Vector3.new(W, 3.4, L), b(0, 3.4, 0), theme.primary, plastic)
+	bus(Vector3.new(W - 0.1, 3.4, L - 1.4), b(0, 6.8, -0.3), tint, Enum.Material.Glass)
+	bus(Vector3.new(W, 1.3, L - 1), b(0, 9.1, -0.3), theme.primary, plastic)
+	bus(Vector3.new(W - 1.4, 0.5, L - 3), b(0, 9.9, -0.3), dark, plastic)
+	-- rounded roof edges
+	for _, dx in { -1, 1 } do
+		bus(Vector3.new(L - 1.2, 1, 1), b(dx * (W / 2 - 0.5), 9.6, -0.3) * CFrame.Angles(0, math.rad(90), 0), theme.primary, plastic, Enum.PartType.Cylinder)
+	end
+	-- front: big windscreen leaning back, bumper, grille, lights, number plate, destination board
+	bus(Vector3.new(W - 0.4, 4.6, 0.3), b(0, 6.4, L / 2 - 0.35) * CFrame.Angles(math.rad(-7), 0, 0), tint, Enum.Material.Glass)
+	bus(Vector3.new(W + 0.1, 1.2, 0.9), b(0, 1.9, L / 2), dark, plastic)
+	bus(Vector3.new(3.4, 0.7, 0.2), b(0, 3.2, L / 2 + 0.05), C.Dark, metalM)
+	bus(Vector3.new(2, 0.55, 0.1), b(0, 1.9, L / 2 + 0.48), Color3.fromRGB(250, 220, 90), plastic)
+	for _, dx in { -1, 1 } do
+		bus(Vector3.new(1.3, 0.7, 0.3), b(dx * 2.8, 3.2, L / 2 + 0.05), Color3.fromRGB(255, 250, 225), neon)
+		bus(Vector3.new(0.5, 0.35, 0.3), b(dx * 3.3, 2.55, L / 2 + 0.05), C.Orange, neon)
+		-- wipers and mirrors
+		bus(Vector3.new(2.6, 0.1, 0.1), b(dx * 1.6, 4.7, L / 2 + 0.05) * CFrame.Angles(0, 0, math.rad(dx * 12)), C.Dark, metalM)
+		bus(Vector3.new(0.9, 0.15, 0.15), b(dx * (W / 2 + 0.3), 8.2, L / 2 - 0.3), C.Dark, metalM)
+		bus(Vector3.new(0.5, 1.5, 0.7), b(dx * (W / 2 + 0.7), 7.5, L / 2 - 0.3), dark, plastic)
+		-- back lights
+		bus(Vector3.new(0.7, 1.6, 0.2), b(dx * 3.1, 3.3, -L / 2 - 0.05), Color3.fromRGB(230, 30, 35), neon)
+	end
+	local board = bus(Vector3.new(4.6, 0.9, 0.2), b(0, 9.1, L / 2 - 0.75), Color3.fromRGB(15, 15, 18), plastic)
+	Build.sign(board, Enum.NormalId.Back, "MATCH DAY", C.Yellow)
+	-- back: window and engine grille
+	bus(Vector3.new(W - 1, 2.6, 0.2), b(0, 7, -L / 2 + 0.35), tint, Enum.Material.Glass)
+	bus(Vector3.new(4, 1.2, 0.2), b(0, 2.4, -L / 2 - 0.05), C.Dark, metalM)
+	-- both sides: window posts, stripes, luggage doors, wheels, badge and club name
+	for _, dx in { -1, 1 } do
+		local side = dx * W / 2
+		for i = 0, 5 do
+			bus(Vector3.new(0.12, 3.4, 0.35), b(side, 6.8, -10.4 + i * 4.1), theme.primary, plastic)
+		end
+		bus(Vector3.new(0.12, 0.7, L - 0.6), b(side, 4.9, 0), theme.secondary, plastic)
+		bus(Vector3.new(0.12, 0.25, L - 0.6), b(side, 4.2, 0), theme.secondary, plastic)
+		-- three slanted stripes sweeping up at the back
+		for i = 0, 2 do
+			bus(Vector3.new(0.14, 5.6, 0.9), b(side, 5.4, -11.4 + i * 1.5) * CFrame.Angles(math.rad(24), 0, 0), if i == 1 then dark else theme.secondary, plastic)
+		end
+		for i = -1, 1 do
+			bus(Vector3.new(0.1, 1.7, 0.1), b(side, 2.9, i * 2.9), dark, plastic)
+		end
+		for _, z in { -8.6, 8.4 } do
+			local axle = CFrame.new() -- cylinders already run along X, like an axle
+			bus(Vector3.new(0.3, 3.6, 3.6), b(side - dx * 0.05, 1.9, z) * axle, tint, plastic, Enum.PartType.Cylinder)
+			bus(Vector3.new(0.9, 3, 3), b(side - dx * 0.2, 1.6, z) * axle, Color3.fromRGB(28, 28, 32), plastic, Enum.PartType.Cylinder)
+			bus(Vector3.new(0.95, 1.6, 1.6), b(side - dx * 0.17, 1.6, z) * axle, METAL, metalM, Enum.PartType.Cylinder)
+			bus(Vector3.new(1, 0.6, 0.6), b(side - dx * 0.15, 1.6, z) * axle, theme.secondary, metalM, Enum.PartType.Cylinder)
+		end
+		local plate = bus(Vector3.new(0.1, 1.5, 12), b(side + dx * 0.04, 3.15, 0), theme.primary, plastic)
+		Build.sign(plate, if dx > 0 then Enum.NormalId.Right else Enum.NormalId.Left, string.upper(theme.name or "TEAM BUS"), C.White)
+		badge(bus, b(side + dx * 0.15, 6.8, 6.2) * CFrame.Angles(0, math.rad(dx * 90), 0), 2.8, theme)
+	end
+	-- front door, towards the car park
+	bus(Vector3.new(0.14, 6, 2.6), b(-W / 2, 5, 11.4), tint, Enum.Material.Glass)
+	bus(Vector3.new(0.16, 6, 0.15), b(-W / 2, 5, 11.4), METAL, metalM)
+	-- air conditioning on the roof
+	bus(Vector3.new(4, 0.9, 5), b(0, 10.4, -5), METAL, metalM)
+	bus(Vector3.new(4, 0.9, 3), b(0, 10.4, 5), METAL, metalM)
 end
 
 Builders.ClubStatue = function(m, at, theme)
