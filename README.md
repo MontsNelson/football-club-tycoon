@@ -103,7 +103,7 @@ Written without opening Studio: every file parses and has no undeclared names, b
 - Check in Studio: the look and size of the power objects, the one on your back, room around the stands at (±13 to ±31, 90), the Quests button under the trophies on a phone, and a claim of each kind.
 
 ### Round 8: play with friends (same branch, not play-tested yet)
-- **Friend bonus** (`Friends.luau`, `Config.FriendCash = 2`): while a Roblox friend is on the same server, both earn 2x club coins. It stacks with the other coin boosts.
+- **Friend bonus** (`Friends.luau`, `Config.FriendCash`): Roblox friends on the same server earn more club coins: 1.5x with one, 1.75x with two, 2x with three. More than three add nothing. It stacks with the other coin boosts.
 - **Mates**: in the Play window, "Team up" with another player. While you have a mate, any 2v2 or bigger (CPU, Quick Match or challenge) puts you both on the same team, so two pairs can play each other. `src/shared/Teams.luau` keeps mates together in Quick Match. "Invite friends" opens Roblox's own invite window.
 - Check with 2 to 4 test players (Studio's local server test): team up, 2v2 vs CPU, pair vs pair, cancelling, and a mate leaving mid-match. Friendship can only be checked in a published game with real accounts.
 

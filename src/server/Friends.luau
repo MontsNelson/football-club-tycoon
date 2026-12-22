@@ -1,5 +1,5 @@
 --!strict
--- Friend bonus: while a Roblox friend is on the same server, both of you earn more club coins.
+-- Friend bonus: while a Roblox friend is on the same server, both of you earn more club coins (up to 3 friends count).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -25,8 +25,9 @@ local function count(player: Player)
 		return
 	end
 	player:SetAttribute("FriendsHere", n)
-	if before == 0 then
-		NotifyR:FireClient(player, { text = `👫 A friend is here: you both earn {Config.FriendCash}x club coins!`, kind = "buy" })
+	local mult = Config.friendMult(n)
+	if n > before and mult > Config.friendMult(before) then
+		NotifyR:FireClient(player, { text = `👫 {n} friend{if n == 1 then " is" else "s are"} here: you earn {mult}x club coins!`, kind = "buy" })
 	elseif n == 0 then
 		NotifyR:FireClient(player, { text = "👫 Your friend left, so the friend bonus has stopped.", kind = "info" })
 	end
@@ -49,8 +50,7 @@ local function check(a: Player, b: Player)
 end
 
 function Friends.mult(player: Player): number
-	local n = player:GetAttribute("FriendsHere")
-	return if type(n) == "number" and n > 0 then Config.FriendCash else 1
+	return Config.friendMult(player:GetAttribute("FriendsHere"))
 end
 
 function Friends.init()

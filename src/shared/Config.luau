@@ -418,7 +418,14 @@ Config.Shops = {
 } :: { [string]: { title: string, greeting: string, items: { ShopItem } } }
 Config.TicketSales = { cooldown = 120, incomeSecs = 20, min = 20 } -- ticket seller: collect every 2 minutes
 
-Config.FriendCash = 2 -- club coins multiplier while a Roblox friend is on the same server
+-- Club coins multiplier with 1, 2 or 3 Roblox friends on the same server. More friends than that add nothing.
+Config.FriendCash = { 1.5, 1.75, 2 }
+function Config.friendMult(friends: any): number
+	if type(friends) ~= "number" or friends < 1 then
+		return 1
+	end
+	return Config.FriendCash[math.min(friends, #Config.FriendCash)]
+end
 Config.TeamSizes = { 1, 2, 3, 4 } -- outfield players per team (each team always has a keeper too)
 Config.QuickFillSeconds = 15 -- after this, CPU players fill the empty slots
 Config.InviteSeconds = 20

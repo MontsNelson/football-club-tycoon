@@ -117,7 +117,7 @@ function PlayUI.init()
 		local mate = hasMate()
 		mateText.Text = if mate
 			then `👫 Your mate: {mate.DisplayName}. Pick 2v2 or bigger!`
-			else `👫 Play with a friend: you both earn {Config.FriendCash}x club coins`
+			else `👫 Play with a friend: up to {Config.FriendCash[#Config.FriendCash]}x club coins`
 		mateB.Text = if mate then "Leave team" else "Invite friends"
 		mateB.BackgroundColor3 = if mate then W.RED else W.GREEN
 		local n = 0

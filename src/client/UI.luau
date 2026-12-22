@@ -175,7 +175,7 @@ function UI.init()
 
 	local function refresh()
 		cashLabel.Text = Format.cash(player:GetAttribute("Cash") or 0)
-		incomeLabel.Text = "+" .. Format.cash(player:GetAttribute("IncomePerSecond") or 0) .. (if (player:GetAttribute("FriendsHere") or 0) > 0 then `/s 👫x{Config.FriendCash}` else "/s")
+		incomeLabel.Text = "+" .. Format.cash(player:GetAttribute("IncomePerSecond") or 0) .. (if (player:GetAttribute("FriendsHere") or 0) > 0 then `/s 👫x{Config.friendMult(player:GetAttribute("FriendsHere"))}` else "/s")
 		safeLabel.Text = "Safe " .. Format.cash(player:GetAttribute("Safe") or 0)
 		trophyLabel.Text = "🏆 " .. tostring(player:GetAttribute("Trophies") or 0)
 	end
