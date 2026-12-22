@@ -81,9 +81,9 @@ Props.List = {
 	{ facility = "YouthDorms", model = "vip/Sofa", pos = { 75, F, -92 }, size = 8, maxTier = 2, collide = true },
 	{ facility = "YouthDorms", model = "vip/SofaLuxury", pos = { 75, F, -92 }, size = 8, minTier = 3, collide = true },
 	-- press conference corner
-	{ facility = "PressBox", model = "press/PressDesk", pos = { 44, 0.4, 95.5 }, size = 9, collide = true },
-	{ facility = "PressBox", model = "press/TvCamera", pos = { 39, 0.4, 102 }, yaw = 180, size = 5 },
-	{ facility = "PressBox", model = "press/TvCamera", pos = { 49, 0.4, 102 }, yaw = 180, size = 5 },
+	{ facility = "PressBox", model = "press/PressDesk", pos = { 44, 0.4, 96 }, yaw = -90, size = 9, collide = true },
+	{ facility = "PressBox", model = "press/TvCamera", pos = { 39, 0.4, 102 }, yaw = -90, size = 5 },
+	{ facility = "PressBox", model = "press/TvCamera", pos = { 49, 0.4, 102 }, yaw = -90, size = 5 },
 	{ facility = "YouthDorms", model = "drinks/VendingBloxy", pos = { 69, F, -82 }, yaw = 90, size = 6, collide = true },
 	-- locker room (walk-in)
 	{ facility = "LockerRoom", model = "locker/Locker", pos = { -63, F, 38.8 }, size = 9, collide = true },

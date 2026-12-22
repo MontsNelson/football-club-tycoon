@@ -81,7 +81,14 @@ end
 
 local function apply()
 	local inMatch = player:GetAttribute("InMatch") == true
-	TweenService:Create(Lighting, TweenInfo.new(1.2), if inMatch and Sky.time == "Night" then NIGHT else DAY):Play()
+	local night = inMatch and Sky.time == "Night"
+	TweenService:Create(Lighting, TweenInfo.new(1.2), if night then NIGHT else DAY):Play()
+	local world = workspace:FindFirstChild("World")
+	for _, l in if world then world:GetDescendants() else {} do
+		if l:IsA("SpotLight") and l.Name == "PitchLight" then
+			l.Enabled = night
+		end
+	end
 	startWeather(if inMatch then Sky.weather else "Clear")
 end
 

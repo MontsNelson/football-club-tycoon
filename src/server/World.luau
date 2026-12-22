@@ -282,9 +282,10 @@ local function buildArena(root: Instance): Model
 			Build.part(m, Vector3.new(2, 44, 2), CFrame.new(base + Vector3.new(0, 22, 0)), C.Dark, { material = Enum.Material.Metal })
 			local head = Build.part(m, Vector3.new(10, 6, 1), CFrame.lookAt(base + Vector3.new(0, 45, 0), Vector3.new(0, 0, 0)), C.White, { material = Enum.Material.Neon, collide = false })
 			head.CastShadow = false
-			-- a wide beam onto the pitch; bright at night, barely visible by day
+			-- a wide beam onto the pitch; only on at night: by day it makes white kits glow
 			local beam = Instance.new("SpotLight")
 			beam.Name = "PitchLight"
+			beam.Enabled = false -- each player's screen turns them on for a night match (Sky.luau)
 			beam.Face = Enum.NormalId.Front
 			beam.Angle = 75
 			beam.Range = 60
@@ -304,6 +305,7 @@ local function buildArena(root: Instance): Model
 			lamp.CastShadow = false
 			local beam = Instance.new("SpotLight")
 			beam.Name = "PitchLight"
+			beam.Enabled = false -- each player's screen turns them on for a night match (Sky.luau)
 			beam.Face = Enum.NormalId.Front
 			beam.Angle = 90
 			beam.Range = 60

@@ -111,7 +111,7 @@ Net.event("Notify").OnClientEvent:Connect(function(msg)
 		return
 	end
 	if msg.kind == "popup" then
-		-- wait while the club creator is open, so popups don't cover it
+		-- wait while the club creator is open, and during a match, so popups don't cover them
 		task.spawn(function()
 			local pg = Players.LocalPlayer:WaitForChild("PlayerGui")
 			for _ = 1, 600 do
@@ -124,7 +124,7 @@ Net.event("Notify").OnClientEvent:Connect(function(msg)
 						end
 					end
 				end
-				if not open then
+				if not open and Players.LocalPlayer:GetAttribute("InMatch") ~= true then
 					break
 				end
 				task.wait(0.5)

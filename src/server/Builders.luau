@@ -291,7 +291,7 @@ local function room(m: Model, at: At, x: number, z: number, size: Vector3, wall:
 	end
 	local lamp = Build.part(m, Vector3.new(3, 0.4, 3), at(x, h - 0.3, z), C.White, { material = Enum.Material.Neon, collide = false })
 	Build.light(lamp, Color3.fromRGB(255, 240, 220), math.max(w, d) + 6, 1.4)
-	local s = Build.part(m, Vector3.new(math.min(w - 2, 18), 2.4, 0.4), at(x, h + 2.4, z + d / 2), signColor or C.White)
+	local s = Build.part(m, Vector3.new(math.min(w - 2, 18), 2.4, 0.4), at(x, h + 3.1, z + d / 2), signColor or C.White) -- high enough to clear the roof edge
 	label(s, text)
 	roomDetails(m, at, x, z, size, wall, theme or { primary = roof, secondary = C.White })
 	local _ = top
@@ -674,7 +674,7 @@ Builders.StadiumFinish = function(m, at, theme)
 			metal(Build.part(m, Vector3.new(7, 2, 7), at(x, 31, z), METAL))
 		end
 	end
-	local banner = Build.part(m, Vector3.new(40, 6, 0.6), at(0, 32, SOUTH_EDGE + 26), CLAD, { material = Enum.Material.Fabric })
+	local banner = Build.part(m, Vector3.new(40, 6, 0.6), at(0, 36.5, SOUTH_EDGE + 26), CLAD, { material = Enum.Material.Fabric })
 	label(banner, string.upper(theme.name or "OUR STADIUM"), C.White)
 end
 
@@ -997,7 +997,7 @@ Builders.StadiumLv6 = function(m, at, _theme)
 			local z = i * (len / 5)
 			local lamp = Build.part(m, Vector3.new(1, 1, 1), f(0, y, z), C.White, { transparency = 1, collide = false })
 			if i % 2 == 0 then
-				Build.light(lamp, Color3.fromRGB(255, 250, 235), 45, 1)
+				Build.light(lamp, Color3.fromRGB(255, 250, 235), 30, 0.3)
 			end
 			-- the model looks along -Z of its frame; turn it to face the pitch (-X of the stand frame)
 			local head = Props.make("lights/Floodlight2", f(1, y - 1, z) * CFrame.Angles(0, math.rad(-90), 0), 5)

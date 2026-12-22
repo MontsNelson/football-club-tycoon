@@ -1,6 +1,6 @@
 --!strict
 -- Every power is an object on a stand in front of your stadium: walk up to it to buy it with coins,
--- put it on or upgrade it. The power you have on also hangs on your back, so everyone can see it.
+-- put it on or upgrade it. The power you have on also floats at your shoulder, so everyone can see it.
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -136,7 +136,7 @@ local function makeObject(id: string, cf: CFrame, scale: number): Model
 	return m
 end
 
----------------------------------------------------------------- on your back
+---------------------------------------------------------------- at your shoulder
 local function wear(player: Player)
 	local char = player.Character
 	local d = Data.get(player)
@@ -151,7 +151,7 @@ local function wear(player: Player)
 	if not torso then
 		return
 	end
-	local m = makeObject(d.Equipped, torso.CFrame * CFrame.new(0, 0.2, torso.Size.Z / 2 + 0.6), 0.38)
+	local m = makeObject(d.Equipped, torso.CFrame * CFrame.new(torso.Size.X / 2 + 0.3, torso.Size.Y / 2 + 0.7, torso.Size.Z / 2 + 0.2), 0.32) -- above the shoulder, clear of the shirt number
 	for _, p in m:GetChildren() do
 		if p:IsA("BasePart") then
 			p.Massless = true
@@ -238,7 +238,15 @@ local function build(player: Player)
 		local object = makeObject(id, cf * CFrame.new(0, 4.6, 0), 0.9)
 		object.Parent = folder
 		CollectionService:AddTag(object, "PowerObject") -- players' screens make it turn (PowersUI.luau)
-		local label = Build.billboard(base, "", 6.6, nil, 22)
+		local label = Build.billboard(object.PrimaryPart :: BasePart, "", 3.3, nil, 22)
+		-- sized in studs, so the names of the stands never run into each other
+		local bb = label.Parent :: BillboardGui
+		bb.Size = UDim2.fromScale(5.6, 1.7)
+		bb.MaxDistance = 90
+		local cap = label:FindFirstChildOfClass("UITextSizeConstraint")
+		if cap then
+			cap:Destroy()
+		end
 		local prompt = Instance.new("ProximityPrompt")
 		prompt.ObjectText = Config.Powers[id].name
 		prompt.HoldDuration = 0.3

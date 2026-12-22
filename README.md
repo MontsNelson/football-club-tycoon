@@ -86,8 +86,8 @@ Third-party: ProfileStore (Apache-2.0) in `src/server/Vendor`, license in `third
 - **Robux shop code (M5)**: `Config.Robux` lists game passes and developer products with suggested Robux prices and IDs at 0 (shown as "Coming soon" until the owner creates them). `src/server/Robux.luau` handles ProcessReceipt (cash packs, 2x Cash boost, one-time Starter Pack, PurchaseIds idempotency), game pass ownership, 2x Cash multiplier (safe income, offline earnings, match cash, ticket sales — never match results) and Auto-Collect. Client window: `src/client/RobuxUI.luau` (🛒 Robux button).
 - **Publishing**: see `docs/publish-checklist.md`.
 
-## Round 6: stadium upgrade (branch `stadium-upgrade`, not play-tested yet)
-Written without opening Studio: every file parses and has no undeclared names, but nothing here has been run. Check it in Studio before merging.
+## Round 6: stadium upgrade (branch `stadium-upgrade`)
+Play-tested in Studio on 22 December 2026 (Rounds 6 to 8): no script errors. Tried: a new club, a full club at stadium level 15, 3v3 and 2v2 against the CPU, a night match with snow, buying and upgrading a power, quests, claiming a reward, and two test players teaming up for a 2v2. Not tried yet: a phone, several full clubs at once, real friends (friend bonus and invites), pair against pair, Quick Match with mates, a mate leaving mid-match, season rewards, saving.
 - **Players**: rounded body, hair picked from the footballer's name, designed kits with surname and number for teammates and CPU clubs, keeper kits with gloves (`Rigs.luau`, `Match.luau`). If the rounded body parts don't load, the game falls back to the plain body.
 - **Main stadium** (`World.luau`): round goalposts, a string net that ripples on goals, dugouts, players' tunnel with a walk-out before kick-off, striped corner flags, pitch lights, fans with hair and raised arms.
 - **Matches**: referee who follows play; a tackle from behind can be a foul (yellow card, the second is red = 6 seconds out; `Config.Match.FoulChance`). Scorers celebrate.
@@ -96,13 +96,13 @@ Written without opening Studio: every file parses and has no undeclared names, b
 - **Training** (`Training.luau`, `Squad.luau`): the starters play a small match on the club pitch with kicks, shots and celebrations; a youth player dribbles through the cones, another shoots at the practice goal, and a coach watches.
 - **Upgrade pads**: each stadium level is bought at the part of the stadium it builds, instead of all at one spot (`STADIUM_LEVEL_SPOTS` in `Plots.luau`).
 
-### Round 7: quests, power objects and season (same branch, not play-tested yet)
+### Round 7: quests, power objects and season (same branch)
 - **Daily quests** (`Quests.luau`, `Config.Quests`): 3 new ones each day at midnight UTC, picked so the club can do them. They pay coins only, plus season XP; doing all three gives a coin bonus. `Track.luau` reports what players do; the rules are in `src/shared/Progress.luau`.
-- **Powers as objects** (`PowerStands.luau`): 8 objects on stands in front of the stadium. Walk up to buy, use or upgrade. Coins only, no trophies needed. The power you have on hangs on your back. New power: Speed Burst.
+- **Powers as objects** (`PowerStands.luau`): 8 objects on stands in front of the stadium. Walk up to buy, use or upgrade. Coins only, no trophies needed. The power you have on floats at your shoulder. New power: Speed Burst.
 - **Season** (`Config.Season`, `SeasonRewards`, `SeasonPaidRewards`): 28 days, 30 tiers. Free track: coins, Scout Tokens and three footballers. Paid track: coins, 2x Cash time and +25% club coins (`paidCash`). It never makes anyone stronger in a match. The Robux product "SeasonPass" has ID 0, so it shows "Coming soon" until the owner creates it and sets the price.
-- Check in Studio: the look and size of the power objects, the one on your back, room around the stands at (±13 to ±31, 90), the Quests button under the trophies on a phone, and a claim of each kind.
+- Check in Studio: the look and size of the power objects, the one at your shoulder, room around the stands at (±13 to ±31, 90), the Quests button under the trophies on a phone, and a claim of each kind.
 
-### Round 8: play with friends (same branch, not play-tested yet)
+### Round 8: play with friends (same branch)
 - **Friend bonus** (`Friends.luau`, `Config.FriendCash`): Roblox friends on the same server earn more club coins: 1.5x with one, 1.75x with two, 2x with three. More than three add nothing. It stacks with the other coin boosts.
 - **Mates**: in the Play window, "Team up" with another player. While you have a mate, any 2v2 or bigger (CPU, Quick Match or challenge) puts you both on the same team, so two pairs can play each other. `src/shared/Teams.luau` keeps mates together in Quick Match. "Invite friends" opens Roblox's own invite window.
 - Check with 2 to 4 test players (Studio's local server test): team up, 2v2 vs CPU, pair vs pair, cancelling, and a mate leaving mid-match. Friendship can only be checked in a published game with real accounts.
