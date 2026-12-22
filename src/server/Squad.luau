@@ -10,6 +10,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Format = require(ReplicatedStorage.Shared.Format)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Data = require(script.Parent.Data)
+local Track = require(script.Parent.Track)
 local Plots = require(script.Parent.Plots)
 local RateLimit = require(script.Parent.RateLimit)
 local Rigs = require(script.Parent.Rigs)
@@ -322,6 +323,7 @@ local function doScout(player: Player, d: Data.PlayerData)
 	end
 	d.Tokens -= Config.ScoutCost
 	d.ScoutCount += 1
+	Track.add(player, "scouts")
 	local rng = Random.new()
 	local guaranteed = d.Pity >= Config.PityEvery - 1
 	local rarity: string
@@ -509,6 +511,7 @@ function Squad.give(player: Player, rarity: string): Config.FootballerDef?
 end
 
 Squad.weightedPick = weightedPick
+Squad.hasRoom = hasRoom
 
 function Squad.init()
 	SquadR.OnServerEvent:Connect(onRequest)

@@ -1,9 +1,11 @@
 --!strict
--- Powers window: unlock (Cash + Trophies), upgrade (Cash) and equip football powers.
+-- Powers window: buy (Cash), upgrade (Cash) and equip football powers.
 
+local CollectionService = game:GetService("CollectionService")
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Format = require(ReplicatedStorage.Shared.Format)
@@ -66,8 +68,8 @@ local function render()
 		if not level then
 			local okTrophies = num("Trophies") >= def.unlockTrophies
 			local okCash = num("Cash") >= def.unlockCash
-			local b = W.button(row, `Unlock {Format.cash(def.unlockCash)}`, bsize, bx, if okTrophies and okCash then W.GREEN else W.GREY)
-			W.text(row, `needs {def.unlockTrophies} 🏆`, UDim2.fromOffset(160, 24), UDim2.new(1, -172, 0, 42), if okTrophies then Color3.fromRGB(140, 255, 150) else Color3.fromRGB(255, 150, 140))
+			local b = W.button(row, `Buy {Format.cash(def.unlockCash)}`, bsize, bx, if okTrophies and okCash then W.GREEN else W.GREY)
+			W.text(row, if def.unlockTrophies > 0 then `needs {def.unlockTrophies} 🏆` else "or at your club", UDim2.fromOffset(160, 24), UDim2.new(1, -172, 0, 42), if okTrophies then Color3.fromRGB(140, 255, 150) else Color3.fromRGB(255, 150, 140))
 			b.Activated:Connect(function()
 				PowersR:FireServer({ action = "unlock", id = def.id })
 			end)
@@ -110,6 +112,24 @@ function PowersUI.init()
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = list
 	W.text(win, "Equip one power and press F (or the power button) in a match.", UDim2.new(1, -24, 0, 22), UDim2.new(0, 12, 1, -32), Color3.fromRGB(170, 175, 195))
+
+	-- the power objects at the clubs turn slowly (only on this screen, only when close)
+	local turned = 0
+	RunService.Heartbeat:Connect(function(dt)
+		turned += dt
+		if turned < 1 / 30 then
+			return
+		end
+		local step = CFrame.Angles(0, turned * 1.2, 0)
+		turned = 0
+		local eye = workspace.CurrentCamera.CFrame.Position
+		for _, m in CollectionService:GetTagged("PowerObject") do
+			local core = m:IsA("Model") and m.PrimaryPart
+			if core and (core.Position - eye).Magnitude < 90 then
+				(m :: Model):PivotTo((m :: Model):GetPivot() * step)
+			end
+		end
+	end)
 
 	local open = W.hudButton("⚡ Powers", 3, Color3.fromRGB(200, 120, 40))
 	open.Activated:Connect(function()

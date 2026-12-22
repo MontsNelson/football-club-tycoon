@@ -16,6 +16,7 @@ local Format = require(ReplicatedStorage.Shared.Format)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Pose = require(ReplicatedStorage.Shared.Pose)
 local Data = require(script.Parent.Data)
+local Track = require(script.Parent.Track)
 local RateLimit = require(script.Parent.RateLimit)
 local Rigs = require(script.Parent.Rigs)
 local Robux = require(script.Parent.Robux)
@@ -725,6 +726,10 @@ local function reward(s: State, a: Agent)
 	end
 	Data.sync(p)
 	NotifyR:FireClient(p, { text = msg, kind = "popup" })
+	Track.add(p, "matches")
+	if my > their then
+		Track.add(p, "wins")
+	end
 	for _, fn in Match.played do
 		task.spawn(fn, p)
 	end
@@ -1736,6 +1741,9 @@ local function onGoal(s: State, scoringTeam: number)
 		scorer = nil
 	end
 	fxAll(s, { kind = "Goal", team = scoringTeam, pos = ball.Position, scorer = scorer and scorer.name })
+	if scorer and scorer.player then
+		Track.add(scorer.player, "goals")
+	end
 	if scorer and scorer.kind == "player" then
 		fx(scorer, { kind = "Celebrate" }) -- each player picks their own celebration
 	elseif scorer then
@@ -1990,6 +1998,9 @@ local function tryTackle(s: State, a: Agent, range: number, isPower: boolean?): 
 	setOwner(s, a)
 	fxAll(s, { kind = "SlideFx", from = a.root.Position, to = opp.root.Position })
 	fx(a, { kind = "TackleWin" })
+	if a.player then
+		Track.add(a.player, "tackles")
+	end
 	fx(opp, { kind = "Tackled" })
 	return true, opp
 end
@@ -2137,6 +2148,13 @@ local function onPower(player: Player, vel: any, pos: any)
 		a.model:SetAttribute("BoostUntil", serverTime() + dur)
 		fxAll(s, { kind = "Tornado", model = a.model, duration = dur })
 		used = true
+	elseif def.id == "SpeedBurst" then
+		-- the client runs faster while BoostUntil lasts (Controls.luau)
+		local dur = (def.duration or 3) + (level - 1) * 0.3
+		a.boostUntil = now() + dur
+		a.model:SetAttribute("BoostUntil", serverTime() + dur)
+		fxAll(s, { kind = "Burst", model = a.model, duration = dur })
+		used = true
 	elseif def.id == "GiantKeeper" then
 		for _, k in s.keepers do
 			if k.team == a.team then
@@ -2159,6 +2177,7 @@ local function onPower(player: Player, vel: any, pos: any)
 	end
 	if used then
 		setCooldown(a, cd)
+		Track.add(player, "powers")
 	end
 end
 

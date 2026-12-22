@@ -303,6 +303,33 @@ local function onFxImpl(msg: any)
 				end)
 			end
 		end
+	elseif kind == "Burst" then
+		-- a streak behind the runner
+		local m = msg.model
+		local root = if typeof(m) == "Instance" then m:FindFirstChild("HumanoidRootPart") :: BasePart? else nil
+		if root then
+			local top = Instance.new("Attachment")
+			top.Position = Vector3.new(0, 1.6, 0.6)
+			top.Parent = root
+			local low = Instance.new("Attachment")
+			low.Position = Vector3.new(0, -2, 0.6)
+			low.Parent = root
+			local tr = Instance.new("Trail")
+			tr.Attachment0 = top
+			tr.Attachment1 = low
+			tr.Lifetime = 0.35
+			tr.LightEmission = 0.6
+			tr.Color = ColorSequence.new(Color3.fromRGB(120, 220, 255), Color3.new(1, 1, 1))
+			tr.Transparency = NumberSequence.new(0.35, 1)
+			tr.Parent = root
+			local dur = tonumber(msg.duration) or 3
+			task.delay(dur, function()
+				tr.Enabled = false
+			end)
+			for _, inst in { top, low, tr } :: { Instance } do
+				Debris:AddItem(inst, dur + 0.5)
+			end
+		end
 	elseif kind == "Giant" then
 		local mine = msg.team == player:GetAttribute("MatchTeam")
 		UI.bigText(if mine then "GIANT KEEPER!" else "Their keeper is GIANT!", Color3.fromRGB(120, 255, 160), 1.2)

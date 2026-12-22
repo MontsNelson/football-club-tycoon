@@ -9,6 +9,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Format = require(ReplicatedStorage.Shared.Format)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Data = require(script.Parent.Data)
+local Track = require(script.Parent.Track)
 local RateLimit = require(script.Parent.RateLimit)
 
 local NotifyR = Net.event("Notify")
@@ -151,6 +152,7 @@ local function onRequest(player: Player, msg: any)
 			return
 		end
 		d.Boots[id] = level + 1
+		Track.add(player, "upgrades")
 		NotifyR:FireClient(player, { text = `{def.icon} {def.name} level {level + 1}!`, kind = "buy" })
 	elseif msg.action == "wear" then
 		if not level then

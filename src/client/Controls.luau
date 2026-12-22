@@ -138,6 +138,8 @@ local function doPower()
 		if def.id == "IceTackle" then
 			lunge(46)
 			Pose.play(player.Character, "Tackle")
+		elseif def.id == "SpeedBurst" then
+			Effects.fovPunch(82, 0.8)
 		elseif def.id == "TornadoDribble" then
 			Effects.fovPunch(80, 0.6)
 			Pose.play(player.Character, "Tornado")

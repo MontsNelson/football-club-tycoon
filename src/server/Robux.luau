@@ -13,6 +13,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Format = require(ReplicatedStorage.Shared.Format)
 local Net = require(ReplicatedStorage.Shared.Net)
+local Progress = require(ReplicatedStorage.Shared.Progress)
 local Data = require(script.Parent.Data)
 local Plots = require(script.Parent.Plots)
 local RateLimit = require(script.Parent.RateLimit)
@@ -22,6 +23,7 @@ local ShopR = Net.event("RobuxShop")
 local StateR = Net.event("RobuxState")
 
 local Robux = {}
+Robux.onSeasonPass = nil :: ((player: Player) -> boolean)? -- set by Quests; false = already had it
 
 type PassDef = { id: string, name: string, icon: string, robux: number, passId: number, desc: string, wip: boolean? }
 type ProductDef = {
@@ -69,13 +71,16 @@ function Robux.hasPass(player: Player, id: string): boolean
 	return player:GetAttribute("Pass_" .. id) == true
 end
 
--- Cash multiplier from Robux purchases: the 2x Cash pass and the 2x boost stack (max x4).
+-- Cash multiplier from Robux purchases: the 2x Cash pass, the 2x boost and the paid season stack (max x5).
 -- Only money from the tycoon and match rewards is multiplied; the match result never changes.
 function Robux.cashMult(player: Player): number
 	local m = if Robux.hasPass(player, "Cash2x") then 2 else 1
 	local d = Data.get(player)
 	if d and d.CashBoostUntil > os.time() then
 		m *= 2
+	end
+	if d and d.Season.Paid and d.Season.Id == Progress.season(os.time(), Config.Season.days) then
+		m *= Config.Season.paidCash
 	end
 	return m
 end
@@ -105,6 +110,17 @@ local function grantProduct(player: Player, d: Data.PlayerData, def: ProductDef)
 		local minutes = def.minutes or 15
 		d.CashBoostUntil = math.max(d.CashBoostUntil, os.time()) + minutes * 60
 		NotifyR:FireClient(player, { text = `⏫ 2x Cash boost active for {minutes} minutes!`, kind = "buy" })
+		return true
+	elseif def.kind == "season" then
+		if not Robux.onSeasonPass then
+			return false
+		end
+		if not Robux.onSeasonPass(player) then
+			-- bought twice in one season (two purchase windows at once): give coins instead of nothing
+			local amount = math.floor(math.max(1000, Plots.incomePerSecond(player) * (def.seconds or 0)))
+			Data.addCash(player, amount)
+			NotifyR:FireClient(player, { text = `You already had the Season Pass, so here is +{Format.cash(amount)} instead.`, kind = "popup" })
+		end
 		return true
 	elseif def.kind == "starter" then
 		if d.StarterPack then
@@ -173,7 +189,7 @@ local function sendState(player: Player)
 		table.insert(products, {
 			id = p.id, name = p.name, icon = p.icon, desc = p.desc, robux = p.robux, kind = p.kind,
 			ready = p.productId ~= 0, amount = amount,
-			claimed = p.kind == "starter" and d.StarterPack or false,
+			claimed = (p.kind == "starter" and d.StarterPack) or (p.kind == "season" and d.Season.Paid) or false,
 		})
 	end
 	StateR:FireClient(player, { passes = passes, products = products })
@@ -192,6 +208,10 @@ local function onRequest(player: Player, msg: any)
 		end
 	elseif msg.action == "buyProduct" and type(msg.id) == "string" then
 		local def = productDef(msg.id)
+		local d = Data.get(player)
+		if def and def.kind == "season" and (not d or d.Season.Paid) then
+			return -- one per season
+		end
 		if def and def.productId ~= 0 then
 			MarketplaceService:PromptProductPurchase(player, def.productId)
 		end

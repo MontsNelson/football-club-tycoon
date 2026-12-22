@@ -19,6 +19,8 @@ local Boots = require(script.Boots)
 local Shops = require(script.Shops)
 local Kits = require(script.Kits)
 local Robux = require(script.Robux)
+local Quests = require(script.Quests)
+local PowerStands = require(script.PowerStands)
 
 local _ = Net -- creates the remotes
 
@@ -32,13 +34,20 @@ Plots.onMatchPad = Match.request
 Club.init()
 Squad.init()
 Powers.init()
+PowerStands.init()
 Leaderboards.init()
 Rewards.init()
 Boots.init()
 Shops.init()
 Kits.init()
+Quests.init()
 Kits.onChanged = Shops.dress
-Plots.onChanged = Squad.onPlotChanged
+Plots.onChanged = function(player: Player, rethemed: boolean)
+	Squad.onPlotChanged(player, rethemed)
+	if rethemed then
+		PowerStands.update(player) -- the stands use the club colour
+	end
+end
 Plots.cashMult = Robux.cashMult
 Robux.init()
 Data.init()

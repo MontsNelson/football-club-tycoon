@@ -40,7 +40,7 @@ Third-party: ProfileStore (Apache-2.0) in `src/server/Vendor`, license in `third
 - Youth Academy: a free player every 10 min (6 min with Youth Dorms). Squad slots grow with facilities (3 to 18). Sell for Cash (two taps).
 
 ## Milestone 4 status
-- 7 football powers: Fire Shot, Lightning Dash, Ice Tackle, Curve Shot, Magnet Control, Tornado Dribble, Giant Keeper. Unlock with Cash + trophies, upgrade to level 5 (shorter cooldown). One equipped at a time (Powers button).
+- 8 football powers: Fire Shot, Lightning Dash, Speed Burst, Ice Tackle, Curve Shot, Magnet Control, Tornado Dribble, Giant Keeper. Buy with Cash only, upgrade to level 5 (shorter cooldown). One equipped at a time (Powers button).
 - Play window: vs CPU 1v1 / 2v2 / 3v3 (your best footballers play with you), Quick Match vs players (CPU fills empty spots after 15 s, alone after 30 s), and challenging a player on the server.
 - CPU teammates pass, support, press the ball carrier and defend. Pass with R / PASS button.
 - PvP rewards are limited to 4 per hour against the same player (anti-farming). Menu buttons and windows hide during matches.
@@ -95,6 +95,12 @@ Written without opening Studio: every file parses and has no undeclared names, b
 - **Club buildings** (`Builders.luau`): `roomDetails` adds bases, windows, awnings and club-colour stripes to every walk-in building, and each one has its own front (gym, fan shop, academy, medical, locker room, trophy room, dorms, market). Press conference corner with the Press Box.
 - **Training** (`Training.luau`, `Squad.luau`): the starters play a small match on the club pitch with kicks, shots and celebrations; a youth player dribbles through the cones, another shoots at the practice goal, and a coach watches.
 - **Upgrade pads**: each stadium level is bought at the part of the stadium it builds, instead of all at one spot (`STADIUM_LEVEL_SPOTS` in `Plots.luau`).
+
+### Round 7: quests, power objects and season (same branch, not play-tested yet)
+- **Daily quests** (`Quests.luau`, `Config.Quests`): 3 new ones each day at midnight UTC, picked so the club can do them. They pay coins only, plus season XP; doing all three gives a coin bonus. `Track.luau` reports what players do; the rules are in `src/shared/Progress.luau`.
+- **Powers as objects** (`PowerStands.luau`): 8 objects on stands in front of the stadium. Walk up to buy, use or upgrade. Coins only, no trophies needed. The power you have on hangs on your back. New power: Speed Burst.
+- **Season** (`Config.Season`, `SeasonRewards`, `SeasonPaidRewards`): 28 days, 30 tiers. Free track: coins, Scout Tokens and three footballers. Paid track: coins, 2x Cash time and +25% club coins (`paidCash`). It never makes anyone stronger in a match. The Robux product "SeasonPass" has ID 0, so it shows "Coming soon" until the owner creates it and sets the price.
+- Check in Studio: the look and size of the power objects, the one on your back, room around the stands at (±13 to ±31, 90), the Quests button under the trophies on a phone, and a claim of each kind.
 
 Check first in Studio: players' bodies and hair, players' height off the ground, the knee slide, pads not hidden by buildings, building signs not covered, and speed on a phone with several clubs built.
 

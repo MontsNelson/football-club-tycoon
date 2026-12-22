@@ -21,6 +21,7 @@ local BootsUI = require(script.BootsUI)
 local ShopUI = require(script.ShopUI)
 local KitsUI = require(script.KitsUI)
 local RobuxUI = require(script.RobuxUI)
+local QuestsUI = require(script.QuestsUI)
 
 UI.init()
 Audio.init()
@@ -37,6 +38,7 @@ BootsUI.init()
 ShopUI.init()
 KitsUI.init()
 RobuxUI.init()
+QuestsUI.init()
 
 -- Hide the menu buttons on the left while playing a match.
 local function updateHudMenu()

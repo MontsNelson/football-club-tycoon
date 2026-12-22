@@ -10,6 +10,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Format = require(ReplicatedStorage.Shared.Format)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Data = require(script.Parent.Data)
+local Track = require(script.Parent.Track)
 local Plots = require(script.Parent.Plots)
 local Rigs = require(script.Parent.Rigs)
 local Match = require(script.Parent.Match)
@@ -332,6 +333,7 @@ local function ticketSales(player: Player)
 	end
 	local cash = math.max(Config.TicketSales.min, Plots.incomePerSecond(player) * Config.TicketSales.incomeSecs) * Robux.cashMult(player)
 	d.TicketAt = now + Config.TicketSales.cooldown
+	Track.add(player, "tickets")
 	Data.addCash(player, cash)
 	Data.sync(player)
 	NotifyR:FireClient(player, { text = `🎟️ Ticket Seller: Here are today's ticket sales! +{Format.cash(cash)}`, kind = "buy" })
@@ -473,6 +475,7 @@ local function onRequest(player: Player, msg: any)
 			refreshBoosts(player)
 			NotifyR:FireClient(player, { text = `{it.icon} {it.name}! Active for your next {d.ShopBoosts[it.id]} match(es).`, kind = "buy" })
 			holdSnack(player, it.id)
+			Track.add(player, "shop")
 		else
 			d.Wearables[it.id] = true
 			dress(player)

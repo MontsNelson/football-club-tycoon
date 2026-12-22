@@ -45,6 +45,10 @@ local TEMPLATE = {
 	GiftStep = 0, -- early gifts already given
 	DailyDay = 0, -- os.time() // 86400 of the last daily reward
 	DailyStreak = 0,
+	-- Daily quests: Day = os.time() // 86400 they were given for
+	Quests = { Day = 0, Bonus = false, List = {} :: { { id: string, have: number, claimed: boolean } } },
+	-- Season pass: Claimed uses text keys ("t5") so it saves cleanly
+	Season = { Id = 0, Xp = 0, Claimed = {} :: { [string]: boolean }, Paid = false, PaidClaimed = {} :: { [string]: boolean } },
 	Pity = 0, -- scouts since the last Epic+
 	ScoutCount = 0,
 	MarketBought = { Rotation = 0, Ids = {} :: { [string]: boolean } },

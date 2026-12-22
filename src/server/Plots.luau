@@ -13,6 +13,7 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local Build = require(script.Parent.Build)
 local Builders = require(script.Parent.Builders)
 local Data = require(script.Parent.Data)
+local Track = require(script.Parent.Track)
 local World = require(script.Parent.World)
 local Props = require(script.Parent.Props)
 
@@ -297,6 +298,7 @@ local function tryBuy(player: Player, id: string)
 		return
 	end
 	d.Owned[id] = true
+	Track.add(player, "builds")
 	buildFacility(player, id, true)
 	refreshProps(player)
 	player:SetAttribute("IncomePerSecond", Plots.incomePerSecond(player))

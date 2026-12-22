@@ -215,7 +215,7 @@ export type PowerDef = {
 	maxLevel: number,
 	needsBall: boolean, -- must have / be next to the ball
 	unlockCash: number, -- 0 = everyone starts with it
-	unlockTrophies: number, -- trophies needed before you can unlock it
+	unlockTrophies: number, -- trophies needed too (0 everywhere: powers are bought with coins only)
 	upgradeBase: number, -- cash for level 2; each level after costs x2.2
 	-- effect numbers (only some are used by each power)
 	speedMul: number?,
@@ -240,42 +240,49 @@ Config.Powers = {
 		id = "LightningDash", name = "Lightning Dash", icon = "⚡", order = 2,
 		desc = "Teleport forward with the ball, past defenders.",
 		cooldown = 12, cooldownPerLevel = 1, maxLevel = 5, needsBall = false,
-		unlockCash = 500, unlockTrophies = 3, upgradeBase = 800,
+		unlockCash = 500, unlockTrophies = 0, upgradeBase = 800,
 		distance = 18,
 	},
 	IceTackle = {
 		id = "IceTackle", name = "Ice Tackle", icon = "❄️", order = 3,
 		desc = "Long-range tackle that freezes and slows the ball carrier.",
 		cooldown = 15, cooldownPerLevel = 1.5, maxLevel = 5, needsBall = false,
-		unlockCash = 1500, unlockTrophies = 6, upgradeBase = 2000,
+		unlockCash = 1500, unlockTrophies = 0, upgradeBase = 2000,
 		range = 14, duration = 2,
+	},
+	SpeedBurst = {
+		id = "SpeedBurst", name = "Speed Burst", icon = "💨", order = 2.5,
+		desc = "Run 30% faster for a few seconds. You can still be tackled.",
+		cooldown = 16, cooldownPerLevel = 1.5, maxLevel = 5, needsBall = false,
+		unlockCash = 1000, unlockTrophies = 0, upgradeBase = 1200,
+		duration = 3,
 	},
 	CurveShot = {
 		id = "CurveShot", name = "Curve Shot", icon = "🌀", order = 4,
 		desc = "A shot that bends around players into the goal.",
 		cooldown = 14, cooldownPerLevel = 1.5, maxLevel = 5, needsBall = true,
-		unlockCash = 4000, unlockTrophies = 10, upgradeBase = 5000,
+		unlockCash = 4000, unlockTrophies = 0, upgradeBase = 5000,
 		speedMul = 1.2, maxSpeed = 160, keeperPenalty = 0.2,
 	},
 	MagnetControl = {
 		id = "MagnetControl", name = "Magnet Control", icon = "🧲", order = 5,
 		desc = "Pull a loose ball straight to your feet.",
 		cooldown = 16, cooldownPerLevel = 1.5, maxLevel = 5, needsBall = false,
-		unlockCash = 10000, unlockTrophies = 15, upgradeBase = 12000,
+		unlockCash = 10000, unlockTrophies = 0, upgradeBase = 12000,
 		range = 30,
 	},
 	TornadoDribble = {
 		id = "TornadoDribble", name = "Tornado Dribble", icon = "🌪️", order = 6,
 		desc = "Spin past everyone: faster and tackle-proof for a moment.",
 		cooldown = 18, cooldownPerLevel = 1.5, maxLevel = 5, needsBall = false,
-		unlockCash = 25000, unlockTrophies = 20, upgradeBase = 30000,
+		unlockCash = 25000, unlockTrophies = 0, upgradeBase = 30000,
 		duration = 1.5,
 	},
 	GiantKeeper = {
 		id = "GiantKeeper", name = "Giant Keeper", icon = "🧤", order = 7,
 		desc = "Your keeper grows huge and saves almost everything.",
 		cooldown = 25, cooldownPerLevel = 2, maxLevel = 5, needsBall = false,
-		unlockCash = 60000, unlockTrophies = 30, upgradeBase = 70000,
+		unlockCash = 60000, unlockTrophies = 0, upgradeBase = 70000,
 		duration = 4,
 	},
 } :: { [string]: PowerDef }
@@ -289,6 +296,56 @@ function Config.powerUpgradeCost(id: string, level: number): number
 	-- cost to go from `level` to `level + 1`
 	local def = Config.Powers[id]
 	return math.floor(def.upgradeBase * 2.2 ^ (level - 1))
+end
+
+---------------------------------------------------------------- daily quests
+-- Every player gets 3 new quests each day (at midnight UTC): one match, one club, one of either.
+-- `needs` = a facility you must own first. Kinds are reported by the server (Track.luau).
+Config.Quests = {
+	{ id = "goals3", kind = "goals", goal = 3, icon = "⚽", text = "Score 3 goals yourself", group = "match" },
+	{ id = "goals5", kind = "goals", goal = 5, icon = "⚽", text = "Score 5 goals yourself", group = "match" },
+	{ id = "wins1", kind = "wins", goal = 1, icon = "🏆", text = "Win a match", group = "match" },
+	{ id = "wins2", kind = "wins", goal = 2, icon = "🏆", text = "Win 2 matches", group = "match" },
+	{ id = "matches2", kind = "matches", goal = 2, icon = "🏟️", text = "Finish 2 matches", group = "match" },
+	{ id = "tackles4", kind = "tackles", goal = 4, icon = "🦵", text = "Win the ball with 4 tackles", group = "match" },
+	{ id = "powers5", kind = "powers", goal = 5, icon = "⚡", text = "Use your special move 5 times", group = "match" },
+	{ id = "builds1", kind = "builds", goal = 1, icon = "🏗️", text = "Build or upgrade something at your club", group = "club" },
+	{ id = "scouts2", kind = "scouts", goal = 2, icon = "🎟️", text = "Scout 2 footballers", group = "club" },
+	{ id = "upgrades1", kind = "upgrades", goal = 1, icon = "⬆️", text = "Upgrade your boots or a special move", group = "club" },
+	{ id = "shop1", kind = "shop", goal = 1, icon = "🍔", text = "Buy a snack at the Burger Stand or train in the Gym", group = "club", needs = "BurgerStand" },
+	{ id = "tickets3", kind = "tickets", goal = 3, icon = "🎫", text = "Collect ticket sales 3 times", group = "club", needs = "TicketBooth" },
+}
+-- Quests pay coins only (plus season XP).
+Config.QuestReward = { incomeSecs = 60, minCash = 60, xp = 60 } -- for each quest
+Config.QuestBonus = { incomeSecs = 120, minCash = 120, xp = 60 } -- extra for claiming all three
+
+---------------------------------------------------------------- season pass
+-- Two tracks: free for everyone, and an optional paid one (Robux product "SeasonPass", one season at a time).
+-- The paid track gives extra coins, 2x Cash time and paidCash x more club coins all season. It never makes
+-- you stronger in a match, and it holds no Scout Tokens or footballers. XP comes from matches and quests; it starts again each season.
+-- About 240 XP a day from quests alone, so 30 tiers (6000 XP) fit in one 28-day season.
+Config.Season = { days = 28, xpPerTier = 200, tiers = 30, matchXp = 15, winXp = 15, paidCash = 1.25 }
+export type SeasonReward = { kind: "cash" | "tokens" | "player" | "boost", amount: number?, id: string?, minCash: number? }
+-- cash: amount = seconds of your income (at least minCash) · boost: amount = minutes of 2x Cash
+Config.SeasonRewards = {
+	[3] = { kind = "tokens", amount = 2 },
+	[8] = { kind = "tokens", amount = 3 },
+	[10] = { kind = "player", id = "Rare" },
+	[13] = { kind = "tokens", amount = 3 },
+	[16] = { kind = "tokens", amount = 4 },
+	[20] = { kind = "player", id = "Epic" },
+	[23] = { kind = "tokens", amount = 5 },
+	[26] = { kind = "tokens", amount = 5 },
+	[30] = { kind = "player", id = "Legendary" },
+} :: { [number]: SeasonReward }
+Config.SeasonPaidRewards = {} :: { [number]: SeasonReward }
+for tier = 1, Config.Season.tiers do
+	Config.SeasonPaidRewards[tier] = if tier % 5 == 0
+		then { kind = "boost", amount = 15 }
+		else { kind = "cash", amount = 120 + tier * 15, minCash = 100 * tier }
+	if not Config.SeasonRewards[tier] then
+		Config.SeasonRewards[tier] = { kind = "cash", amount = 60 + tier * 10, minCash = 50 * tier }
+	end
 end
 
 -- Match sizes for team modes
@@ -556,6 +613,7 @@ Config.Robux = {
 		{ id = "CashMedium", name = "Bag of Cash", icon = "💰", robux = 99, productId = 0, kind = "cash", seconds = 1800, minCash = 1000, desc = "Club Cash: 30 minutes of your income." },
 		{ id = "CashLarge", name = "Safe Full of Cash", icon = "🏦", robux = 299, productId = 0, kind = "cash", seconds = 5400, minCash = 4000, desc = "Club Cash: 90 minutes of your income." },
 		{ id = "Boost15", name = "2x Cash Boost (15 min)", icon = "⏫", robux = 39, productId = 0, kind = "boost", minutes = 15, desc = "Earn 2x Cash from your club for 15 minutes. Stacks with the 2x Cash pass." },
+		{ id = "SeasonPass", name = "Season Pass", icon = "⭐", robux = 199, productId = 0, kind = "season", seconds = 1800, desc = "This season only (28 days): the paid reward track and +25% club coins. No extra power in matches." },
 		{ id = "StarterPack", name = "Starter Pack", icon = "🎁", robux = 99, productId = 0, kind = "starter", seconds = 3600, minCash = 1500, minutes = 30, desc = "One-time pack: 1 hour of your income in Cash + a 30-minute 2x Cash boost." },
 	},
 	AutoCollectSeconds = 15,

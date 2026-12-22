@@ -35,7 +35,7 @@ El código ya está hecho (`src/server/Robux.luau`, `src/client/RobuxUI.luau`, `
 muestran "Coming soon" hasta que existan los IDs.
 - [ ] Crear en el Creator Hub → Monetization los **game passes**: 2x Cash y Auto-Collect (los otros tres
       — Extra Power Slot, VIP Lounge, Club Customizer+ — están marcados como "coming soon" en `Config.Robux`).
-- [ ] Crear los **developer products**: Pocket Cash, Bag of Cash, Safe Full of Cash, 2x Cash Boost (15 min) y Starter Pack.
+- [ ] Crear los **developer products**: Pocket Cash, Bag of Cash, Safe Full of Cash, 2x Cash Boost (15 min), Season Pass (se compra una vez por temporada de 28 días) y Starter Pack.
 - [ ] Decidir tú los precios finales en Robux (los de `Config.Robux` son solo sugerencias) y ponerlos iguales en el Creator Hub y en `Config.Robux`.
 - [ ] Copiar cada ID a `Config.Robux`: `passId = ...` para los pases y `productId = ...` para los productos (0 = sin configurar).
 - [ ] Volver a compilar y publicar los cambios.
