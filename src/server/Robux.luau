@@ -17,6 +17,7 @@ local Progress = require(ReplicatedStorage.Shared.Progress)
 local Data = require(script.Parent.Data)
 local Plots = require(script.Parent.Plots)
 local RateLimit = require(script.Parent.RateLimit)
+local Friends = require(script.Parent.Friends)
 
 local NotifyR = Net.event("Notify")
 local ShopR = Net.event("RobuxShop")
@@ -71,7 +72,7 @@ function Robux.hasPass(player: Player, id: string): boolean
 	return player:GetAttribute("Pass_" .. id) == true
 end
 
--- Cash multiplier from Robux purchases: the 2x Cash pass, the 2x boost and the paid season stack (max x5).
+-- Cash multiplier: the 2x Cash pass, the 2x boost, the paid season (x1.25) and the friend bonus (free) stack: max x10.
 -- Only money from the tycoon and match rewards is multiplied; the match result never changes.
 function Robux.cashMult(player: Player): number
 	local m = if Robux.hasPass(player, "Cash2x") then 2 else 1
@@ -82,7 +83,7 @@ function Robux.cashMult(player: Player): number
 	if d and d.Season.Paid and d.Season.Id == Progress.season(os.time(), Config.Season.days) then
 		m *= Config.Season.paidCash
 	end
-	return m
+	return m * Friends.mult(player)
 end
 
 local function refreshPass(player: Player, def: PassDef)

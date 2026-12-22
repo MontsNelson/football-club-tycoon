@@ -20,6 +20,7 @@ local Track = require(script.Parent.Track)
 local RateLimit = require(script.Parent.RateLimit)
 local Rigs = require(script.Parent.Rigs)
 local Robux = require(script.Parent.Robux)
+local Teams = require(ReplicatedStorage.Shared.Teams)
 local Lineup = require(ReplicatedStorage.Shared.Lineup)
 local Boots = require(script.Parent.Boots)
 local Kits = require(script.Parent.Kits)
@@ -1191,8 +1192,10 @@ end
 
 ---------------------------------------------------------------- lobby: queues, invites
 local pending: { Spec } = {} -- matches waiting for the arena
-local quick: { [number]: { { player: Player, since: number } } } = { [1] = {}, [2] = {}, [3] = {}, [4] = {} }
-local invites: { [Player]: { from: Player, size: number, expires: number } } = {}
+type Group = { players: { Player }, since: number } -- one player, or two mates
+local quick: { [number]: { Group } } = { [1] = {}, [2] = {}, [3] = {}, [4] = {} }
+local invites: { [Player]: { kind: "challenge" | "team", from: Player, size: number, expires: number } } = {}
+local mates: { [Player]: Player } = {} -- two players who teamed up (kept in both directions)
 
 local function inPending(p: Player): number?
 	for i, spec in pending do
@@ -1208,7 +1211,7 @@ end
 local function inQuick(p: Player): number?
 	for size, q in quick do
 		for _, e in q do
-			if e.player == p then
+			if table.find(e.players, p) then
 				return size
 			end
 		end
@@ -1219,8 +1222,12 @@ end
 local function removeFromQueues(p: Player)
 	for _, q in quick do
 		for i = #q, 1, -1 do
-			if q[i].player == p then
-				table.remove(q, i)
+			local j = table.find(q[i].players, p)
+			if j then
+				table.remove(q[i].players, j)
+				if #q[i].players == 0 then
+					table.remove(q, i)
+				end
 			end
 		end
 	end
@@ -1246,7 +1253,7 @@ local function sendLobby(p: Player)
 	if size then
 		local since = 0
 		for _, e in quick[size] do
-			if e.player == p then
+			if table.find(e.players, p) then
 				since = e.since
 			end
 		end
@@ -1262,6 +1269,56 @@ end
 
 local function busy(p: Player): boolean
 	return p:GetAttribute("InMatch") == true or inQuick(p) ~= nil or inPending(p) ~= nil
+end
+
+---------------------------------------------------------------- mates: two players who play on the same team
+local function setMates(a: Player, b: Player?)
+	local old = mates[a]
+	if old then
+		mates[old] = nil
+		old:SetAttribute("Mate", nil)
+	end
+	mates[a] = nil
+	a:SetAttribute("Mate", nil)
+	if b then
+		mates[a] = b
+		mates[b] = a
+		a:SetAttribute("Mate", b.UserId)
+		b:SetAttribute("Mate", a.UserId)
+	end
+end
+
+-- True when both are waiting for the same match on the same team.
+local function waitingTogether(a: Player, b: Player): boolean
+	for _, q in quick do
+		for _, g in q do
+			if table.find(g.players, a) and table.find(g.players, b) then
+				return true
+			end
+		end
+	end
+	for _, spec in pending do
+		for _, list in spec.teams do
+			if table.find(list, a) and table.find(list, b) then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+-- The player plus their mate, when the mode has room for two and the mate is free.
+local function party(p: Player, size: number): { Player }
+	local mate = mates[p]
+	if not mate or size < 2 then
+		return { p }
+	end
+	if busy(mate) or not Data.isLoaded(mate) then
+		NotifyR:FireClient(p, { text = `{mate.DisplayName} is busy, so you're playing without them this time.`, kind = "info" })
+		return { p }
+	end
+	NotifyR:FireClient(mate, { text = `👫 {p.DisplayName} picked a {size}v{size}: you're on the same team!`, kind = "buy" })
+	return { p, mate }
 end
 
 local function enqueue(spec: Spec)
@@ -1316,24 +1373,41 @@ local function matchmake()
 	local t = serverTime()
 	for size, q in quick do
 		for i = #q, 1, -1 do
-			if not q[i].player.Parent then
+			local g = q[i].players
+			for j = #g, 1, -1 do
+				if not g[j].Parent then
+					table.remove(g, j)
+				end
+			end
+			if #g == 0 then
 				table.remove(q, i)
 			end
 		end
-		local take = 0
-		if #q >= 2 * size then
-			take = 2 * size
-		elseif #q >= 2 and t - q[1].since >= Config.QuickFillSeconds then
-			take = #q
-		elseif #q == 1 and t - q[1].since >= Config.QuickFillSeconds * 2 then
-			take = 1 -- nobody else around: play the CPU instead of waiting forever
+		if #q == 0 then
+			continue
 		end
-		if take > 0 then
+		local sizes = {}
+		for i, g in q do
+			sizes[i] = #g.players
+		end
+		local side, a, b = Teams.split(sizes, size)
+		local waited = t - q[1].since
+		local go = a + b == 2 * size -- both teams full
+			or (a > 0 and b > 0 and waited >= Config.QuickFillSeconds)
+			or (a > 0 and waited >= Config.QuickFillSeconds * 2) -- nobody else around: play the CPU
+		if go then
 			local spec: Spec = { mode = "quick", size = size, teams = { {}, {} } }
-			for i = 1, take do
-				local e = table.remove(q, 1) :: { player: Player, since: number }
-				table.insert(spec.teams[if i % 2 == 1 then 1 else 2], e.player)
+			local waiting: { Group } = {}
+			for i, g in q do
+				if side[i] > 0 then
+					for _, p in g.players do
+						table.insert(spec.teams[side[i]], p)
+					end
+				else
+					table.insert(waiting, g)
+				end
 			end
+			quick[size] = waiting -- set before enqueue, which looks at the queues
 			enqueue(spec)
 		end
 	end
@@ -1356,8 +1430,26 @@ local function onLobby(player: Player, msg: any)
 	local action = msg.action
 	local size = if type(msg.size) == "number" then math.clamp(math.floor(msg.size), 1, #FORMATION) else 1
 	if action == "cancel" then
+		local mate = mates[player]
+		local mateToo = mate ~= nil and waitingTogether(player, mate)
 		removeFromQueues(player)
 		sendLobby(player)
+		if mate and mateToo then
+			removeFromQueues(mate)
+			sendLobby(mate)
+			NotifyR:FireClient(mate, { text = `{player.DisplayName} cancelled the match.`, kind = "info" })
+		end
+		return
+	elseif action == "leaveTeam" then
+		local mate = mates[player]
+		if mate then
+			if busy(player) then
+				NotifyR:FireClient(player, { text = "Finish or cancel your match first.", kind = "error" })
+				return
+			end
+			setMates(player, nil)
+			NotifyR:FireClient(mate, { text = `{player.DisplayName} left your team.`, kind = "info" })
+		end
 		return
 	elseif action == "respond" then
 		local inv = invites[player]
@@ -1366,14 +1458,27 @@ local function onLobby(player: Player, msg: any)
 			return
 		end
 		if msg.accept ~= true then
-			NotifyR:FireClient(inv.from, { text = `{player.DisplayName} declined your challenge.`, kind = "info" })
+			NotifyR:FireClient(inv.from, { text = `{player.DisplayName} declined your {if inv.kind == "team" then "team-up" else "challenge"}.`, kind = "info" })
+			return
+		end
+		if inv.kind == "team" then
+			if not inv.from.Parent or mates[player] or mates[inv.from] then
+				NotifyR:FireClient(player, { text = "That team-up isn't available any more.", kind = "error" })
+				return
+			end
+			setMates(inv.from, player)
+			for _, p in { inv.from, player } do
+				NotifyR:FireClient(p, { text = `👫 You're a team with {(mates[p] :: Player).DisplayName}! Pick 2v2 or bigger to play together.`, kind = "buy" })
+			end
 			return
 		end
 		if busy(player) or busy(inv.from) or not inv.from.Parent then
 			NotifyR:FireClient(player, { text = "That challenge isn't available any more.", kind = "error" })
 			return
 		end
-		enqueue({ mode = "challenge", size = inv.size, teams = { { inv.from }, { player } } })
+		enqueue({ mode = "challenge", size = inv.size, teams = if mates[player] == inv.from
+			then { { inv.from }, { player } } -- mates playing each other
+			else { party(inv.from, inv.size), party(player, inv.size) } })
 		return
 	end
 	if action == "surrender" then
@@ -1403,10 +1508,13 @@ local function onLobby(player: Player, msg: any)
 	end
 	if action == "cpu" then
 		local dif = if msg.difficulty == "Easy" or msg.difficulty == "Medium" or msg.difficulty == "Hard" then msg.difficulty else nil
-		enqueue({ mode = "cpu", size = size, teams = { { player }, {} }, difficulty = dif })
+		enqueue({ mode = "cpu", size = size, teams = { party(player, size), {} }, difficulty = dif })
 	elseif action == "quick" then
-		table.insert(quick[size], { player = player, since = serverTime() })
-		sendLobby(player)
+		local group = party(player, size)
+		table.insert(quick[size], { players = group, since = serverTime() })
+		for _, p in group do
+			sendLobby(p)
+		end
 		NotifyR:FireClient(player, { text = `Looking for {size}v{size} players... CPU fills empty spots after {Config.QuickFillSeconds}s`, kind = "info" })
 	elseif action == "challenge" then
 		local target = if type(msg.userId) == "number" then Players:GetPlayerByUserId(msg.userId) else nil
@@ -1417,11 +1525,30 @@ local function onLobby(player: Player, msg: any)
 			NotifyR:FireClient(player, { text = `{target.DisplayName} is busy right now.`, kind = "error" })
 			return
 		end
-		invites[target] = { from = player, size = size, expires = serverTime() + Config.InviteSeconds }
+		invites[target] = { kind = "challenge", from = player, size = size, expires = serverTime() + Config.InviteSeconds }
 		LobbyStateR:FireClient(target, {
 			invite = { fromId = player.UserId, fromName = player.DisplayName, club = (player:GetAttribute("ClubName") :: string?) or "", size = size, expires = serverTime() + Config.InviteSeconds },
 		})
 		NotifyR:FireClient(player, { text = `Challenge sent to {target.DisplayName}!`, kind = "info" })
+	elseif action == "team" then
+		local target = if type(msg.userId) == "number" then Players:GetPlayerByUserId(msg.userId) else nil
+		if not target or target == player then
+			return
+		end
+		if mates[player] then
+			NotifyR:FireClient(player, { text = "You already have a mate. Leave that team first.", kind = "error" })
+			return
+		end
+		if mates[target] or busy(target) or invites[target] or not Data.isLoaded(target) then
+			NotifyR:FireClient(player, { text = `{target.DisplayName} can't team up right now.`, kind = "error" })
+			return
+		end
+		local expires = serverTime() + Config.InviteSeconds
+		invites[target] = { kind = "team", from = player, size = 2, expires = expires }
+		LobbyStateR:FireClient(target, {
+			invite = { team = true, fromId = player.UserId, fromName = player.DisplayName, club = (player:GetAttribute("ClubName") :: string?) or "", size = 2, expires = expires },
+		})
+		NotifyR:FireClient(player, { text = `Team-up sent to {target.DisplayName}!`, kind = "info" })
 	end
 end
 
@@ -2202,6 +2329,11 @@ function Match.init(deps: { getIncome: (Player) -> number, teleportHome: (Player
 	Players.PlayerRemoving:Connect(function(p)
 		removeFromQueues(p)
 		invites[p] = nil
+		local mate = mates[p]
+		if mate then
+			setMates(p, nil)
+			NotifyR:FireClient(mate, { text = `{p.DisplayName} left the game, so your team is over.`, kind = "info" })
+		end
 	end)
 	RunService.Heartbeat:Connect(step)
 end

@@ -5,6 +5,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
+local Config = require(ReplicatedStorage.Shared.Config)
 local Format = require(ReplicatedStorage.Shared.Format)
 
 local player = Players.LocalPlayer
@@ -174,11 +175,11 @@ function UI.init()
 
 	local function refresh()
 		cashLabel.Text = Format.cash(player:GetAttribute("Cash") or 0)
-		incomeLabel.Text = "+" .. Format.cash(player:GetAttribute("IncomePerSecond") or 0) .. "/s"
+		incomeLabel.Text = "+" .. Format.cash(player:GetAttribute("IncomePerSecond") or 0) .. (if (player:GetAttribute("FriendsHere") or 0) > 0 then `/s 👫x{Config.FriendCash}` else "/s")
 		safeLabel.Text = "Safe " .. Format.cash(player:GetAttribute("Safe") or 0)
 		trophyLabel.Text = "🏆 " .. tostring(player:GetAttribute("Trophies") or 0)
 	end
-	for _, a in { "Cash", "IncomePerSecond", "Safe", "Trophies" } do
+	for _, a in { "Cash", "IncomePerSecond", "Safe", "Trophies", "FriendsHere" } do
 		player:GetAttributeChangedSignal(a):Connect(refresh)
 	end
 	refresh()

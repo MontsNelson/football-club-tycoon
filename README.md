@@ -102,6 +102,11 @@ Written without opening Studio: every file parses and has no undeclared names, b
 - **Season** (`Config.Season`, `SeasonRewards`, `SeasonPaidRewards`): 28 days, 30 tiers. Free track: coins, Scout Tokens and three footballers. Paid track: coins, 2x Cash time and +25% club coins (`paidCash`). It never makes anyone stronger in a match. The Robux product "SeasonPass" has ID 0, so it shows "Coming soon" until the owner creates it and sets the price.
 - Check in Studio: the look and size of the power objects, the one on your back, room around the stands at (±13 to ±31, 90), the Quests button under the trophies on a phone, and a claim of each kind.
 
+### Round 8: play with friends (same branch, not play-tested yet)
+- **Friend bonus** (`Friends.luau`, `Config.FriendCash = 2`): while a Roblox friend is on the same server, both earn 2x club coins. It stacks with the other coin boosts.
+- **Mates**: in the Play window, "Team up" with another player. While you have a mate, any 2v2 or bigger (CPU, Quick Match or challenge) puts you both on the same team, so two pairs can play each other. `src/shared/Teams.luau` keeps mates together in Quick Match. "Invite friends" opens Roblox's own invite window.
+- Check with 2 to 4 test players (Studio's local server test): team up, 2v2 vs CPU, pair vs pair, cancelling, and a mate leaving mid-match. Friendship can only be checked in a published game with real accounts.
+
 Check first in Studio: players' bodies and hair, players' height off the ground, the knee slide, pads not hidden by buildings, building signs not covered, and speed on a phone with several clubs built.
 
 Still to build from the owner's list: replay screen, league table, cups with penalty shootouts and a trophy lift, and choosing the stadium's name.

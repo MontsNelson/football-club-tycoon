@@ -1,9 +1,10 @@
 --!strict
 -- Play window: matches vs CPU (1v1/2v2/3v3), Quick Match queue vs players, and challenging
--- a player on the server. Also shows incoming challenges.
+-- a player on the server, or teaming up with a mate. Also shows incoming challenges and team-ups.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local SocialService = game:GetService("SocialService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
@@ -77,11 +78,11 @@ function PlayUI.init()
 	end)
 
 	-- CHALLENGE
-	W.text(win, "CHALLENGE A PLAYER", UDim2.new(0.6, 0, 0, 22), UDim2.fromOffset(12, 314), Color3.fromRGB(200, 205, 225), Enum.TextXAlignment.Left)
+	W.text(win, "TEAM UP OR CHALLENGE", UDim2.new(0.6, 0, 0, 22), UDim2.fromOffset(12, 314), Color3.fromRGB(200, 205, 225), Enum.TextXAlignment.Left)
 	local sizeB = W.button(win, "Mode: 1v1", UDim2.fromOffset(130, 28), UDim2.new(1, -150, 0, 311), Color3.fromRGB(130, 80, 200))
 	local plist = Instance.new("ScrollingFrame")
-	plist.Size = UDim2.new(1, -24, 1, -416)
-	plist.Position = UDim2.fromOffset(12, 346)
+	plist.Size = UDim2.new(1, -24, 1, -452)
+	plist.Position = UDim2.fromOffset(12, 382)
 	plist.BackgroundTransparency = 1
 	plist.ScrollBarThickness = 8
 	plist.Parent = win
@@ -89,8 +90,36 @@ function PlayUI.init()
 	layout.Padding = UDim.new(0, 4)
 	layout.Parent = plist
 
+	-- your mate, or how to get one
+	local mateText = W.text(win, "", UDim2.new(1, -190, 0, 24), UDim2.fromOffset(20, 349), Color3.fromRGB(150, 230, 255), Enum.TextXAlignment.Left)
+	local mateB = W.button(win, "", UDim2.fromOffset(140, 28), UDim2.new(1, -160, 0, 347), W.GREEN)
+	local function hasMate(): Player?
+		local id = player:GetAttribute("Mate")
+		return if type(id) == "number" then Players:GetPlayerByUserId(id) else nil
+	end
+	mateB.Activated:Connect(function()
+		if hasMate() then
+			LobbyR:FireServer({ action = "leaveTeam" })
+			return
+		end
+		local ok, can = pcall(function()
+			return SocialService:CanSendGameInviteAsync(player)
+		end)
+		if ok and can then
+			SocialService:PromptGameInvite(player)
+		else
+			mateText.Text = "Roblox can't send invites from here right now."
+		end
+	end)
+
 	local function renderPlayers()
 		W.clear(plist)
+		local mate = hasMate()
+		mateText.Text = if mate
+			then `👫 Your mate: {mate.DisplayName}. Pick 2v2 or bigger!`
+			else `👫 Play with a friend: you both earn {Config.FriendCash}x club coins`
+		mateB.Text = if mate then "Leave team" else "Invite friends"
+		mateB.BackgroundColor3 = if mate then W.RED else W.GREEN
 		local n = 0
 		for _, p in Players:GetPlayers() do
 			if p ~= player then
@@ -102,7 +131,19 @@ function PlayUI.init()
 				W.corner(row, 8)
 				local club = p:GetAttribute("ClubName")
 				local busy = p:GetAttribute("InMatch") == true
-				W.text(row, `{p.DisplayName}  ·  {if type(club) == "string" then club else ""}`, UDim2.new(1, -150, 1, -8), UDim2.fromOffset(10, 4), Color3.new(1, 1, 1), Enum.TextXAlignment.Left)
+				W.text(row, `{p.DisplayName}  ·  {if type(club) == "string" then club else ""}`, UDim2.new(1, -270, 1, -8), UDim2.fromOffset(10, 4), Color3.new(1, 1, 1), Enum.TextXAlignment.Left)
+				if p == mate then
+					W.text(row, "👫 Your mate", UDim2.fromOffset(110, 28), UDim2.new(1, -244, 0, 4), Color3.fromRGB(150, 230, 255))
+				else
+					local free = not busy and mate == nil and p:GetAttribute("Mate") == nil
+					local tb = W.button(row, "Team up", UDim2.fromOffset(110, 28), UDim2.new(1, -244, 0, 4), if free then W.GREEN else W.GREY)
+					tb.AutoButtonColor = free
+					if free then
+						tb.Activated:Connect(function()
+							LobbyR:FireServer({ action = "team", userId = p.UserId })
+						end)
+					end
+				end
 				local b = W.button(row, if busy then "In a match" else "Challenge", UDim2.fromOffset(120, 28), UDim2.new(1, -126, 0, 4), if busy then W.GREY else Color3.fromRGB(200, 120, 40))
 				if not busy then
 					b.Activated:Connect(function()
@@ -119,6 +160,11 @@ function PlayUI.init()
 	sizeB.Activated:Connect(function()
 		challengeSize = challengeSize % #Config.TeamSizes + 1
 		sizeB.Text = `Mode: {challengeSize}v{challengeSize}`
+	end)
+	player:GetAttributeChangedSignal("Mate"):Connect(function()
+		if win.Visible then
+			renderPlayers()
+		end
 	end)
 	Players.PlayerAdded:Connect(function()
 		if win.Visible then
@@ -202,7 +248,9 @@ function PlayUI.init()
 			inviteFrom = inv.fromId
 			inviteExpires = inv.expires or 0
 			local club = if type(inv.club) == "string" and inv.club ~= "" then ` ({inv.club})` else ""
-			inviteText.Text = `⚔️ {inv.fromName}{club} challenges you to a {inv.size}v{inv.size}!`
+			inviteText.Text = if inv.team
+				then `👫 {inv.fromName}{club} wants to team up with you!`
+				else `⚔️ {inv.fromName}{club} challenges you to a {inv.size}v{inv.size}!`
 			inviteF.Visible = true
 			return
 		end
