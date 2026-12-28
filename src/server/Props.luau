@@ -3,7 +3,10 @@
 -- Each entry is placed when its facility is owned and the club has reached its tier.
 -- Club tier grows with the number of facilities owned, so decorations get nicer as the club grows.
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
 
 local Props = {}
 
@@ -17,7 +20,11 @@ export type Entry = {
 	minTier: number?,
 	maxTier: number?,
 	collide: boolean?,
+	boss: string?, -- a cup: only shown once this trophy boss is beaten (Config.Bosses)
 }
+
+-- Set by the server start-up: a player asks to play a trophy boss.
+Props.onBoss = function(_player: Player, _id: string) end
 
 -- Facilities owned -> club tier (1..3).
 Props.TierAt = { 0, 12, 24 }
@@ -60,9 +67,8 @@ Props.List = {
 	{ facility = "SnackKiosk", model = "food/Fries", pos = { 51, 6.25, 35 }, size = 1.3 },
 	{ facility = "SnackKiosk", model = "drinks/SodaCupStriped", pos = { 59, 6.25, 35 }, size = 1.3 },
 	{ facility = "SnackKiosk", model = "food/PopcornCart", pos = { 46, 0, 42 }, yaw = 90, size = 9, minTier = 2, collide = true },
-	{ facility = "BurgerStand", model = "food/HotDogStand", pos = { 73, 0, 14 }, yaw = 180, size = 7, collide = true },
-	{ facility = "BurgerStand", model = "food/BurgerStand", pos = { 77, 0, 1 }, yaw = 90, size = 11, collide = true },
-	{ facility = "BurgerStand", model = "drinks/VendingSoda", pos = { 56, 0, 12 }, yaw = 90, size = 8, minTier = 2, collide = true },
+	{ facility = "BurgerStand", model = "food/HotDogStand", pos = { 76, 0, 14 }, yaw = 180, size = 7, collide = true },
+	{ facility = "BurgerStand", model = "drinks/VendingSoda", pos = { 53.5, 0, 12 }, yaw = 90, size = 8, minTier = 2, collide = true },
 	{ facility = "Fountain", model = "food/PopcornCart", pos = { 28, 0, 68 }, yaw = 90, size = 8, collide = true },
 	{ facility = "SmallStand", model = "drinks/VendingBloxy", pos = { -48, 0, 30 }, yaw = 180, size = 7, collide = true },
 	{ facility = "EastStand", model = "drinks/VendingSoda", pos = { 60, 0, -8 }, yaw = -90, size = 8, minTier = 2, collide = true },
@@ -77,9 +83,9 @@ Props.List = {
 	{ facility = "MerchStall", model = "drinks/VendingSoda", pos = { -66.5, F, 67 }, yaw = -90, size = 6.5, collide = true },
 	{ facility = "MerchStall", model = "merch/ClothingRack", pos = { -77, F, 67 }, yaw = 90, size = 5 },
 	{ facility = "MerchStall", model = "merch/Scarf", pos = { -77, 5.5, 57 }, size = 1.6 },
-	-- dorms chill area (walk-in, back wall at z -98)
-	{ facility = "YouthDorms", model = "vip/Sofa", pos = { 75, F, -92 }, size = 8, maxTier = 2, collide = true },
-	{ facility = "YouthDorms", model = "vip/SofaLuxury", pos = { 75, F, -92 }, size = 8, minTier = 3, collide = true },
+	-- dorms chill area (walk-in, back wall at z -112)
+	{ facility = "YouthDorms", model = "vip/Sofa", pos = { 75, F, -101 }, size = 9, maxTier = 2, collide = true },
+	{ facility = "YouthDorms", model = "vip/SofaLuxury", pos = { 75, F, -101 }, size = 9, minTier = 3, collide = true },
 	-- press conference corner
 	{ facility = "PressBox", model = "press/PressDesk", pos = { 44, 0.4, 96 }, yaw = -90, size = 9, collide = true },
 	{ facility = "PressBox", model = "press/TvCamera", pos = { 39, 0.4, 102 }, yaw = -90, size = 5 },
@@ -114,10 +120,10 @@ Props.List = {
 	{ facility = "Trees", model = "park/TreePack", child = "Pine1", pos = { -82, 0, -112 }, size = 18, minTier = 3 },
 	-- statue: the figure on the plinth
 	{ facility = "ClubStatue", model = "statue/SoccerStatue", pos = { -42, 4, 66 }, size = 9, collide = true },
-	-- trophy room: cups on plinths by the window
-	{ facility = "TrophyRoom", model = "trophies/ChallengeCup", pos = { 56, 3.4, 45.5 }, size = 2.6 },
-	{ facility = "TrophyRoom", model = "trophies/ChampCup", pos = { 62, 3.4, 45.5 }, size = 3.2 },
-	{ facility = "TrophyRoom", model = "boots/Cleat", pos = { 68, 3.4, 45.5 }, size = 2.2 },
+	-- trophy room: the cups are won from the trophy bosses; the plinths start empty
+	{ facility = "TrophyRoom", model = "trophies/ChallengeCup", pos = { 56, 3.4, 45.5 }, size = 2.6, boss = "Wall" },
+	{ facility = "TrophyRoom", model = "trophies/ChampCup", pos = { 62, 3.4, 45.5 }, size = 3.2, boss = "Bolt" },
+	{ facility = "TrophyRoom", model = "boots/GoldenBoot", pos = { 68, 3.4, 45.5 }, size = 2.6, boss = "Titan" },
 	-- car park: cars get better as the club grows (spaces at x=64, z=-45/-35/-25)
 	{ facility = "Parking", model = "cars/CarsPack1", child = "Red Hatchback", pos = { 64, 0.2, -45 }, yaw = 90, size = 9, maxTier = 1, collide = true },
 	{ facility = "Parking", model = "cars/CarsPack1", child = "Blue Sedan", pos = { 64, 0.2, -35 }, yaw = 90, size = 9, maxTier = 2, collide = true },
@@ -189,8 +195,74 @@ local function place(m: Model, cf: CFrame, size: number)
 	m:PivotTo(cf * CFrame.new(0, ext2.Y / 2, 0) * rel)
 end
 
+-- The front of a trophy plinth: whose cup it is, and the button to play that boss.
+local function bossPlinth(folder: Instance, cf: CFrame, id: string, won: boolean, bosses: { [string]: boolean })
+	local boss = Config.Bosses[id]
+	if not boss then
+		return
+	end
+	local open = true
+	for _, other in Config.Bosses do
+		if other.order == boss.order - 1 and not bosses[other.id] then
+			open = false
+		end
+	end
+	local function block(size: Vector3, offset: Vector3, color: Color3): Part
+		local p = Instance.new("Part")
+		p.Anchored = true
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CanTouch = false
+		p.CastShadow = false
+		p.Size = size
+		p.CFrame = cf * CFrame.new(offset)
+		p.Color = color
+		p.Material = Enum.Material.SmoothPlastic
+		p.Parent = folder
+		return p
+	end
+	local plate = block(Vector3.new(3.4, 1.9, 0.2), Vector3.new(0, 2, 1.7), Color3.fromRGB(30, 32, 42))
+	plate.Name = "BossPlate"
+	local sg = Instance.new("SurfaceGui")
+	sg.Face = Enum.NormalId.Back
+	sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	sg.PixelsPerStud = 60
+	sg.LightInfluence = 0
+	local tl = Instance.new("TextLabel")
+	tl.BackgroundTransparency = 1
+	tl.Position = UDim2.fromScale(0.05, 0.06)
+	tl.Size = UDim2.fromScale(0.9, 0.88)
+	tl.Font = Enum.Font.FredokaOne
+	tl.TextScaled = true
+	tl.Text = if won then `🏆 {boss.cup}\nWon from {boss.boss}` elseif open then `{boss.cup}\nBeat {boss.boss}` else `🔒 {boss.cup}\n{boss.boss}`
+	tl.TextColor3 = if won then Color3.fromRGB(255, 215, 80) elseif open then Color3.new(1, 1, 1) else Color3.fromRGB(170, 175, 195)
+	tl.Parent = sg
+	sg.Parent = plate
+	if not won then
+		-- an empty stand with a question mark where the cup will go
+		local ghost = block(Vector3.new(1.7, 2.2, 0.15), Vector3.new(0, 4.9, 0), Color3.fromRGB(30, 32, 42))
+		ghost.Transparency = 1
+		local g2 = sg:Clone()
+		local q = g2:FindFirstChildOfClass("TextLabel") :: TextLabel
+		q.Text = if open then "❔" else "🔒"
+		g2.Parent = ghost
+	end
+	if open then
+		local prompt = Instance.new("ProximityPrompt")
+		prompt.ObjectText = `👑 {boss.boss}`
+		prompt.ActionText = if won then "Play again" else `Play for the {boss.cup}`
+		prompt.HoldDuration = 0.4
+		prompt.MaxActivationDistance = 7
+		prompt.RequiresLineOfSight = false
+		prompt.Parent = plate
+		prompt.Triggered:Connect(function(player: Player)
+			Props.onBoss(player, id)
+		end)
+	end
+end
+
 -- Rebuild all decorations for a plot.
-function Props.build(parent: Instance, at: (x: number, y: number, z: number) -> CFrame, owned: { [string]: boolean }, ownedCount: number)
+function Props.build(parent: Instance, at: (x: number, y: number, z: number) -> CFrame, owned: { [string]: boolean }, ownedCount: number, bosses: { [string]: boolean }?)
 	local old = parent:FindFirstChild("Props")
 	if old then
 		old:Destroy()
@@ -204,6 +276,13 @@ function Props.build(parent: Instance, at: (x: number, y: number, z: number) -> 
 		end
 		if (e.minTier and tier < e.minTier) or (e.maxTier and tier > e.maxTier) then
 			continue
+		end
+		if e.boss then
+			local won = bosses ~= nil and bosses[e.boss] == true
+			bossPlinth(folder, at(e.pos[1], 0, e.pos[3]), e.boss, won, bosses or {})
+			if not won then
+				continue
+			end
 		end
 		local src = source(e.model, e.child)
 		if not src then

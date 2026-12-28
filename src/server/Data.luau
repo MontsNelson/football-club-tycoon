@@ -16,6 +16,7 @@ local TEMPLATE = {
 	Safe = 0, -- earned cash waiting in the Club Safe
 	Owned = { DirtPitch = true } :: { [string]: boolean },
 	Trophies = 0,
+	Bosses = {} :: { [string]: boolean }, -- trophy bosses beaten: their cups stand in the Trophy Room
 	Wins = 0,
 	Draws = 0,
 	Losses = 0,

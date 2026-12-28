@@ -9,6 +9,7 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local World = require(script.World)
 local Data = require(script.Data)
 local Plots = require(script.Plots)
+local Props = require(script.Props)
 local Match = require(script.Match)
 local Club = require(script.Club)
 local Squad = require(script.Squad)
@@ -32,6 +33,8 @@ Match.init({
 	teleportHome = Plots.teleportToSafe,
 })
 Plots.onMatchPad = Match.request
+Props.onBoss = Match.requestBoss
+table.insert(Match.bossWon, Plots.refreshProps)
 Club.init()
 Squad.init()
 Powers.init()
