@@ -163,12 +163,78 @@ local function faceGoal()
 	end)
 end
 
+-- Pranks bought by a player. Can be switched off in the Robux window. The flash is one soft fade, never
+-- a flicker, and it is left out while you play a match so nobody can pay to spoil your shot.
+Effects.pranks = true
+local PRANKS: { [string]: { text: string, color: Color3 } } = {
+	PrankFart = { text = "💨 {name} FARTED!", color = Color3.fromRGB(170, 220, 90) },
+	PrankFlash = { text = "⚡ {name}!", color = Color3.fromRGB(255, 240, 130) },
+	PrankHorn = { text = "📯 {name}!", color = Color3.fromRGB(255, 180, 70) },
+}
+local function prank(msg: any)
+	local def = PRANKS[msg.id]
+	if not Effects.pranks or not def or type(msg.name) ~= "string" then
+		return
+	end
+	local text = string.gsub(def.text, "{name}", function()
+		return msg.name
+	end)
+	local inMatch = player:GetAttribute("InMatch") == true
+	Audio.sfx(msg.id, if inMatch then 0.35 else 0.7)
+	if inMatch then
+		UI.toast(text, "info")
+		return
+	end
+	UI.bigText(text, def.color, 2)
+	if msg.id == "PrankFlash" then
+		local gui = Instance.new("ScreenGui")
+		gui.IgnoreGuiInset = true
+		gui.DisplayOrder = 50
+		gui.ResetOnSpawn = false
+		local f = Instance.new("Frame")
+		f.Size = UDim2.fromScale(1, 1)
+		f.BackgroundColor3 = Color3.new(1, 1, 1)
+		f.BackgroundTransparency = 0.3
+		f.BorderSizePixel = 0
+		f.Active = false
+		f.Parent = gui
+		gui.Parent = player:WaitForChild("PlayerGui")
+		TweenService:Create(f, TweenInfo.new(1.1), { BackgroundTransparency = 1 }):Play()
+		Debris:AddItem(gui, 1.3)
+	elseif msg.id == "PrankFart" then
+		-- a green cloud behind whoever bought it
+		local who = Players:GetPlayerByUserId(msg.userId)
+		local root = who and who.Character and who.Character:FindFirstChild("HumanoidRootPart")
+		if root and root:IsA("BasePart") then
+			local at = Instance.new("Attachment")
+			at.Position = Vector3.new(0, -0.6, 1)
+			at.Parent = root
+			local e = Instance.new("ParticleEmitter")
+			e.Texture = "rbxasset://textures/particles/smoke_main.dds"
+			e.Color = ColorSequence.new(Color3.fromRGB(140, 190, 60))
+			e.Size = NumberSequence.new(1.5, 6)
+			e.Transparency = NumberSequence.new(0.35, 1)
+			e.Lifetime = NumberRange.new(1.5, 2.5)
+			e.Speed = NumberRange.new(3, 7)
+			e.SpreadAngle = Vector2.new(60, 60)
+			e.Rate = 0
+			e.Parent = at
+			e:Emit(35)
+			Debris:AddItem(at, 3)
+		end
+	else
+		Effects.shake(0.4)
+	end
+end
+
 local function onFxImpl(msg: any)
 	if type(msg) ~= "table" then
 		return
 	end
 	local kind = msg.kind
-	if kind == "Confetti" then
+	if kind == "Prank" then
+		prank(msg)
+	elseif kind == "Confetti" then
 		Effects.celebrate()
 	elseif kind == "Goal" then
 		local mine = msg.team == player:GetAttribute("MatchTeam")

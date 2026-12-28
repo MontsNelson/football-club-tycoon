@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Format = require(ReplicatedStorage.Shared.Format)
 local Net = require(ReplicatedStorage.Shared.Net)
 local W = require(script.Parent.Widgets)
+local Effects = require(script.Parent.Effects)
 
 local player = Players.LocalPlayer
 local RobuxR = Net.event("RobuxShop")
@@ -40,7 +41,8 @@ local function row(parent: Instance, order: number, it: any, buttonText: string,
 	return f
 end
 
-local function render()
+local render: () -> ()
+render = function()
 	W.clear(list)
 	if not state then
 		return
@@ -62,7 +64,12 @@ local function render()
 	end
 	i += 1
 	W.text(list, "🛒 ROBUX PACKS & BOOSTS · for your club only, never for match results", UDim2.new(1, -12, 0, 26), UDim2.fromOffset(4, 8), Color3.fromRGB(255, 220, 80), Enum.TextXAlignment.Left).LayoutOrder = i
+	local pranks = {}
 	for _, it in state.products do
+		if it.kind == "prank" then
+			table.insert(pranks, it)
+			continue
+		end
 		i += 1
 		local extra = ""
 		if it.amount then
@@ -80,6 +87,24 @@ local function render()
 				RobuxR:FireServer({ action = "buyProduct", id = it.id })
 			end, extra)
 		end
+	end
+	i += 1
+	local head = Instance.new("Frame")
+	head.BackgroundTransparency = 1
+	head.Size = UDim2.new(1, -12, 0, 34)
+	head.LayoutOrder = i
+	head.Parent = list
+	W.text(head, "😂 PRANKS · for everyone on the server", UDim2.new(1, -210, 0, 26), UDim2.fromOffset(4, 4), Color3.fromRGB(255, 220, 80), Enum.TextXAlignment.Left)
+	local mute = W.button(head, if Effects.pranks then "🔊 Pranks: ON" else "🔇 Pranks: OFF", UDim2.fromOffset(180, 32), UDim2.new(1, -192, 0, 1), if Effects.pranks then W.GREEN else W.GREY)
+	mute.Activated:Connect(function()
+		Effects.pranks = not Effects.pranks
+		render()
+	end)
+	for _, it in pranks do
+		i += 1
+		row(list, i, it, if it.ready then `Buy  R$ {it.robux}` else "Coming soon", if it.ready then W.GREEN else W.GREY, it.ready, function()
+			RobuxR:FireServer({ action = "buyProduct", id = it.id })
+		end)
 	end
 	local layout = list:FindFirstChildOfClass("UIListLayout")
 	if layout then

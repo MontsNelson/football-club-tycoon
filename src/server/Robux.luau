@@ -22,6 +22,7 @@ local Friends = require(script.Parent.Friends)
 local NotifyR = Net.event("Notify")
 local ShopR = Net.event("RobuxShop")
 local StateR = Net.event("RobuxState")
+local FxR = Net.event("Fx")
 
 local Robux = {}
 Robux.onSeasonPass = nil :: ((player: Player) -> boolean)? -- set by Quests; false = already had it
@@ -99,6 +100,27 @@ local function refreshPass(player: Player, def: PassDef)
 	end
 end
 
+---------------------------------------------------------------- pranks
+-- One at a time for the whole server, with a gap, so a flash can never repeat quickly.
+local prankQueue: { { id: string, name: string, userId: number } } = {}
+local prankRunning = false
+local function queuePrank(player: Player, def: ProductDef)
+	table.insert(prankQueue, { id = def.id, name = player.DisplayName, userId = player.UserId })
+	if prankRunning then
+		NotifyR:FireClient(player, { text = `{def.icon} Your {def.name} is next in line!`, kind = "buy" })
+		return
+	end
+	prankRunning = true
+	task.spawn(function()
+		while #prankQueue > 0 do
+			local p = table.remove(prankQueue, 1) :: any
+			FxR:FireAllClients({ kind = "Prank", id = p.id, name = p.name, userId = p.userId })
+			task.wait(Config.Robux.PrankGap)
+		end
+		prankRunning = false
+	end)
+end
+
 ---------------------------------------------------------------- products
 -- Returns false only when the grant could not be applied (Roblox will retry the receipt).
 local function grantProduct(player: Player, d: Data.PlayerData, def: ProductDef): boolean
@@ -111,6 +133,9 @@ local function grantProduct(player: Player, d: Data.PlayerData, def: ProductDef)
 		local minutes = def.minutes or 15
 		d.CashBoostUntil = math.max(d.CashBoostUntil, os.time()) + minutes * 60
 		NotifyR:FireClient(player, { text = `⏫ 2x Cash boost active for {minutes} minutes!`, kind = "buy" })
+		return true
+	elseif def.kind == "prank" then
+		queuePrank(player, def)
 		return true
 	elseif def.kind == "season" then
 		if not Robux.onSeasonPass then

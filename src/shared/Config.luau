@@ -603,6 +603,10 @@ Config.Audio = {
 		Kick = "4458219865", -- soccer ball kick
 		Whistle = "91782795105331", -- game whistle (match start and end)
 		Cheer = "9120974507", -- crowd surge when a goal is scored
+		-- pranks from the Robux shop (Pro Sound Effects, free on the Creator Store)
+		PrankFart = "9114372701",
+		PrankFlash = "9126082854",
+		PrankHorn = "9114075901",
 	},
 }
 
@@ -625,9 +629,14 @@ Config.Robux = {
 		{ id = "CashLarge", name = "Safe Full of Cash", icon = "🏦", robux = 299, productId = 0, kind = "cash", seconds = 5400, minCash = 4000, desc = "Club Cash: 90 minutes of your income." },
 		{ id = "Boost15", name = "2x Cash Boost (15 min)", icon = "⏫", robux = 39, productId = 0, kind = "boost", minutes = 15, desc = "Earn 2x Cash from your club for 15 minutes. Stacks with the 2x Cash pass." },
 		{ id = "SeasonPass", name = "Season Pass", icon = "⭐", robux = 199, productId = 0, kind = "season", seconds = 1800, desc = "This season only (28 days): the paid reward track and +25% club coins. No extra power in matches." },
+		-- Pranks: a sound and a small effect for everyone on the server. They never touch a match.
+		{ id = "PrankFart", name = "Giant Fart", icon = "💨", robux = 10, productId = 0, kind = "prank", desc = "Everyone on the server hears it... and sees it was you." },
+		{ id = "PrankFlash", name = "Thunder Flash", icon = "⚡", robux = 15, productId = 0, kind = "prank", desc = "A flash and a thunderclap for the whole server." },
+		{ id = "PrankHorn", name = "Mega Horn", icon = "📯", robux = 10, productId = 0, kind = "prank", desc = "Blast a giant horn at the whole server." },
 		{ id = "StarterPack", name = "Starter Pack", icon = "🎁", robux = 99, productId = 0, kind = "starter", seconds = 3600, minCash = 1500, minutes = 30, desc = "One-time pack: 1 hour of your income in Cash + a 30-minute 2x Cash boost." },
 	},
 	AutoCollectSeconds = 15,
+	PrankGap = 5, -- seconds between two pranks on a server (the rest wait their turn)
 }
 
 return Config
