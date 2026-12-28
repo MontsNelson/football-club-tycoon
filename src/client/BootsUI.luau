@@ -98,7 +98,7 @@ local function render()
 end
 
 function BootsUI.init()
-	local _, win = W.window("Boots", "👟 FOOTBALL BOOTS", 620, 480)
+	local _, win = W.window("Boots", "👟 FOOTBALL BOOTS", 620, 480, 380)
 	list = Instance.new("ScrollingFrame")
 	list.Size = UDim2.new(1, -24, 1, -96)
 	list.Position = UDim2.fromOffset(12, 58)

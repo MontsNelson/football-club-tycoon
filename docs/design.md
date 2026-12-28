@@ -30,7 +30,7 @@ Join → claim plot → buy pads (Cash) → facilities + footballers earn Cash/s
 - **Cash** (main, sold in cash packs), **Scout Tokens** (earned only, never sold), **Trophies** (from matches; for leaderboards/unlocks), **Skill Points** (from training facilities; upgrade powers & footballers).
 - Income sources: ticket booth, kiosks, fan shop (passive), footballers ($/s each by rarity & level), matches.
 - Collect: cash goes into the **Club Safe**; walk on it or tap "Collect" (Auto-Collect pass collects for you).
-- **Offline earnings:** 25% rate, max 8 h, claimed on join with a popup.
+- **No offline earnings:** the club only earns while you play (owner decision, 28 December 2026).
 - Prices grow ~×1.35 per step; tuned so Division 5 → Promotion ≈ 45–60 min for a new player.
 
 ## 6. Footballers (collection)
@@ -104,7 +104,7 @@ MVP ships **Fire Shot** only. Each power has VFX, sound, camera shake/FOV pulse,
 Rules: honest prices, no fake discounts, no FOMO-locked gameplay, Scout Tokens never sold.
 
 ## 13. Retention
-Daily login streak (day 7 prize shown from day 1), daily & weekly quests, codes (social links only via allowed Roblox settings), group join reward, friend-join bonus, **Cup Weekend** events (special trophy, temporary Mythic footballer earnable by play), weekly small updates, offline earnings.
+Daily login streak (day 7 prize shown from day 1), daily & weekly quests, codes (social links only via allowed Roblox settings), group join reward, friend-join bonus, **Cup Weekend** events (special trophy, temporary Mythic footballer earnable by play), weekly small updates.
 
 ## 14. Feel & presentation
 - Art style: **TBD by owner** (recommend bright low-poly/cartoony: reads well on mobile, cheap on performance).

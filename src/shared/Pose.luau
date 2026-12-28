@@ -3,7 +3,8 @@
 -- Works on R15 rigs with AnimationConstraint joints and on classic Motor6D rigs (R15 or R6 fallback).
 -- Each joint's Transform is written in a PreSimulation handler, as Roblox recommends for poses,
 -- so the pose layers on top of the Animator's frame and never accumulates.
--- CPU rigs are posed by the server (replicates to everyone); your own avatar by your client.
+-- Joint transforms do not replicate, so on the server play() only marks the rig (attribute "Pose") and
+-- every client plays it on its own screen (NpcAnim). Your own avatar is posed by your client.
 
 local RunService = game:GetService("RunService")
 
@@ -151,6 +152,7 @@ type Active = {
 
 local active: { [Model]: Active } = {}
 local conn: RBXScriptConnection? = nil
+local poseCount = 0
 
 local function step()
 	local now = os.clock()
@@ -189,6 +191,11 @@ function Pose.play(model: Model?, kind: string)
 	end
 	local duration = DURATION[kind]
 	if not duration then
+		return
+	end
+	if RunService:IsServer() then
+		poseCount += 1
+		model:SetAttribute("Pose", `{kind}:{poseCount}`)
 		return
 	end
 	local wanted: { [string]: boolean } = {}

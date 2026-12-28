@@ -38,7 +38,7 @@ local function bar(parent: Instance, size: UDim2, pos: UDim2, share: number, col
 end
 
 function QuestsUI.init()
-	local _, win = W.window("Quests", "📋 QUESTS & SEASON", 600, 460)
+	local _, win = W.window("Quests", "📋 QUESTS & SEASON", 600, 460, 390)
 	local questTab = W.button(win, "Today's quests", UDim2.fromOffset(200, 34), UDim2.new(0.5, -206, 0, 56), W.BLUE)
 	local seasonTab = W.button(win, "Season pass", UDim2.fromOffset(200, 34), UDim2.new(0.5, 6, 0, 56), W.GREY)
 

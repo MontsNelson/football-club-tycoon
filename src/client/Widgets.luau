@@ -62,8 +62,29 @@ function Widgets.clear(parent: Instance)
 	end
 end
 
+-- Keeps a centered window inside the usable screen (gui.AbsoluteSize already leaves out the top bar and notch).
+function Widgets.fit(gui: ScreenGui, win: Frame, w: number, h: number, minH: number?)
+	local scale = win:FindFirstChildOfClass("UIScale") or Instance.new("UIScale")
+	scale.Parent = win
+	local low = math.min(minH or h, h)
+	local function apply()
+		local v = gui.AbsoluteSize
+		if v.X < 50 or v.Y < 50 then
+			return
+		end
+		local room = v.Y - 14
+		local k = math.min(1, (v.X - 20) / w, room / low)
+		scale.Scale = k
+		win.Size = UDim2.fromOffset(w, math.clamp(room / k, low, h))
+	end
+	apply()
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(apply)
+end
+
 -- A centered window with a title and an X button that fits any screen size.
-function Widgets.window(name: string, title: string, w: number, h: number): (ScreenGui, Frame)
+-- minH: the shortest the window can get. On a phone it gets shorter first and only then smaller, so text
+-- and buttons stay big enough to read and tap (lists inside scroll).
+function Widgets.window(name: string, title: string, w: number, h: number, minH: number?): (ScreenGui, Frame)
 	local player = Players.LocalPlayer
 	local gui = Instance.new("ScreenGui")
 	gui.Name = name
@@ -72,21 +93,14 @@ function Widgets.window(name: string, title: string, w: number, h: number): (Scr
 	gui.Parent = player:WaitForChild("PlayerGui")
 	local win = Instance.new("Frame")
 	win.AnchorPoint = Vector2.new(0.5, 0.5)
-	win.Position = UDim2.fromScale(0.5, 0.52)
+	win.Position = UDim2.fromScale(0.5, 0.5)
 	win.Size = UDim2.fromOffset(w, h)
 	win.BackgroundColor3 = Color3.fromRGB(32, 36, 54)
 	win.Visible = false
 	win.Parent = gui
 	Widgets.corner(win, 18)
 	Widgets.stroke(win, 3)
-	local scale = Instance.new("UIScale")
-	scale.Parent = win
-	local function fit()
-		local v = workspace.CurrentCamera.ViewportSize
-		scale.Scale = math.min(1, (v.X - 20) / w, (v.Y - 60) / h)
-	end
-	fit()
-	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(fit)
+	Widgets.fit(gui, win, w, h, minH)
 	Widgets.text(win, title, UDim2.new(1, -120, 0, 36), UDim2.fromOffset(60, 12), Color3.fromRGB(255, 220, 80))
 	local closeB = Widgets.button(win, "X", UDim2.fromOffset(40, 40), UDim2.new(1, -50, 0, 10), Color3.fromRGB(200, 80, 80))
 	closeB.Activated:Connect(function()

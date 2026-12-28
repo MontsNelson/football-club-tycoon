@@ -106,7 +106,7 @@ local function send(wear: boolean)
 end
 
 function KitsUI.init()
-	local _, w = W.window("Kits", "👕 CLUB KITS", W_, H_)
+	local _, w = W.window("Kits", "👕 CLUB KITS", W_, H_, 478)
 	win = w
 
 	tabsHolder = Instance.new("Frame")

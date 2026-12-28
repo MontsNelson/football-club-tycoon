@@ -11,6 +11,7 @@ local Format = require(ReplicatedStorage.Shared.Format)
 local Net = require(ReplicatedStorage.Shared.Net)
 local UI = require(script.Parent.UI)
 local Effects = require(script.Parent.Effects)
+local Widgets = require(script.Parent.Widgets)
 
 local player = Players.LocalPlayer
 local SquadR = Net.event("Squad")
@@ -248,21 +249,14 @@ function SquadUI.init()
 
 	window = Instance.new("Frame")
 	window.AnchorPoint = Vector2.new(0.5, 0.5)
-	window.Position = UDim2.fromScale(0.5, 0.52)
+	window.Position = UDim2.fromScale(0.5, 0.5)
 	window.Size = UDim2.fromOffset(W, H)
 	window.BackgroundColor3 = Color3.fromRGB(32, 36, 54)
 	window.Visible = false
 	window.Parent = gui
 	corner(window, 18)
 	stroke(window, 3)
-	local scale = Instance.new("UIScale")
-	scale.Parent = window
-	local function fit()
-		local v = workspace.CurrentCamera.ViewportSize
-		scale.Scale = math.min(1, (v.X - 20) / W, (v.Y - 60) / H)
-	end
-	fit()
-	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(fit)
+	Widgets.fit(gui, window, W, H, 400)
 
 	local closeB = button(window, "X", UDim2.fromOffset(40, 40), UDim2.new(1, -50, 0, 10), Color3.fromRGB(200, 80, 80))
 	closeB.Activated:Connect(function()
@@ -363,6 +357,7 @@ function SquadUI.init()
 		SquadR:FireServer({ action = "state" })
 	end)
 	hudTokens = text(hud, "🎟️ 0", UDim2.fromOffset(96, 28), UDim2.new(0, 10, 0.45, 86), Color3.fromRGB(255, 220, 90))
+	hudTokens.Name = "Tokens"
 	hudTokens.BackgroundTransparency = 0.25
 	hudTokens:SetAttribute("HudMenu", true)
 	hudTokens.BackgroundColor3 = Color3.fromRGB(30, 32, 48)

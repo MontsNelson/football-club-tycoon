@@ -13,8 +13,11 @@ Config.Creators = {} :: { [number]: boolean }
 Config.MaxPlots = 8
 Config.PlotRingRadius = 330
 Config.StartCash = 15 -- enough to buy the first pad right away
-Config.OfflineRate = 0.25 -- share of normal income earned while away
-Config.OfflineMaxSeconds = 8 * 3600
+-- Club reset: needs Stadium Finish. Buildings and coins start again; each reset adds this much income for good.
+Config.Rebirth = { bonus = 0.2, max = 10 } -- 20% more per reset, up to x3
+function Config.rebirthMult(n: number): number
+	return 1 + Config.Rebirth.bonus * math.clamp(n, 0, Config.Rebirth.max)
+end
 Config.SafeCollectRange = 14
 
 export type PadDef = {

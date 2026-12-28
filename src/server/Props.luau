@@ -59,7 +59,7 @@ Props.List = {
 	{ facility = "SnackKiosk", model = "drinks/SodaCupRed", pos = { 53, 6.25, 35 }, size = 1.4 },
 	{ facility = "SnackKiosk", model = "food/Fries", pos = { 51, 6.25, 35 }, size = 1.3 },
 	{ facility = "SnackKiosk", model = "drinks/SodaCupStriped", pos = { 59, 6.25, 35 }, size = 1.3 },
-	{ facility = "SnackKiosk", model = "food/PopcornCart", pos = { 46, 0, 42 }, yaw = 90, size = 9, minTier = 2, collide = true },
+	{ facility = "SnackKiosk", model = "food/PopcornCart", pos = { 66, 0, 38 }, yaw = 90, size = 9, minTier = 2, collide = true },
 	{ facility = "BurgerStand", model = "food/HotDogStand", pos = { 73, 0, 14 }, yaw = 180, size = 7, collide = true },
 	{ facility = "BurgerStand", model = "food/BurgerStand", pos = { 77, 0, 1 }, yaw = 90, size = 11, collide = true },
 	{ facility = "BurgerStand", model = "drinks/VendingSoda", pos = { 56, 0, 12 }, yaw = 90, size = 8, minTier = 2, collide = true },

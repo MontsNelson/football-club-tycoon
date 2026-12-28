@@ -22,6 +22,15 @@ local ShopUI = require(script.ShopUI)
 local KitsUI = require(script.KitsUI)
 local RobuxUI = require(script.RobuxUI)
 local QuestsUI = require(script.QuestsUI)
+local RebirthUI = require(script.RebirthUI)
+local NpcAnim = require(script.NpcAnim)
+local Device = require(script.Device)
+local PhoneHud = require(script.PhoneHud)
+
+-- phones: wait for the real screen size, the windows are laid out for it
+while Device.isTouch() and workspace.CurrentCamera.ViewportSize.X <= 1 do
+	task.wait()
+end
 
 UI.init()
 Audio.init()
@@ -39,6 +48,9 @@ ShopUI.init()
 KitsUI.init()
 RobuxUI.init()
 QuestsUI.init()
+RebirthUI.init()
+NpcAnim.init()
+PhoneHud.init() -- last: it rearranges the buttons made above
 
 -- Hide the menu buttons on the left while playing a match.
 local function updateHudMenu()
@@ -86,6 +98,10 @@ do
 	lbl.TextScaled = true
 	lbl.Visible = false
 	lbl.Parent = gg
+	Device.onPhone(function()
+		lbl.Position = UDim2.new(0.5, 0, 0, 70)
+		lbl.Size = UDim2.fromOffset(170, 24)
+	end)
 	local c = Instance.new("UICorner")
 	c.CornerRadius = UDim.new(0, 10)
 	c.Parent = lbl

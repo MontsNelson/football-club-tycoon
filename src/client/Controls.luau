@@ -13,6 +13,8 @@ local Pose = require(ReplicatedStorage.Shared.Pose)
 local UI = require(script.Parent.UI)
 local Effects = require(script.Parent.Effects)
 local Audio = require(script.Parent.Audio)
+local Device = require(script.Parent.Device)
+local TouchPad = require(script.Parent.TouchPad)
 
 local player = Players.LocalPlayer
 local A = Config.Arena
@@ -40,6 +42,7 @@ local tackleReadyAt = 0
 local dribbleReadyAt = 0
 local spin = 0
 local matchBound = false
+local touch = Device.isTouch() -- phones and tablets use our own buttons (TouchPad)
 
 local function charParts(): (Humanoid?, BasePart?)
 	local c = player.Character
@@ -280,12 +283,16 @@ local function bindMatch(on: boolean)
 		return
 	end
 	matchBound = on
+	for _, n in { "KICK", "PASS", "TACKLE", "DRIBBLE", "POWER" } do
+		TouchPad.show(n, on)
+	end
+	TouchPad.setText("POWER", equipped().icon)
 	if on then
-		ContextActionService:BindAction("FP_Kick", onKick, true, Enum.UserInputType.MouseButton1, Enum.KeyCode.ButtonR2)
-		ContextActionService:BindAction("FP_Tackle", onTackle, true, Enum.KeyCode.E, Enum.KeyCode.ButtonB)
-		ContextActionService:BindAction("FP_Dribble", onDribble, true, Enum.KeyCode.Q, Enum.KeyCode.ButtonX)
-		ContextActionService:BindAction("FP_Power", onPower, true, Enum.KeyCode.F, Enum.KeyCode.ButtonY)
-		ContextActionService:BindAction("FP_Pass", onPass, true, Enum.KeyCode.R, Enum.KeyCode.ButtonL1)
+		ContextActionService:BindAction("FP_Kick", onKick, not touch, Enum.UserInputType.MouseButton1, Enum.KeyCode.ButtonR2)
+		ContextActionService:BindAction("FP_Tackle", onTackle, not touch, Enum.KeyCode.E, Enum.KeyCode.ButtonB)
+		ContextActionService:BindAction("FP_Dribble", onDribble, not touch, Enum.KeyCode.Q, Enum.KeyCode.ButtonX)
+		ContextActionService:BindAction("FP_Power", onPower, not touch, Enum.KeyCode.F, Enum.KeyCode.ButtonY)
+		ContextActionService:BindAction("FP_Pass", onPass, not touch, Enum.KeyCode.R, Enum.KeyCode.ButtonL1)
 		ContextActionService:SetTitle("FP_Pass", "PASS")
 		ContextActionService:SetPosition("FP_Pass", UDim2.new(0.5, 0, -0.1, 0))
 		ContextActionService:SetTitle("FP_Kick", "KICK")
@@ -305,6 +312,11 @@ local function bindMatch(on: boolean)
 	end
 end
 
+local function setSprint(on: boolean)
+	sprintHeld = on
+	TouchPad.setOn("SPRINT", on)
+end
+
 ---------------------------------------------------------------- per frame
 local function step(dt: number)
 	local hum, root = charParts()
@@ -321,6 +333,9 @@ local function step(dt: number)
 		local saver = player:GetAttribute("TrainStamina")
 		local keep = if inMatch and type(saver) == "number" then 1 - math.clamp(saver, 0, 70) / 100 else 1
 		stamina -= M.StaminaDrain * dt * keep
+		if touch and stamina <= 0.02 then
+			setSprint(false) -- the switch turns itself off when you run out
+		end
 	else
 		stamina = math.min(1, stamina + M.StaminaRegen * dt)
 	end
@@ -383,12 +398,27 @@ local function step(dt: number)
 	if left > 0 then
 		UI.setPower(`{def.icon} {def.name}  {math.ceil(left)}s`, false)
 	else
-		UI.setPower(`[F] {def.icon} {def.name} READY`, true)
+		UI.setPower(`{if touch then "" else "[F] "}{def.icon} {def.name} READY`, true)
 	end
 end
 
 function Controls.init()
-	ContextActionService:BindAction("FP_Sprint", onSprint, true, Enum.KeyCode.LeftShift, Enum.KeyCode.ButtonL3)
+	if touch then
+		TouchPad.init({
+			KICK = onKick,
+			PASS = onPass,
+			TACKLE = onTackle,
+			DRIBBLE = onDribble,
+			POWER = onPower,
+			SPRINT = function(_, state)
+				if state == Enum.UserInputState.Begin then
+					setSprint(not sprintHeld)
+				end
+			end,
+		})
+		TouchPad.show("SPRINT", true)
+	end
+	ContextActionService:BindAction("FP_Sprint", onSprint, not touch, Enum.KeyCode.LeftShift, Enum.KeyCode.ButtonL3)
 	ContextActionService:SetTitle("FP_Sprint", "SPRINT")
 	ContextActionService:SetPosition("FP_Sprint", UDim2.new(-0.45, 0, 0.6, 0))
 	bindMatch(player:GetAttribute("InMatch") == true)

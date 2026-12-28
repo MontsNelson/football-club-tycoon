@@ -21,7 +21,7 @@ rojo serve                           # live sync into Studio with the Rojo plugi
 Third-party: ProfileStore (Apache-2.0) in `src/server/Vendor`, license in `third_party/`.
 
 ## MVP status (Milestone 1)
-- 8 plot slots around a central arena; 12 buy pads (first buy in seconds), passive income into the Club Safe, offline earnings (25%, max 8 h)
+- 8 plot slots around a central arena; 12 buy pads (first buy in seconds), passive income into the Club Safe (only while you play)
 - Saving with ProfileStore (session locking, autosave)
 - 1v1 vs CPU rival club: charged kick with auto-aim, tackle, dribble burst, sprint with stamina, Fire Shot power, beatable keepers
 - PC / controller / mobile buttons
@@ -83,7 +83,7 @@ Third-party: ProfileStore (Apache-2.0) in `src/server/Vendor`, license in `third
 - **Materials & props**: Brick, Concrete, Marble, Plaster, WoodPlanks, Metal, Asphalt and Fabric on stands, rooms, kiosk, bus, gates, screens and statue. New free Toolbox props: BurgerStand model, popcorn cart on the plaza, fries and striped soda cup on the snack counter.
 - **Dribble & tackle animations** (`src/shared/Pose.luau`): procedural poses written to joint `Transform` in PreSimulation — works with AnimationConstraint joints (R15) and Motor6D (R6 fallback). Q = quick 360 spin, F (Tornado Dribble) = double spin, E = slide tackle; CPU players play the slide when they tackle.
 - **Music & sounds** (`src/client/Audio.luau`, `Config.Audio`): free Creator Store audio via Roblox AudioPlayer objects — club playlist on your plot, match playlist plus looping stadium crowd in matches, kick / whistle / goal cheer effects. Swap any ID in `Config.Audio`.
-- **Robux shop code (M5)**: `Config.Robux` lists game passes and developer products with suggested Robux prices and IDs at 0 (shown as "Coming soon" until the owner creates them). `src/server/Robux.luau` handles ProcessReceipt (cash packs, 2x Cash boost, one-time Starter Pack, PurchaseIds idempotency), game pass ownership, 2x Cash multiplier (safe income, offline earnings, match cash, ticket sales — never match results) and Auto-Collect. Client window: `src/client/RobuxUI.luau` (🛒 Robux button).
+- **Robux shop code (M5)**: `Config.Robux` lists game passes and developer products with suggested Robux prices and IDs at 0 (shown as "Coming soon" until the owner creates them). `src/server/Robux.luau` handles ProcessReceipt (cash packs, 2x Cash boost, one-time Starter Pack, PurchaseIds idempotency), game pass ownership, 2x Cash multiplier (safe income, match cash, ticket sales — never match results) and Auto-Collect. Client window: `src/client/RobuxUI.luau` (🛒 Robux button).
 - **Publishing**: see `docs/publish-checklist.md`.
 
 ## Round 6: stadium upgrade (branch `stadium-upgrade`)
@@ -106,6 +106,15 @@ Play-tested in Studio on 22 December 2026 (Rounds 6 to 8): no script errors. Tri
 - **Friend bonus** (`Friends.luau`, `Config.FriendCash`): Roblox friends on the same server earn more club coins: 1.5x with one, 1.75x with two, 2x with three. More than three add nothing. It stacks with the other coin boosts.
 - **Mates**: in the Play window, "Team up" with another player. While you have a mate, any 2v2 or bigger (CPU, Quick Match or challenge) puts you both on the same team, so two pairs can play each other. `src/shared/Teams.luau` keeps mates together in Quick Match. "Invite friends" opens Roblox's own invite window.
 - Check with 2 to 4 test players (Studio's local server test): team up, 2v2 vs CPU, pair vs pair, cancelling, and a mate leaving mid-match. Friendship can only be checked in a published game with real accounts.
+
+### Round 9: phone, stairs, reset, running players (branch `phone-stairs-reset`)
+**Merge the `trophy-bosses` work (28 December, on Monty's PC in `build/trophy-bosses.patch`) before publishing: this branch started from `stadium-upgrade` and does not have the bosses.**
+- **Phone** (`Device`, `TouchPad`, `PhoneHud`): one Menu button instead of the left column, own match buttons around the jump button, Sprint is a switch, windows get shorter before they get smaller, Play has two tabs, the club creator is side by side.
+- **No money while away**: the club only earns while you play.
+- **Club reset** (`RebirthUI`, `Plots.rebirth`, `Config.Rebirth`): needs Stadium Finish. Buildings, coins and the safe start again; +20% income for good each time, up to 10 times.
+- **Corner staircases** (`Builders.luau`): round stairs in three corners up to every tier, from stadium level 2.
+- **Computer players run, walk and tackle** (`NpcAnim`): each client plays Roblox's default animations; the server only marks moves with the "Pose" attribute.
+- Not tried in Roblox yet. Check: a real phone, a match with NPCs, the stairs, and a reset with a throwaway save.
 
 Check first in Studio: players' bodies and hair, players' height off the ground, the knee slide, pads not hidden by buildings, building signs not covered, and speed on a phone with several clubs built.
 

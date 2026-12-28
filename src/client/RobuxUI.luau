@@ -88,7 +88,7 @@ local function render()
 end
 
 function RobuxUI.init()
-	local _, win = W.window("RobuxShop", "🛒 ROBUX SHOP", 660, 560)
+	local _, win = W.window("RobuxShop", "🛒 ROBUX SHOP", 660, 560, 390)
 	list = Instance.new("ScrollingFrame")
 	list.Size = UDim2.new(1, -24, 1, -112)
 	list.Position = UDim2.fromOffset(12, 56)

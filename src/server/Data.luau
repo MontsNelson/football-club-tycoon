@@ -54,6 +54,7 @@ local TEMPLATE = {
 	MarketBought = { Rotation = 0, Ids = {} :: { [string]: boolean } },
 	AcademyAt = 0, -- os.time() when the next youth player is ready (0 = not started)
 	LastOnline = 0,
+	Rebirths = 0, -- club resets done (each one adds income for good)
 	PurchaseIds = {} :: { [string]: boolean }, -- ProcessReceipt idempotency (M5)
 	Passes = {} :: { [string]: boolean }, -- owned Robux passes (checked with Roblox on every join)
 	CashBoostUntil = 0, -- os.time() when the 2x Cash boost from the Robux shop ends
@@ -229,7 +230,7 @@ function Data.init()
 	end
 	Players.PlayerAdded:Connect(onPlayerAdded)
 	Players.PlayerRemoving:Connect(onPlayerRemoving)
-	-- Keep LastOnline fresh so a server crash still gives fair offline earnings.
+	-- Keep LastOnline fresh, also if a server crashes. (Clubs earn nothing while the player is away.)
 	task.spawn(function()
 		while true do
 			task.wait(60)

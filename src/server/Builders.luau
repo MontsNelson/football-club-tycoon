@@ -989,6 +989,116 @@ local function tierBase(k: number): number
 	return 16.5 + (k - 1) * 14.5
 end
 
+-- Round staircases in three corners (the locker room fills the south-west one). Each winds around a round
+-- core that hides the corner tower, with a landing and two walkways per tier. Every stand is reached by one.
+-- Which end of each stand (local z, -1 or 1) has a doorway:
+local STAIR_DOORS: { [string]: { [number]: boolean } } = {
+	West = { [1] = true },
+	East = { [-1] = true, [1] = true },
+	North = { [-1] = true, [1] = true },
+	South = { [-1] = true },
+}
+local STAIR_IN, STAIR_OUT = 4.9, 9.2
+local LAND_FROM, LAND_TO = 10, 110 -- degrees; 0 = along the end stand, 90 = towards the side stand
+
+local function landingY(k: number): number
+	return tierBase(k) + 4.7 -- level with row 2 of the tier
+end
+
+-- Corner coordinates: a = towards the middle of the end stand, b = towards the pitch.
+local function cornerAt(at: At, sx: number, sz: number): (a: number, b: number, y: number) -> CFrame
+	local cz = if sz < 0 then NORTH_EDGE - 15 else SOUTH_EDGE + 19
+	return function(a: number, b: number, y: number): CFrame
+		return at(sx * (40 - a), y, cz - sz * b)
+	end
+end
+
+local function stairs(m: Model, at: At, theme: Theme, sx: number, sz: number, k: number)
+	local p = cornerAt(at, sx, sz)
+	local endB = if sz < 0 then 4.6 else 8.6 -- where the end stand's walkway leaves
+	local top = landingY(k)
+	local from = if k == 1 then 0 else landingY(k - 1)
+	-- a box at this angle whose local X points outward
+	local function polar(deg: number, radius: number, y: number): CFrame
+		local t = math.rad(deg)
+		local yaw = math.atan2(sz * math.sin(t), -sx * math.cos(t))
+		return p(math.cos(t) * radius, math.sin(t) * radius, y) * CFrame.Angles(0, yaw, 0)
+	end
+	local function sector(deg: number, width: number, y: number, color: Color3, rail: string?)
+		local long = 2 * STAIR_OUT * math.tan(math.rad(width / 2)) + 0.3
+		Build.part(m, Vector3.new(STAIR_OUT - STAIR_IN + 0.4, 0.9, long), polar(deg, (STAIR_OUT + STAIR_IN) / 2 - 0.2, y - 0.45), color, { material = Enum.Material.DiamondPlate })
+		if rail then
+			Build.part(m, Vector3.new(0.2, 3, long), polar(deg, STAIR_OUT - 0.1, y + 1.5), C.Glass, { transparency = 0.55, name = rail })
+			Build.part(m, Vector3.new(0.35, 0.3, long), polar(deg, STAIR_OUT - 0.1, y + 3.1), theme.primary, { material = Enum.Material.Metal, collide = false, name = rail })
+		end
+	end
+	-- steps
+	local n = if k == 1 then 24 else 16
+	local first = if k == 1 then LAND_FROM - n * 15.5 else LAND_TO
+	local last = if k == 1 then LAND_FROM else LAND_FROM + 360
+	local wide = (last - first) / n
+	for i = 1, n do
+		sector(first + (i - 0.5) * wide, wide, from + (top - from) * i / (n + 1), if i % 2 == 0 then METAL else METAL:Lerp(C.Dark, 0.12), "StairRail")
+	end
+	-- landing: open where the walkways leave
+	for i = 0, 7 do
+		local w = (LAND_TO - LAND_FROM) / 8
+		local deg = LAND_FROM + (i + 0.5) * w
+		local a, b = math.cos(math.rad(deg)) * STAIR_OUT, math.sin(math.rad(deg)) * STAIR_OUT
+		local rail: string? = "StairRail"
+		if math.abs(a - 0.6) < 2.6 then
+			rail = nil
+		elseif math.abs(b - endB) < 2.6 then
+			rail = "EndRail" -- removed when the end stand's walkway is built
+		end
+		sector(deg, w, top - 0.03, METAL, rail)
+	end
+	-- the round core, with rings in the club colours
+	local low, high = if k == 1 then 0 else landingY(k - 1) + 7, top + 7
+	Build.part(m, Vector3.new(high - low, STAIR_IN * 2, STAIR_IN * 2), p(0, 0, (low + high) / 2) * CFrame.Angles(0, 0, math.pi / 2), CLAD, { shape = Enum.PartType.Cylinder, material = Enum.Material.Metal })
+	for i, y in { high - 0.6, high - 2 } do
+		Build.part(m, Vector3.new(0.7, STAIR_IN * 2 + 0.2, STAIR_IN * 2 + 0.2), p(0, 0, y) * CFrame.Angles(0, 0, math.pi / 2), if i == 1 then theme.primary else theme.secondary, { shape = Enum.PartType.Cylinder, material = Enum.Material.Metal, collide = false })
+	end
+	-- walkway to the side stand (West or East)
+	local far = if sz < 0 then 15 else 19
+	Build.part(m, Vector3.new(3.4, 0.9, far - 8), p(0.6, (far + 8) / 2, top - 0.45), METAL, { material = Enum.Material.DiamondPlate })
+	for _, a in { -1.1, 2.3 } do
+		local start = math.sqrt(STAIR_OUT ^ 2 - a * a)
+		Build.part(m, Vector3.new(0.2, 3, far - start), p(a, (far + start) / 2, top + 1.5), C.Glass, { transparency = 0.55 })
+	end
+	if k == 1 then
+		local mark = Build.part(m, Vector3.new(1, 1, 1), polar(first - 8, 7, 4), C.White, { transparency = 1, collide = false })
+		Build.billboard(mark, "⬆ UPPER STANDS", 2, nil, 24)
+	end
+end
+
+-- Walkways from the landings of tier k to the North and South stands. `built` = the models with those stairs.
+local function endWalkways(m: Model, at: At, k: number, built: { string })
+	for _, c in { { -1, -1 }, { 1, -1 }, { 1, 1 } } do
+		local p = cornerAt(at, c[1], c[2])
+		local b0 = if c[2] < 0 then 4.6 else 8.6
+		local top = landingY(k)
+		local near = if c[2] < 0 then 5.5 else 2.4 -- overlaps the round landing
+		Build.part(m, Vector3.new(12 - near, 0.9, 3.4), p((12 + near) / 2, b0, top - 0.46), METAL, { material = Enum.Material.DiamondPlate })
+		for _, b in { b0 - 1.7, b0 + 1.7 } do
+			local start = math.sqrt(math.max(0, STAIR_OUT ^ 2 - b * b))
+			local from = math.max(start, near)
+			Build.part(m, Vector3.new(12 - from, 3, 0.2), p((12 + from) / 2, b, top + 1.5), C.Glass, { transparency = 0.55 })
+		end
+	end
+	local plot = m.Parent
+	for _, name in built do
+		local other = plot and plot:FindFirstChild(name)
+		if other then
+			for _, r in other:GetChildren() do
+				if r.Name == "EndRail" then
+					r:Destroy()
+				end
+			end
+		end
+	end
+end
+
 -- Upper tier k (1 = second deck, 2 = third, 3 = fourth) on one side.
 local function upperTier(m: Model, at: At, theme: Theme, side: string, k: number)
 	local s = STANDS[side]
@@ -1000,14 +1110,28 @@ local function upperTier(m: Model, at: At, theme: Theme, side: string, k: number
 		local h = 1.5 + row * 1.6
 		Build.part(m, Vector3.new(3.2, h, s.length), f(x, base + h / 2, 0), C.Concrete, { material = Enum.Material.Concrete })
 		for i = 0, seats - 1 do
+			if i == 0 or i == seats - 1 then
+				continue -- aisle at each end, to walk up from the stairs
+			end
 			local z = -s.length / 2 + 3 + i * (s.length - 6) / math.max(1, seats - 1)
 			local col = if row == 3 then theme.secondary else seatShade(theme.primary, if i % 2 == 0 then 0.05 * k else 0.05 * k + 0.12)
 			seat(m, Vector3.new(2, 1, 3.5), f(x - 0.4, base + h + 0.5, z) * SEAT_ROT, col)
 		end
 	end
 	Build.part(m, Vector3.new(1, 13, s.length), f(20, base + 6.5, 0), CLAD, { material = Enum.Material.Metal })
-	for _, z in { -s.length / 2 + 0.5, s.length / 2 - 0.5 } do -- end walls: glass with a metal frame
-		Build.part(m, Vector3.new(21, 13, 1), f(10, base + 6.5, z), C.Glass, { transparency = 0.5 })
+	for _, e in { -1, 1 } do -- end walls: glass with a metal frame
+		local z = e * (s.length / 2 - 0.5)
+		if STAIR_DOORS[side][e] then
+			-- a doorway onto row 2, where the corner staircase arrives
+			Build.part(m, Vector3.new(6.3, 13, 1), f(2.65, base + 6.5, z), C.Glass, { transparency = 0.5 })
+			Build.part(m, Vector3.new(11.5, 13, 1), f(14.75, base + 6.5, z), C.Glass, { transparency = 0.5 })
+			Build.part(m, Vector3.new(3.2, 1.8, 1), f(7.4, base + 12.1, z), theme.primary, { material = Enum.Material.Metal })
+		else
+			Build.part(m, Vector3.new(21, 13, 1), f(10, base + 6.5, z), C.Glass, { transparency = 0.5 })
+		end
+		for row = 1, 5 do -- half steps up the aisle
+			Build.part(m, Vector3.new(1, 0.8, 4), f(row * 3.2 - 1.1, base + 1.5 + (row - 1) * 1.6 + 0.4, e * (s.length / 2 - 3.2)), C.Concrete, { material = Enum.Material.Concrete })
+		end
 		metal(Build.part(m, Vector3.new(21, 0.6, 1.2), f(10, base + 13, z), METAL))
 	end
 	Build.part(m, Vector3.new(0.6, 1.2, s.length), f(-0.8, base + 0.6, 0), CLAD, { collide = false })
@@ -1034,13 +1158,17 @@ end
 
 Builders.StadiumLv2 = function(m, at, theme)
 	upperTier(m, at, theme, "West", 1)
+	stairs(m, at, theme, -1, -1, 1)
 end
 Builders.StadiumLv3 = function(m, at, theme)
 	upperTier(m, at, theme, "East", 1)
+	stairs(m, at, theme, 1, -1, 1)
+	stairs(m, at, theme, 1, 1, 1)
 end
 Builders.StadiumLv4 = function(m, at, theme)
 	upperTier(m, at, theme, "North", 1)
 	upperTier(m, at, theme, "South", 1)
+	endWalkways(m, at, 1, { "StadiumLv2", "StadiumLv3" })
 end
 Builders.StadiumLv5 = function(m, at, theme)
 	-- roof over the second decks with a glowing LED ring along the front
@@ -1072,13 +1200,13 @@ Builders.StadiumLv6 = function(m, at, _theme)
 		end
 	end
 end
-Builders.StadiumLv7 = function(m, at, theme)
-	-- giant screens on top of the four corner towers, facing the pitch
-	local centre = at(0, 44, PITCH_Z).Position
+-- Giant screens on top of the four corner towers, facing the pitch, at height y.
+local function cornerScreens(m: Model, at: At, theme: Theme, y: number)
+	local centre = at(0, y, PITCH_Z).Position
 	for i, t in TOWERS do
-		local pos = at(t[1], 44, t[2]).Position
+		local pos = at(t[1], y, t[2]).Position
 		local cf = CFrame.lookAt(pos, Vector3.new(centre.X, pos.Y, centre.Z))
-		Build.part(m, Vector3.new(1.4, 8, 1.4), cf * CFrame.new(0, -8, 1), C.Dark)
+		Build.part(m, Vector3.new(1.4, y - 35, 1.4), cf * CFrame.new(0, -(y - 27) / 2, 1), C.Dark)
 		local screen = Build.part(m, Vector3.new(16, 9, 1), cf, C.Dark)
 		metal(Build.part(m, Vector3.new(17, 10, 0.6), cf * CFrame.new(0, 0, 0.6), CLAD))
 		Build.part(m, Vector3.new(17, 0.5, 0.7), cf * CFrame.new(0, -4.8, 0.5), theme.primary)
@@ -1086,13 +1214,52 @@ Builders.StadiumLv7 = function(m, at, theme)
 		Build.sign(screen, Enum.NormalId.Front, text, Color3.fromRGB(120, 255, 140))
 	end
 end
+-- Fireworks launchers above the screens.
+local function cornerFireworks(m: Model, at: At, theme: Theme, y: number)
+	for _, t in TOWERS do
+		local p = Build.part(m, Vector3.new(3, 2, 3), at(t[1], y, t[2]), CLAD)
+		local att = Instance.new("Attachment")
+		att.Position = Vector3.new(0, 1, 0)
+		att.Parent = p
+		local pe = Instance.new("ParticleEmitter")
+		pe.Color = ColorSequence.new(theme.primary, theme.secondary)
+		pe.LightEmission = 1
+		pe.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.2), NumberSequenceKeypoint.new(1, 0) })
+		pe.Lifetime = NumberRange.new(1.2, 2)
+		pe.Speed = NumberRange.new(35, 50)
+		pe.SpreadAngle = Vector2.new(18, 18)
+		pe.Acceleration = Vector3.new(0, -30, 0)
+		pe.Rate = 4
+		pe.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+		pe.Parent = att
+	end
+end
+-- The staircases grow with the stadium, so the screens (and fireworks) move up out of their way.
+local function liftTowers(m: Model, at: At, theme: Theme, y: number)
+	local plot = m.Parent
+	for name, build in { StadiumLv7 = cornerScreens, StadiumLv11 = cornerFireworks } do
+		local old = plot and plot:FindFirstChild(name)
+		if old then
+			old:ClearAllChildren()
+			build(old :: Model, at, theme, if name == "StadiumLv7" then y else y + 6)
+		end
+	end
+end
+Builders.StadiumLv7 = function(m, at, theme)
+	cornerScreens(m, at, theme, 44)
+end
 Builders.StadiumLv8 = function(m, at, theme)
 	upperTier(m, at, theme, "West", 2)
 	upperTier(m, at, theme, "East", 2)
+	for _, c in { { -1, -1 }, { 1, -1 }, { 1, 1 } } do
+		stairs(m, at, theme, c[1], c[2], 2)
+	end
+	liftTowers(m, at, theme, 50)
 end
 Builders.StadiumLv9 = function(m, at, theme)
 	upperTier(m, at, theme, "North", 2)
 	upperTier(m, at, theme, "South", 2)
+	endWalkways(m, at, 2, { "StadiumLv8" })
 end
 Builders.StadiumLv10 = function(m, at, theme)
 	for _, side in SIDES do
@@ -1115,24 +1282,7 @@ Builders.StadiumLv10 = function(m, at, theme)
 	end
 end
 Builders.StadiumLv11 = function(m, at, theme)
-	-- fireworks launchers on the corner towers
-	for _, t in TOWERS do
-		local p = Build.part(m, Vector3.new(3, 2, 3), at(t[1], 50, t[2]), CLAD)
-		local att = Instance.new("Attachment")
-		att.Position = Vector3.new(0, 1, 0)
-		att.Parent = p
-		local pe = Instance.new("ParticleEmitter")
-		pe.Color = ColorSequence.new(theme.primary, theme.secondary)
-		pe.LightEmission = 1
-		pe.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.2), NumberSequenceKeypoint.new(1, 0) })
-		pe.Lifetime = NumberRange.new(1.2, 2)
-		pe.Speed = NumberRange.new(35, 50)
-		pe.SpreadAngle = Vector2.new(18, 18)
-		pe.Acceleration = Vector3.new(0, -30, 0)
-		pe.Rate = 4
-		pe.Texture = "rbxasset://textures/particles/sparkles_main.dds"
-		pe.Parent = att
-	end
+	cornerFireworks(m, at, theme, 56)
 end
 Builders.StadiumLv12 = function(m, at, _theme)
 	-- golden trim on every roof front and golden domes on the towers
@@ -1149,10 +1299,15 @@ end
 Builders.StadiumLv13 = function(m, at, theme)
 	upperTier(m, at, theme, "West", 3)
 	upperTier(m, at, theme, "East", 3)
+	for _, c in { { -1, -1 }, { 1, -1 }, { 1, 1 } } do
+		stairs(m, at, theme, c[1], c[2], 3)
+	end
+	liftTowers(m, at, theme, 64)
 end
 Builders.StadiumLv14 = function(m, at, theme)
 	upperTier(m, at, theme, "North", 3)
 	upperTier(m, at, theme, "South", 3)
+	endWalkways(m, at, 3, { "StadiumLv13" })
 end
 Builders.StadiumLv15 = function(m, at, theme)
 	-- top roof with a glowing crown, giant club name at both ends and light beams into the sky

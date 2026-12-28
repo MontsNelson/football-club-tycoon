@@ -1,5 +1,5 @@
 --!strict
--- Plot ownership, buy pads, passive income, Club Safe, offline earnings.
+-- Plot ownership, buy pads, income while you play, Club Safe, club reset.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -16,6 +16,7 @@ local Data = require(script.Parent.Data)
 local Track = require(script.Parent.Track)
 local World = require(script.Parent.World)
 local Props = require(script.Parent.Props)
+local RateLimit = require(script.Parent.RateLimit)
 
 local C = Build.Colors
 local Notify = Net.event("Notify")
@@ -170,7 +171,7 @@ function Plots.facilityIncome(player: Player): number
 			total += def.income
 		end
 	end
-	return total
+	return total * Config.rebirthMult(d.Rebirths)
 end
 
 -- Total income: facilities x (1 + footballer bonus %) + footballer flat $/s.
@@ -246,6 +247,12 @@ function Plots.teleportHome(player: Player)
 	end
 end
 
+local function syncLevels(player: Player, d: Data.PlayerData)
+	player:SetAttribute("StadiumLevel", Config.stadiumLevel(d.Owned))
+	player:SetAttribute("Rebirths", d.Rebirths)
+	player:SetAttribute("CanRebirth", d.Owned[Config.FinalPad] == true)
+end
+
 local function buildFacility(player: Player, id: string, animate: boolean)
 	local o = owners[player]
 	local builder = Builders[id]
@@ -315,7 +322,7 @@ local function tryBuy(player: Player, id: string)
 	elseif string.match(id, "^StadiumLv") then
 		Notify:FireAllClients({ text = `{clubTitle(player, d)}'s stadium reached level {Config.stadiumLevel(d.Owned)}! 🏟️`, kind = "info" })
 	end
-	player:SetAttribute("StadiumLevel", Config.stadiumLevel(d.Owned))
+	syncLevels(player, d)
 	refreshPads(player)
 	if Plots.onChanged then
 		Plots.onChanged(player, false)
@@ -340,13 +347,13 @@ local STADIUM_LEVEL_SPOTS: { [number]: { number } } = {
 	[2] = { -60, -40 }, -- west stand
 	[3] = { 58, -18 }, -- east stand
 	[4] = { -14, -80 }, -- behind the north end
-	[5] = { 40, 32 }, -- south-east corner
+	[5] = { 40, 29.5 }, -- south-east corner
 	[6] = { -40, 32 }, -- south-west corner
-	[7] = { -50, -60 }, -- north-west corner tower
+	[7] = { -57, -64 }, -- north-west corner tower
 	[8] = { -60, -40 }, -- west stand
 	[9] = { 0, 62 }, -- behind the south end
 	[10] = { 58, -2 }, -- foot of the arch
-	[11] = { 40, 52 }, -- south-east corner tower
+	[11] = { 42, 60 }, -- south-east corner tower
 	[12] = { -40, 52 }, -- south-west corner tower
 	[13] = { 58, -18 }, -- east stand
 	[14] = { -14, -80 }, -- behind the north end
@@ -528,7 +535,7 @@ local function claim(player: Player, d: Data.PlayerData)
 	end
 	owners[player] = { slot = slot, theme = themeFor(d), pads = {} }
 	player:SetAttribute("PlotIndex", slot.index)
-	player:SetAttribute("StadiumLevel", Config.stadiumLevel(d.Owned))
+	syncLevels(player, d)
 	player:SetAttribute("ClubName", clubTitle(player, d))
 	for _, t in slot.signTexts do
 		t.Text = string.upper(clubTitle(player, d))
@@ -545,21 +552,6 @@ local function claim(player: Player, d: Data.PlayerData)
 	refreshPads(player)
 	player:SetAttribute("IncomePerSecond", Plots.incomePerSecond(player))
 
-	-- offline earnings
-	if d.LastOnline > 0 then
-		local away = math.clamp(os.time() - d.LastOnline, 0, Config.OfflineMaxSeconds)
-		local mult = if Plots.cashMult then Plots.cashMult(player) else 1
-		local earned = math.floor(Plots.incomePerSecond(player) * away * Config.OfflineRate * mult)
-		if earned > 0 and away > 60 then
-			Data.addSafe(player, earned)
-			task.delay(3, function()
-				Notify:FireClient(player, {
-					text = `While you were away your club earned {Format.cash(earned)}! Collect it at the Club Safe.`,
-					kind = "popup",
-				})
-			end)
-		end
-	end
 	d.LastOnline = os.time()
 
 	if player.Character then
@@ -616,7 +608,40 @@ function Plots.applyClub(player: Player)
 	end
 end
 
+-- Start the club again: buildings, coins and the safe go; everything else stays, and income grows for good.
+function Plots.rebirth(player: Player)
+	local o = owners[player]
+	local d = Data.get(player)
+	if not o or not d or player:GetAttribute("InMatch") then
+		return
+	end
+	if not d.Owned[Config.FinalPad] or d.Rebirths >= Config.Rebirth.max then
+		return
+	end
+	d.Rebirths += 1
+	table.clear(d.Owned)
+	d.Owned.DirtPitch = true
+	d.Cash = Config.StartCash
+	d.Safe = 0
+	d.AcademyAt = 0
+	Plots.teleportHome(player) -- off the stands before they disappear
+	Data.sync(player)
+	Plots.applyClub(player)
+	updateMoney(player)
+	syncLevels(player, d)
+	refreshPads(player)
+	Plots.refreshIncome(player)
+	Data.save(player)
+	Notify:FireClient(player, { text = `🔁 New start! Your club now earns x{Config.rebirthMult(d.Rebirths)} forever.`, kind = "popup" })
+	Notify:FireAllClients({ text = `{clubTitle(player, d)} reset their club and now earns x{Config.rebirthMult(d.Rebirths)}! 🔁`, kind = "info" })
+end
+
 function Plots.init()
+	Net.event("Rebirth").OnServerEvent:Connect(function(player)
+		if RateLimit.allow(player, "Rebirth", 0.5, 1) then
+			Plots.rebirth(player)
+		end
+	end)
 	Data.Loaded:Connect(claim)
 	Players.PlayerRemoving:Connect(release)
 

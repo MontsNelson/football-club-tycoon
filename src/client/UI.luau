@@ -14,6 +14,8 @@ local UI = {}
 
 local FONT = Enum.Font.FredokaOne
 local gui: ScreenGui
+local moneyPanel: Frame
+local phone = false
 local cashLabel: TextLabel
 local incomeLabel: TextLabel
 local safeLabel: TextLabel
@@ -74,6 +76,7 @@ function UI.init()
 	panel.BackgroundTransparency = 0.15
 	panel.Parent = gui
 	corner(panel, 14)
+	moneyPanel = panel
 	cashLabel = label(panel, "$0", UDim2.new(1, -16, 0, 40), UDim2.fromOffset(8, 4), Color3.fromRGB(120, 255, 120))
 	incomeLabel = label(panel, "+$0/s", UDim2.new(0.5, -8, 0, 22), UDim2.new(0, 8, 0, 46), Color3.fromRGB(200, 255, 200))
 	safeLabel = label(panel, "Safe $0", UDim2.new(0.5, -8, 0, 22), UDim2.new(0.5, 0, 0, 46), Color3.fromRGB(255, 220, 90))
@@ -185,6 +188,25 @@ function UI.init()
 	refresh()
 end
 
+-- Smaller and out of the way of the thumbs. Called once, on phones only.
+function UI.phoneLayout()
+	phone = true
+	local function shrink(f: GuiObject, k: number)
+		local s = Instance.new("UIScale")
+		s.Scale = k
+		s.Parent = f
+	end
+	shrink(moneyPanel, 0.8)
+	shrink(matchBar, 0.7)
+	matchBar.Position = UDim2.new(0.5, 0, 0, 6)
+	shrink(toastHolder, 0.7)
+	toastHolder.Position = UDim2.new(0.5, 0, 1, -100)
+	trophyLabel.Position = UDim2.new(1, -116, 0, 6)
+	powerLabel.Size = UDim2.fromOffset(180, 24)
+	powerLabel.Position = UDim2.new(1, -190, 0, 42)
+	moneyPanel.Visible = not matchBar.Visible
+end
+
 function UI.toast(text: string, kind: string?)
 	local colors = {
 		error = Color3.fromRGB(230, 80, 80),
@@ -224,10 +246,12 @@ function UI.setMatch(st: any)
 	if not st or not st.active then
 		matchBar.Visible = false
 		powerLabel.Visible = false
+		moneyPanel.Visible = true
 		return
 	end
 	matchBar.Visible = true
 	powerLabel.Visible = true
+	moneyPanel.Visible = not phone -- no room for both on a phone
 	matchScore.Text = `{st.home}  {st.score[1]} - {st.score[2]}  {st.away}`
 	matchTime.Text = Format.time(st.timeLeft)
 end

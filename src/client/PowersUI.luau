@@ -100,7 +100,7 @@ local function render()
 end
 
 function PowersUI.init()
-	local _, win = W.window("Powers", "⚡ FOOTBALL POWERS", 600, 460)
+	local _, win = W.window("Powers", "⚡ FOOTBALL POWERS", 600, 460, 380)
 	list = Instance.new("ScrollingFrame")
 	list.Size = UDim2.new(1, -24, 1, -96)
 	list.Position = UDim2.fromOffset(12, 58)

@@ -11,6 +11,7 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local W = require(script.Parent.Widgets)
 local Effects = require(script.Parent.Effects)
 local Sky = require(script.Parent.Sky)
+local Device = require(script.Parent.Device)
 
 local player = Players.LocalPlayer
 local LobbyR = Net.event("Lobby")
@@ -27,7 +28,7 @@ local function fmt(sec: number): string
 end
 
 function PlayUI.init()
-	local gui, win = W.window("Play", "⚽ PLAY A MATCH", 560, 600)
+	local gui, win = W.window("Play", "⚽ PLAY A MATCH", 560, if Device.isPhone() then 420 else 600, if Device.isPhone() then 370 else nil)
 
 	-- VS CPU: pick a level (harder pays more), then a size
 	W.text(win, "VS CPU CLUB — your best footballers are your teammates", UDim2.new(1, -24, 0, 22), UDim2.fromOffset(12, 56), Color3.fromRGB(200, 205, 225))
@@ -199,8 +200,46 @@ function PlayUI.init()
 		Effects.celebration = id
 	end)
 
+	-- Phones: two tabs instead of one tall window.
+	if Device.isPhone() then
+		local pages = {}
+		for i, name in { "⚽ Match", "👫 Friends" } do
+			local page = Instance.new("Frame")
+			page.BackgroundTransparency = 1
+			page.Size = if i == 1 then UDim2.fromScale(1, 1) else UDim2.new(1, 0, 1, 311)
+			page.Position = if i == 1 then UDim2.new() else UDim2.fromOffset(0, -251)
+			page.Visible = i == 1
+			pages[i] = page
+		end
+		for _, c in win:GetChildren() do
+			if c:IsA("GuiObject") then
+				local y = c.Position.Y
+				if y.Scale == 1 or (y.Offset >= 56 and y.Offset < 311) then
+					c.Parent = pages[1]
+				elseif y.Offset >= 311 then
+					c.Parent = pages[2]
+				elseif c:IsA("TextLabel") then
+					c.Visible = false -- the tabs replace the title
+				end
+			end
+		end
+		local tabs = {}
+		for i, name in { "⚽ Match", "👫 Friends" } do
+			pages[i].Parent = win
+			local b = W.button(win, name, UDim2.fromOffset(180, 40), UDim2.fromOffset(14 + (i - 1) * 190, 8), if i == 1 then W.BLUE else W.GREY)
+			tabs[i] = b
+			b.Activated:Connect(function()
+				for k, p in pages do
+					p.Visible = k == i
+					tabs[k].BackgroundColor3 = if k == i then W.BLUE else W.GREY
+				end
+			end)
+		end
+	end
+
 	-- HUD: play button + queue status next to it
 	local open = W.hudButton("⚽ Play", -1, Color3.fromRGB(230, 70, 70))
+	open.Name = "PlayButton"
 	open.Activated:Connect(function()
 		win.Visible = not win.Visible
 		if win.Visible then
@@ -209,6 +248,7 @@ function PlayUI.init()
 	end)
 	local hud = player.PlayerGui:WaitForChild("HUD")
 	local hudStatus = W.text(hud, "", UDim2.fromOffset(230, 30), UDim2.new(0, 112, 0.45, -41), Color3.fromRGB(255, 220, 90), Enum.TextXAlignment.Left)
+	hudStatus.Name = "QueueStatus"
 	W.stroke(hudStatus, 1)
 	hudStatus.BackgroundColor3 = Color3.fromRGB(30, 32, 48)
 	hudStatus.BackgroundTransparency = 0.25

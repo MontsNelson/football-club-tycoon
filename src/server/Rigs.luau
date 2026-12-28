@@ -3,6 +3,7 @@
 -- The template is fetched once at startup (with timeout); a hand-built R6 rig is the
 -- fallback, so a slow avatar service can never block a match or a plot from loading.
 
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 
 local Rigs = {}
@@ -187,6 +188,10 @@ function Rigs.make(name: string, primary: Color3, secondary: Color3, skin: Color
 	for _, st in { Enum.HumanoidStateType.FallingDown, Enum.HumanoidStateType.Ragdoll, Enum.HumanoidStateType.Seated } do
 		hum:SetStateEnabled(st, false)
 	end
+	if not hum:FindFirstChildOfClass("Animator") then
+		Instance.new("Animator").Parent = hum
+	end
+	CollectionService:AddTag(rig, "FP_Npc") -- clients animate it (NpcAnim)
 	return rig
 end
 

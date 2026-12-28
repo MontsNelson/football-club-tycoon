@@ -14,7 +14,7 @@ local ShopR = Net.event("Shop")
 local ShopUI = {}
 
 function ShopUI.init()
-	local _, win = W.window("NpcShop", "SHOP", 560, 400)
+	local _, win = W.window("NpcShop", "SHOP", 560, 400, 386)
 	local title = win:FindFirstChildOfClass("TextLabel") :: TextLabel
 	local greeting = W.text(win, "", UDim2.new(1, -24, 0, 22), UDim2.fromOffset(12, 52), Color3.fromRGB(200, 205, 225))
 	local list = Instance.new("Frame")

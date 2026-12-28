@@ -8,6 +8,9 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Crest = require(ReplicatedStorage.Shared.Crest)
 
+local Device = require(script.Parent.Device)
+local Widgets = require(script.Parent.Widgets)
+
 local player = Players.LocalPlayer
 local SetClub = Net.event("SetClub")
 
@@ -133,18 +136,6 @@ function ClubUI.init()
 	window.Parent = gui
 	corner(window, 18)
 	stroke(window, 3)
-	local scale = Instance.new("UIScale")
-	scale.Parent = window
-	local function fit()
-		local cam = workspace.CurrentCamera
-		if cam then
-			local v = cam.ViewportSize
-			scale.Scale = math.min(1, (v.X - 20) / 470, (v.Y - 40) / 540)
-		end
-	end
-	fit()
-	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(fit)
-
 	title = text(window, "CREATE YOUR CLUB", UDim2.new(1, -40, 0, 40), UDim2.fromOffset(20, 12), Color3.fromRGB(255, 220, 80))
 
 	-- preview banner
@@ -245,6 +236,32 @@ function ClubUI.init()
 		end
 		close()
 	end)
+
+	-- Phones: badge and buttons go to the right of the name and colours, so nothing is tiny.
+	-- (window sizes: 470 x 540 normally, 900 x 330 on a phone in landscape)
+	local phone = false
+	local function arrange()
+		local v = workspace.CurrentCamera.ViewportSize
+		if not phone and Device.isPhone() and v.X > v.Y then
+			phone = true
+			for _, c in window:GetChildren() do
+				if not c:IsA("GuiObject") then
+					continue
+				end
+				local p, s = c.Position, c.Size
+				if p.Y.Scale == 0 and p.Y.Offset >= 322 then
+					c.Position = UDim2.fromOffset(p.X.Offset + 440, p.Y.Offset - 292)
+				elseif s.X.Scale == 1 then
+					c.Size = UDim2.fromOffset(470 + s.X.Offset, s.Y.Offset)
+				end
+			end
+			dice.Position = UDim2.fromOffset(392, 128)
+			skipButton.Position = UDim2.new(0, 460, 1, -76)
+			create.Position = UDim2.new(0, 572, 1, -76)
+		end
+	end
+	arrange()
+	Widgets.fit(gui, window, if phone then 900 else 470, if phone then 330 else 540)
 
 	-- HUD button to edit the club later
 	local hud = player.PlayerGui:WaitForChild("HUD")

@@ -10,6 +10,7 @@ local UserInputService = game:GetService("UserInputService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
 local W = require(script.Parent.Widgets)
+local Device = require(script.Parent.Device)
 
 local LobbyR = Net.event("Lobby")
 
@@ -216,7 +217,7 @@ local function start(myTeam: number)
 	goalSign(-attackX, "🛡 YOUR GOAL", ALLY)
 
 	if panel then
-		panel.Visible = true
+		panel.Visible = not Device.isPhone() -- it covered the thumbstick; the tutorial says the same
 		local t = panel:FindFirstChild("Text") :: TextLabel
 		t.Text = controlsText()
 	end
@@ -333,6 +334,18 @@ function MatchGuide.init()
 	tip.Visible = false
 	W.corner(tip, 10)
 	tipLabel = tip
+
+	Device.onPhone(function()
+		for f, k in { [bar :: GuiObject] = 0.7, [tip :: GuiObject] = 0.8 } do
+			local s = Instance.new("UIScale")
+			s.Scale = k
+			s.Parent = f
+		end
+		bar.AnchorPoint = Vector2.zero
+		bar.Position = UDim2.fromOffset(10, 6)
+		tip.AnchorPoint = Vector2.new(0.5, 0)
+		tip.Position = UDim2.new(0.5, 0, 0, 44)
+	end)
 
 	player.CharacterRemoving:Connect(stop)
 end
