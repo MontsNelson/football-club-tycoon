@@ -604,7 +604,7 @@ end
 ---------------------------------------------------------------- icons
 -- The game's own icons (assets/upload/icons.png, 1024 x 1024). Upload it as an image and paste
 -- "rbxassetid://<id>" here. While it is "" the game shows emoji instead.
-Config.Icons = { Sheet = "" }
+Config.Icons = { Sheet = "rbxassetid://97458241595278" }
 
 ---------------------------------------------------------------- music and sounds
 -- Free Creator Store audio (0 Robux), played with Roblox's AudioPlayer objects.
@@ -634,12 +634,12 @@ Config.Audio = {
 		PrankHorn = "9114075901",
 		-- our own sounds (assets/upload/sounds). Upload them in the Creator Dashboard and paste the ids here;
 		-- while an id is "" the sound can't be bought.
-		SoundVuvuzela = "",
-		SoundTrombone = "",
-		SoundDrumRoll = "",
-		SoundSamba = "",
-		SoundSiren = "",
-		SoundBoing = "",
+		SoundVuvuzela = "102783465831563",
+		SoundTrombone = "81820932244246",
+		SoundDrumRoll = "119998653167891",
+		SoundSamba = "111238864003519",
+		SoundSiren = "129921750380214",
+		SoundBoing = "125041464661202",
 	},
 }
 
@@ -667,12 +667,12 @@ Config.Robux = {
 		{ id = "PrankFlash", name = "Thunder Flash", icon = "⚡", robux = 15, productId = 3754780758, kind = "prank", desc = "A flash and a thunderclap for the whole server." },
 		{ id = "PrankHorn", name = "Mega Horn", icon = "📯", robux = 10, productId = 3754780945, kind = "prank", desc = "Blast a giant horn at the whole server." },
 		-- Sounds: like pranks, everyone on the server hears them and sees who played them.
-		{ id = "SoundVuvuzela", name = "Vuvuzela", icon = "📯", robux = 5, productId = 0, kind = "prank", desc = "The loudest horn in football, for the whole server." },
-		{ id = "SoundSamba", name = "Samba Drums", icon = "🎉", robux = 10, productId = 0, kind = "prank", desc = "A drum band starts playing for everyone." },
-		{ id = "SoundTrombone", name = "Sad Trombone", icon = "😂", robux = 5, productId = 0, kind = "prank", desc = "Womp womp womp... for when somebody misses." },
-		{ id = "SoundDrumRoll", name = "Drum Roll", icon = "🎲", robux = 5, productId = 0, kind = "prank", desc = "Something big is about to happen. Crash!" },
-		{ id = "SoundSiren", name = "Goal Siren", icon = "⚽", robux = 10, productId = 0, kind = "prank", desc = "The stadium goal horn, for the whole server." },
-		{ id = "SoundBoing", name = "Boing", icon = "😂", robux = 5, productId = 0, kind = "prank", desc = "A giant spring. Nobody knows why." },
+		{ id = "SoundVuvuzela", name = "Vuvuzela", icon = "📯", robux = 5, productId = 3755470431, kind = "prank", desc = "The loudest horn in football, for the whole server." },
+		{ id = "SoundSamba", name = "Samba Drums", icon = "🎉", robux = 10, productId = 3755470834, kind = "prank", desc = "A drum band starts playing for everyone." },
+		{ id = "SoundTrombone", name = "Sad Trombone", icon = "😂", robux = 5, productId = 3755471374, kind = "prank", desc = "Womp womp womp... for when somebody misses." },
+		{ id = "SoundDrumRoll", name = "Drum Roll", icon = "🎲", robux = 5, productId = 3755471522, kind = "prank", desc = "Something big is about to happen. Crash!" },
+		{ id = "SoundSiren", name = "Goal Siren", icon = "⚽", robux = 10, productId = 3755471701, kind = "prank", desc = "The stadium goal horn, for the whole server." },
+		{ id = "SoundBoing", name = "Boing", icon = "😂", robux = 5, productId = 3755471826, kind = "prank", desc = "A giant spring. Nobody knows why." },
 		{ id = "StarterPack", name = "Starter Pack", icon = "🎁", robux = 99, productId = 3754780290, kind = "starter", seconds = 3600, minCash = 1500, minutes = 30, desc = "One-time pack: 1 hour of your income in Cash + a 30-minute 2x Cash boost." },
 	},
 	AutoCollectSeconds = 15,

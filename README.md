@@ -136,7 +136,7 @@ Still to build from the owner's list: league table, cups with penalty shootouts 
 
 - **Running players** (`Gait.luau`, `NpcAnim.luau`): legs and arms of the computer players are moved by code from the distance they really travel. No animation has to load.
 - **Team screen** (`SquadUI.luau`, `Lineup.luau`): small cards on the formation, bench beside it. Drag a card, or tap it and Move, to swap; Best team puts everyone where they play best. `Starters` now holds the spot number of each pick (old saves with `true` still work).
-- **Icons** (`Icons.luau`, `Config.Icons.Sheet`): upload `assets/upload/icons.png` and paste its id. Until then the game shows emoji. The picture is drawn by `assets/upload/icons.js`.
-- **Sounds for everyone** (`Config.Robux.Products`, `Config.Audio.Sfx`): six new ones made by `assets/upload/snd.py`. Each needs its uploaded audio id and a developer product id; until both are set it shows "Coming soon". Listen plays it only for you, and the ON/OFF button mutes them.
+- **Icons** (`Icons.luau`, `Config.Icons.Sheet`): `assets/upload/icons.png`, uploaded on 29 December. With an empty id the game shows emoji. The picture is drawn by `assets/upload/icons.js`.
+- **Sounds for everyone** (`Config.Robux.Products`, `Config.Audio.Sfx`): six new ones made by `assets/upload/snd.py`. Audio and developer products (5 and 10 Robux) were created on 29 December. Listen plays it only for you, and the ON/OFF button mutes them.
 - **Goal replay removed**; the pause after a goal is 3 seconds again.
 - Checked outside Roblox: syntax, line-up rules, icon texts, the real windows drawn with the icons, and the running cycle. **Not tried in Studio.**
