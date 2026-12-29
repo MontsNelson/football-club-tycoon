@@ -192,6 +192,10 @@ Config.Match = {
 		Easy = { walk = 12, keeperSave = 0.3, tacklePerSec = 0.35, shotSpeed = 62, shootRange = 22, reaction = 1.4, cashMult = 1, winTokens = 2 },
 		Medium = { walk = 14.5, keeperSave = 0.45, tacklePerSec = 0.7, shotSpeed = 78, shootRange = 26, reaction = 1.0, cashMult = 1.5, winTokens = 3 },
 		Hard = { walk = 16.5, keeperSave = 0.6, tacklePerSec = 1.1, shotSpeed = 92, shootRange = 30, reaction = 0.6, cashMult = 2.5, winTokens = 5 },
+		-- trophy bosses (1v1, started from the Trophy Room): each one is hard in its own way
+		BossWall = { walk = 15, keeperSave = 0.72, tacklePerSec = 0.8, shotSpeed = 84, shootRange = 26, reaction = 0.8, cashMult = 2, winTokens = 5 },
+		BossBolt = { walk = 19, keeperSave = 0.5, tacklePerSec = 1.2, shotSpeed = 92, shootRange = 30, reaction = 0.45, cashMult = 3, winTokens = 7 },
+		BossTitan = { walk = 18.5, keeperSave = 0.68, tacklePerSec = 1.5, shotSpeed = 112, shootRange = 38, reaction = 0.35, cashMult = 4, winTokens = 10 },
 	},
 	OwnKeeperSave = 0.6,
 	-- Rewards (multiplied by your income per second, with a floor)
@@ -228,6 +232,14 @@ export type PowerDef = {
 	duration: number?,
 	range: number?,
 }
+
+-- Trophy bosses: beat one to win its cup for your Trophy Room, for good. Each boss opens the next one.
+export type BossDef = { id: string, order: number, name: string, boss: string, cup: string, difficulty: string, primary: Color3, secondary: Color3, hint: string }
+Config.Bosses = {
+	Wall = { id = "Wall", order = 1, name = "Ironwall FC", boss = "The Wall", cup = "Challenge Cup", difficulty = "BossWall", primary = Color3.fromRGB(70, 75, 90), secondary = Color3.fromRGB(230, 185, 70), hint = "Hardest keeper around. Get close before you shoot!" },
+	Bolt = { id = "Bolt", order = 2, name = "Thunder Town", boss = "Captain Bolt", cup = "Champions Cup", difficulty = "BossBolt", primary = Color3.fromRGB(255, 205, 40), secondary = Color3.fromRGB(40, 60, 170), hint = "Super fast. Shield the ball and dribble past!" },
+	Titan = { id = "Titan", order = 3, name = "Titan United", boss = "The Titan", cup = "Golden Boot", difficulty = "BossTitan", primary = Color3.fromRGB(120, 20, 40), secondary = Color3.fromRGB(20, 20, 25), hint = "Shoots from miles out. Tackle early!" },
+} :: { [string]: BossDef }
 
 Config.PowerSlots = 1 -- equipped powers (Extra Power Slot pass / promotion later)
 

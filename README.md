@@ -108,7 +108,7 @@ Play-tested in Studio on 22 December 2026 (Rounds 6 to 8): no script errors. Tri
 - Check with 2 to 4 test players (Studio's local server test): team up, 2v2 vs CPU, pair vs pair, cancelling, and a mate leaving mid-match. Friendship can only be checked in a published game with real accounts.
 
 ### Round 9: phone, stairs, reset, running players (branch `phone-stairs-reset`)
-**Merge the `trophy-bosses` work (28 December, on Monty's PC in `build/trophy-bosses.patch`) before publishing: this branch started from `stadium-upgrade` and does not have the bosses.**
+The `trophy-bosses` work (28 December) is now merged in the branch `look-and-launch`. Publish from there, not from this branch.
 - **Phone** (`Device`, `TouchPad`, `PhoneHud`): one Menu button instead of the left column, own match buttons around the jump button, Sprint is a switch, windows get shorter before they get smaller, Play has two tabs, the club creator is side by side.
 - **No money while away**: the club only earns while you play.
 - **Club reset** (`RebirthUI`, `Plots.rebirth`, `Config.Rebirth`): needs Stadium Finish. Buildings, coins and the safe start again; +20% income for good each time, up to 10 times.
@@ -119,14 +119,15 @@ Play-tested in Studio on 22 December 2026 (Rounds 6 to 8): no script errors. Tri
 - Not tried in Roblox yet. Check: a real phone, a match with NPCs, the stairs, and a reset with a throwaway save.
 
 ### Round 10: TV look, goal replay and gift codes (branch `look-and-launch`, starts from `phone-stairs-reset`)
+Includes the trophy bosses, bigger dorm, burger house, seats and shirts from 28 December. Every building was built outside Roblox after the merge and none run into each other.
 - **Goal replay** (`Replay.luau`, `Config.Replay`): after each goal the last 2.4 seconds again in slow motion from a low camera beside the goal, with the scorer's name and a Skip button. It runs on each player's screen; the pause after a goal went from 3 to 6.5 seconds to fit it.
 - **Pitch** (`World.luau`): goal areas, penalty spots and arcs, round corner arcs, a real centre circle, mowing in both directions, worn grass in the goal mouths.
 - **Big screens** behind both goals with score, clock and club names; players in the lobby can follow the match on them.
 - **Crowd**: home fans on the left and away fans on the right wear the clubs' colours; only the side that scored jumps.
 - **Light** (`Sky.luau`): softer air and richer colours; glow and sun rays only on computers.
 - **Gift codes** (`Codes.luau`, `Config.Codes`): third tab of the Quests window. KICKOFF, GOLAZO and REPLAY. Coins and Scout Tokens only, one use per player.
-- Checked outside Roblox: syntax, types, the arena drawn in 3D, and the code rules. **Not tried in Studio yet.** Check: a goal in 1v1 and 4v4, Skip, a goal in the last second, your own character coming back after the replay, the frame rate on a phone when a replay starts, and typing a code on a phone.
-- The launch plan is in `docs/viral-plan.md`.
+- Checked outside Roblox: syntax, types, the arena drawn in 3D, and the code rules. **Not tried in Studio yet.** Check: a boss match with a replay, a goal in 1v1 and 4v4, Skip, a goal in the last second, your own character coming back after the replay, the frame rate on a phone when a replay starts, and typing a code on a phone.
+- Each code logs a custom event ("Code_KICKOFF"...), so one code per video channel shows which channel brings players.
 
 Check first in Studio: players' bodies and hair, players' height off the ground, the knee slide, pads not hidden by buildings, building signs not covered, and speed on a phone with several clubs built.
 

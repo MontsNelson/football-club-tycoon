@@ -39,6 +39,7 @@ local LobbyStateR = Net.event("LobbyState")
 local Match = {}
 Match.released = {} :: { (Player) -> () } -- called when a player leaves a match (kit removed)
 Match.played = {} :: { (Player) -> () } -- called after a finished match gave rewards
+Match.bossWon = {} :: { (Player) -> () } -- called when a player beats a trophy boss for the first time
 
 -- Set by init.
 Match.getIncome = function(_p: Player): number
@@ -96,6 +97,7 @@ export type Spec = {
 	size: number,
 	teams: { { Player } },
 	difficulty: string?, -- vs CPU: "Easy" | "Medium" | "Hard" chosen by the player
+	boss: string?, -- Config.Bosses id: a trophy boss match
 }
 
 type State = {
@@ -121,6 +123,7 @@ type State = {
 	folder: Folder,
 	startedWith: { Player },
 	referee: Referee?,
+	boss: Config.BossDef?,
 }
 
 local state: State? = nil
@@ -444,6 +447,36 @@ local function makeCpuAgent(s: State, team: number, slot: number, name: string, 
 	return a
 end
 
+-- The boss stands out: a glowing outline in the boss colours and a crown over the head.
+local function markBoss(a: Agent, boss: Config.BossDef)
+	local h = Instance.new("Highlight")
+	h.Name = "BossGlow"
+	h.FillColor = boss.secondary
+	h.FillTransparency = 0.8
+	h.OutlineColor = Color3.fromRGB(255, 205, 60)
+	h.DepthMode = Enum.HighlightDepthMode.Occluded
+	h.Parent = a.model
+	local head = a.model:FindFirstChild("Head")
+	if head and head:IsA("BasePart") then
+		local tag = Instance.new("BillboardGui")
+		tag.Name = "BossTag"
+		tag.Size = UDim2.fromOffset(180, 34)
+		tag.StudsOffset = Vector3.new(0, 3, 0)
+		tag.MaxDistance = 160
+		tag.LightInfluence = 0
+		local tl = Instance.new("TextLabel")
+		tl.BackgroundTransparency = 1
+		tl.Size = UDim2.fromScale(1, 1)
+		tl.Font = Enum.Font.FredokaOne
+		tl.TextScaled = true
+		tl.Text = "👑 " .. string.upper(boss.boss)
+		tl.TextColor3 = Color3.fromRGB(255, 215, 70)
+		tl.TextStrokeTransparency = 0.1
+		tl.Parent = tag
+		tag.Parent = head
+	end
+end
+
 local function goalX(team: number): number
 	-- x of the goal this team attacks
 	return if team == 1 then A.HalfLength else -A.HalfLength
@@ -704,6 +737,9 @@ local function reward(s: State, a: Agent)
 	end
 	local income = Match.getIncome(p)
 	local diff = M.Difficulty[s.difficulty] or M.Difficulty.Easy
+	if s.boss and d.Bosses[s.boss.id] then
+		diff = M.Difficulty.Hard -- the big boss reward is only for the first win
+	end
 	local mult = if s.pvp then 1 else diff.cashMult
 	local winCash = math.floor(math.max(M.WinMinCash, income * M.WinIncomeSeconds) * mult * Robux.cashMult(p))
 	local winTokens = if s.pvp then M.WinTokens else diff.winTokens
@@ -726,6 +762,19 @@ local function reward(s: State, a: Agent)
 		d.Tokens += M.LossTokens
 		Data.addCash(p, math.floor(winCash * M.LossShare))
 		msg = `You lost {my}-{their}. +{Format.cash(math.floor(winCash * M.LossShare))} and +{M.LossTokens} 🎟️ for playing. Try again!`
+	end
+	-- a trophy boss: the first win puts the cup in your Trophy Room for good
+	local boss = s.boss
+	if boss then
+		if my > their and not d.Bosses[boss.id] then
+			d.Bosses[boss.id] = true
+			msg = `🏆 You beat {boss.boss} {my}-{their}! The {boss.cup} is now in your Trophy Room. +{Format.cash(winCash)} and +{winTokens} 🎟️`
+			for _, fn in Match.bossWon do
+				task.spawn(fn, p)
+			end
+		elseif my <= their then
+			msg = `{boss.boss} keeps the {boss.cup} for now ({my}-{their}). {boss.hint} Try again any time!`
+		end
 	end
 	Data.sync(p)
 	NotifyR:FireClient(p, { text = msg, kind = "popup" })
@@ -1047,9 +1096,13 @@ local function startSpec(spec: Spec): boolean
 		local d0 = Data.get(teamsP[1][1])
 		firstEver = d0 ~= nil and d0.Wins + d0.Draws + d0.Losses == 0
 	end
-	local difficulty = if pvp then "Medium" elseif firstEver then "Guided" elseif chosen then chosen elseif maxTrophies < 9 then "Easy" elseif maxTrophies < 30 then "Medium" else "Hard"
+	local boss: Config.BossDef? = if spec.boss and not pvp then Config.Bosses[spec.boss] else nil
+	local difficulty = if pvp then "Medium" elseif boss then boss.difficulty elseif firstEver then "Guided" elseif chosen then chosen elseif maxTrophies < 9 then "Easy" elseif maxTrophies < 30 then "Medium" else "Hard"
 	local diff = M.Difficulty[difficulty]
 	local rival = Config.RivalClubs[math.random(#Config.RivalClubs)]
+	if boss then
+		rival = { name = boss.name, primary = boss.primary, secondary = boss.secondary }
+	end
 
 	local teams: { TeamInfo } = {}
 	for t = 1, 2 do
@@ -1101,6 +1154,7 @@ local function startSpec(spec: Spec): boolean
 		folder = folder,
 		startedWith = {},
 		referee = nil,
+		boss = boss,
 	}
 	state = s
 
@@ -1122,7 +1176,7 @@ local function startSpec(spec: Spec): boolean
 		end
 		-- CPU fill: teammates of real players are your best footballers
 		local need = size - slot
-		local names = if #teamsP[t] > 0 then topSquadNames(teamsP[t][1], need) else rivalNames(s, need)
+		local names = if #teamsP[t] > 0 then topSquadNames(teamsP[t][1], need) elseif boss then { boss.boss } else rivalNames(s, need)
 		for i = 1, need do
 			slot += 1
 			local name = names[i]
@@ -1135,6 +1189,9 @@ local function startSpec(spec: Spec): boolean
 					NotifyR:FireClient(p, { text = "Couldn't start the match, try again.", kind = "error" })
 				end
 				return false
+			end
+			if boss and t == 2 and i == 1 then
+				markBoss(cpu, boss)
 			end
 			table.insert(s.agents, cpu)
 		end
@@ -1172,7 +1229,7 @@ local function startSpec(spec: Spec): boolean
 	local label = `{size}v{size}`
 	for _, a in humans(s) do
 		local opp = teams[3 - a.team].name
-		NotifyR:FireClient(a.player :: Player, { text = `{label} vs {opp}{if pvp then "" else ` ({difficulty})`}!`, kind = "info" })
+		NotifyR:FireClient(a.player :: Player, { text = if boss then `👑 BOSS: {boss.boss}! {boss.hint}` else `{label} vs {opp}{if pvp then "" else ` ({difficulty})`}!`, kind = "info" })
 		FxR:FireClient(a.player :: Player, { kind = "WalkOut", home = teams[1].name, away = teams[2].name, homeColor = teams[1].primary, awayColor = teams[2].primary })
 	end
 
@@ -1562,6 +1619,30 @@ function Match.request(player: Player)
 	end
 	print(`[Match] request from {player.Name}`)
 	enqueue({ mode = "cpu", size = 1, teams = { { player }, {} } })
+end
+
+-- Trophy Room: play a boss for its cup. Always 1v1, and each boss opens the next one.
+function Match.requestBoss(player: Player, id: string)
+	local boss = Config.Bosses[id]
+	local d = Data.get(player)
+	if not boss or not d then
+		return
+	end
+	if not d.Owned.TrophyRoom then
+		NotifyR:FireClient(player, { text = "Build your own Trophy Room to play the bosses.", kind = "error" })
+		return
+	end
+	if busy(player) then
+		NotifyR:FireClient(player, { text = "You're already in a match or queue.", kind = "error" })
+		return
+	end
+	for _, other in Config.Bosses do
+		if other.order == boss.order - 1 and not d.Bosses[other.id] then
+			NotifyR:FireClient(player, { text = `🔒 Beat {other.boss} first to face {boss.boss}.`, kind = "error" })
+			return
+		end
+	end
+	enqueue({ mode = "cpu", size = 1, teams = { { player }, {} }, boss = id })
 end
 
 ---------------------------------------------------------------- per-frame logic

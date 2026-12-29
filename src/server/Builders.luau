@@ -72,6 +72,12 @@ local function seat(m: Model, size: Vector3, cf: CFrame, color: Color3, material
 	s.CanTouch = true
 	s.CastShadow = size.Magnitude > 4
 	s.Parent = m
+	if not name then
+		-- stadium seats: a curved-looking back in the same colour, leaning away from the pitch
+		local back = Build.part(m, Vector3.new(size.X, 2.1, 0.35), cf * CFrame.new(0, 1.35, size.Z / 2 - 0.35) * CFrame.Angles(math.rad(10), 0, 0), color, { collide = false })
+		back.CastShadow = false
+		back.CanQuery = false
+	end
 	return s
 end
 
@@ -259,13 +265,28 @@ local function badge(deco: Deco, cf: CFrame, size: number, theme: Theme)
 	sg.Parent = plate
 end
 
--- A football shirt made of parts, for shop windows and signs.
+-- A football shirt made of parts, for shop windows and signs: shaped body, short sleeves with cuffs,
+-- a round collar, a sash, a hem and the number 10. Its front looks along +Z.
 local function shirt(deco: Deco, cf: CFrame, k: number, body: Color3, sleeves: Color3)
-	deco(Vector3.new(2, 2.6, 0.4) * k, cf, body, Enum.Material.Fabric)
+	local cloth = Enum.Material.Fabric
+	local shade = body:Lerp(Color3.new(0, 0, 0), 0.14)
+	deco(Vector3.new(1.9, 1.5, 0.42) * k, cf * CFrame.new(0, -0.55 * k, 0), body, cloth) -- waist
+	deco(Vector3.new(2.15, 1.2, 0.46) * k, cf * CFrame.new(0, 0.6 * k, 0), body, cloth) -- chest
+	deco(Vector3.new(1.96, 0.16, 0.45) * k, cf * CFrame.new(0, -1.28 * k, 0), sleeves, cloth) -- hem
 	for _, dx in { -1, 1 } do
-		deco(Vector3.new(0.9, 1.2, 0.4) * k, cf * CFrame.new(dx * 1.25 * k, 0.65 * k, 0) * CFrame.Angles(0, 0, math.rad(dx * 28)), sleeves, Enum.Material.Fabric)
+		-- shoulder slope, sleeve and cuff
+		deco(Vector3.new(0.95, 0.42, 0.44) * k, cf * CFrame.new(dx * 0.66 * k, 1.12 * k, 0) * CFrame.Angles(0, 0, math.rad(dx * -16)), body, cloth)
+		local arm = cf * CFrame.new(dx * 1.32 * k, 0.72 * k, 0) * CFrame.Angles(0, 0, math.rad(dx * 34))
+		deco(Vector3.new(0.72, 1.05, 0.4) * k, arm, body, cloth)
+		deco(Vector3.new(0.78, 0.18, 0.44) * k, arm * CFrame.new(0, -0.52 * k, 0), sleeves, cloth)
+		-- soft folds
+		deco(Vector3.new(0.08, 1.7, 0.03) * k, cf * CFrame.new(dx * 0.72 * k, -0.35 * k, 0.225 * k), shade, cloth)
 	end
-	deco(Vector3.new(0.8, 0.25, 0.45) * k, cf * CFrame.new(0, 1.25 * k, 0), sleeves, Enum.Material.Fabric)
+	deco(Vector3.new(0.46, 0.86, 0.86) * k, cf * CFrame.new(0, 1.2 * k, 0) * CFrame.Angles(0, math.rad(90), 0), sleeves, cloth, Enum.PartType.Cylinder) -- collar
+	deco(Vector3.new(0.48, 0.6, 0.6) * k, cf * CFrame.new(0, 1.24 * k, 0) * CFrame.Angles(0, math.rad(90), 0), shade, cloth, Enum.PartType.Cylinder)
+	local number = deco(Vector3.new(1.2, 1.2, 0.02) * k, cf * CFrame.new(0, 0.05 * k, 0.25 * k), body)
+	number.Transparency = 1
+	Build.sign(number, Enum.NormalId.Back, "10", sleeves)
 end
 
 -- A walk-in building: floor, walls with a door in the +Z wall, roof, sign and a ceiling light.
@@ -463,8 +484,27 @@ Builders.Cones = function(m, at, theme)
 end
 
 Builders.LockerRoom = function(m, at, theme)
-	-- walk-in locker room; lockers and bench come from Props
+	-- walk-in locker room; two metal lockers and the bench come from Props
 	room(m, at, -58, 45, Vector3.new(24, 11, 16), C.Concrete, theme.primary, C.Path, "LOCKER ROOM", theme.secondary, { wall = Enum.Material.Concrete, floor = Enum.Material.WoodPlanks }, theme)
+	-- wooden players' bays along both side walls: shelf, club-colour cushion, light and a hanging shirt
+	local bays = decorator(m)
+	local wood = Color3.fromRGB(176, 122, 71)
+	for _, side in { -1, 1 } do
+		for i = 0, 2 do
+			local bay = at(-58 + side * 9.4, 0.4, 42.3 + i * 3.7) * CFrame.Angles(0, math.rad(-90 * side), 0) -- opens towards the room
+			Build.part(m, Vector3.new(3.5, 7.4, 0.3), bay * CFrame.new(0, 3.7, -1.1), C.Dark, { material = Enum.Material.WoodPlanks })
+			for _, dx in { -1.7, 1.7 } do
+				Build.part(m, Vector3.new(0.25, 7.4, 2.4), bay * CFrame.new(dx, 3.7, 0), wood, { material = Enum.Material.WoodPlanks })
+			end
+			Build.part(m, Vector3.new(3.4, 1.4, 2.4), bay * CFrame.new(0, 0.7, 0), wood, { material = Enum.Material.WoodPlanks })
+			bays(Vector3.new(3.3, 0.35, 2.5), bay * CFrame.new(0, 1.55, 0.05), theme.primary, Enum.Material.Fabric)
+			bays(Vector3.new(3.4, 0.25, 2.3), bay * CFrame.new(0, 6.4, 0), wood, Enum.Material.WoodPlanks)
+			local plate = bays(Vector3.new(3.4, 0.8, 0.2), bay * CFrame.new(0, 7, 1.1), theme.primary)
+			Build.sign(plate, Enum.NormalId.Back, tostring(if side < 0 then 7 + i else 10 + i), C.White)
+			bays(Vector3.new(3, 0.12, 0.2), bay * CFrame.new(0, 6.2, 0.9), Color3.fromRGB(255, 240, 210), Enum.Material.Neon)
+			shirt(bays, bay * CFrame.new(0, 4.3, -0.5), 0.95, theme.primary, theme.secondary)
+		end
+	end
 	-- front (z = 53): a row of shirts on the wall like in a changing room, and the club badge
 	local deco = decorator(m)
 	for _, dx in { -1, 1 } do
@@ -575,10 +615,13 @@ end
 Builders.FanShop = function(m, at, theme)
 	-- walk-in shop: shirt racks in the club colours, a counter and the shopkeeper
 	room(m, at, -55, 85, Vector3.new(24, 11, 20), theme.secondary, theme.primary, C.Path, "FAN SHOP", C.White, { wall = Enum.Material.Brick, floor = Enum.Material.WoodPlanks }, theme)
+	local rack = decorator(m)
 	for _, dx in { -9, 9 } do
-		Build.part(m, Vector3.new(0.4, 0.4, 10), at(-55 + dx, 6, 85), C.Dark) -- rail
+		Build.part(m, Vector3.new(0.3, 0.3, 11), at(-55 + dx, 6, 85), METAL, { material = Enum.Material.Metal }) -- rail
 		for i = -2, 2 do
-			Build.part(m, Vector3.new(0.4, 3, 2.2), at(-55 + dx, 4.4, 85 + i * 2), if i % 2 == 0 then theme.primary else theme.secondary)
+			local a = if i % 2 == 0 then theme.primary else theme.secondary
+			local b = if i % 2 == 0 then theme.secondary else theme.primary
+			shirt(rack, at(-55 + dx, 4.5, 85 + i * 2) * CFrame.Angles(0, math.rad(if dx < 0 then 62 else -62), 0), 0.95, a, b)
 		end
 	end
 	Build.part(m, Vector3.new(10, 3.4, 2.5), at(-55, 1.9, 79), C.Wood) -- counter
@@ -727,12 +770,100 @@ Builders.PracticeGoals = function(m, at, theme)
 end
 
 Builders.BurgerStand = function(m, at, theme)
-	hut(m, at, 64, 10, Vector3.new(10, 7, 8), C.Red, theme.secondary, "BURGERS", C.Yellow)
-	npcSpot(m, at(64, 3, 15.5) * CFrame.Angles(0, 0, 0), "Snacks", "Chef Patty")
-	-- a giant burger on top
-	Build.part(m, Vector3.new(4, 1.2, 4), at(64, 9.4, 10), C.Wood)
-	Build.part(m, Vector3.new(4.2, 0.8, 4.2), at(64, 10.3, 10), Color3.fromRGB(110, 60, 40))
-	Build.part(m, Vector3.new(4, 1.6, 4), at(64, 11.4, 10), Color3.fromRGB(230, 170, 80), { shape = Enum.PartType.Ball })
+	-- a little burger house: serving counter under a striped awning, pitched roof, a window with flowers,
+	-- stools, and a giant burger on top. Chef Patty serves from behind the counter.
+	local X, Z = 64, 9
+	local W, D, H = 14, 10, 8.5
+	local front = Z + D / 2 -- 14
+	local cream = Color3.fromRGB(246, 231, 200)
+	local wood = Color3.fromRGB(154, 99, 56)
+	local plaster = { material = Enum.Material.Plaster }
+	Build.part(m, Vector3.new(W + 2, 0.4, D + 6), at(X, 0.2, Z + 2), C.Path, { material = Enum.Material.Pavement })
+	Build.part(m, Vector3.new(W, H, 0.6), at(X, H / 2, Z - D / 2 + 0.3), cream, plaster) -- back
+	for _, dx in { -1, 1 } do
+		Build.part(m, Vector3.new(0.6, H, D), at(X + dx * (W / 2 - 0.3), H / 2, Z), cream, plaster)
+	end
+	-- front wall with an open serving hatch on the left (x 58..67) and a window on the right
+	Build.part(m, Vector3.new(W, 3, 0.6), at(X, 1.7, front - 0.3), cream, plaster)
+	Build.part(m, Vector3.new(W, 1.6, 0.6), at(X, H - 0.8, front - 0.3), cream, plaster)
+	Build.part(m, Vector3.new(1.4, 4, 0.6), at(X - 6.3, 5.1, front - 0.3), cream, plaster)
+	Build.part(m, Vector3.new(4.4, 4, 0.6), at(X + 4.8, 5.1, front - 0.3), cream, plaster)
+	Build.part(m, Vector3.new(8.6, 0.35, 2.2), at(X - 1.5, 3.3, front + 0.4), wood, { material = Enum.Material.WoodPlanks }) -- counter
+
+	local deco = decorator(m)
+	for k = 0, 10 do
+		deco(Vector3.new(W / 11, 2.6, 0.15), at(X - W / 2 + (k + 0.5) * W / 11, 1.7, front + 0.08), if k % 2 == 0 then C.White else theme.primary)
+	end
+	deco(Vector3.new(3, 3.2, 0.3), at(X + 4.8, 5.4, front + 0.05), wood, Enum.Material.Wood)
+	deco(Vector3.new(2.5, 2.7, 0.4), at(X + 4.8, 5.4, front + 0.05), Color3.fromRGB(159, 216, 245), Enum.Material.Glass)
+	deco(Vector3.new(0.2, 2.7, 0.5), at(X + 4.8, 5.4, front + 0.05), wood, Enum.Material.Wood)
+	deco(Vector3.new(3.4, 0.6, 0.9), at(X + 4.8, 3.5, front + 0.5), wood, Enum.Material.Wood)
+	for k = -1, 1 do
+		deco(Vector3.new(0.9, 0.9, 0.9), at(X + 4.8 + k, 4.1, front + 0.5), C.GrassDark, nil, Enum.PartType.Ball)
+		deco(Vector3.new(0.45, 0.45, 0.45), at(X + 4.8 + k, 4.55, front + 0.75), theme.primary, nil, Enum.PartType.Ball)
+	end
+	-- pitched roof: overlapping rows of tiles in the club colour
+	local rise, over = 4, 1.2
+	local slope = math.atan2(rise, D / 2)
+	local len = (D / 2 + over) / math.cos(slope)
+	for _, dz in { -1, 1 } do
+		for r = 0, 4 do
+			local along = (r + 0.5) / 5 * (D / 2 + over)
+			local tile = Build.part(m, Vector3.new(W + 2, 0.35, len / 5 + 0.35), at(X, H + rise - along * rise / (D / 2) + 0.2, Z + dz * along) * CFrame.Angles(dz * slope, 0, 0), if r % 2 == 0 then theme.primary else seatShade(theme.primary, 0.18), { collide = r < 4 })
+			tile.CastShadow = r == 2
+		end
+	end
+	for _, dx in { -1, 1 } do -- closed gable ends
+		for _, dz in { -1, 1 } do
+			local g = Build.part(m, Vector3.new(0.6, rise, D / 2), at(X + dx * (W / 2 - 0.3), H + rise / 2, Z + dz * D / 4) * CFrame.Angles(0, if dz > 0 then math.pi else 0, 0), cream, { class = "WedgePart", material = Enum.Material.Plaster })
+			g.CastShadow = false
+		end
+	end
+	deco(Vector3.new(W + 2.2, 0.6, 0.7), at(X, H + rise + 0.45, Z), wood, Enum.Material.Wood)
+	-- striped awning over the counter
+	for k = 0, 8 do
+		local ax = X - 5.6 + k * 1.02
+		deco(Vector3.new(1.02, 0.2, 3.2), at(ax, 7, front + 1.5) * CFrame.Angles(math.rad(18), 0, 0), if k % 2 == 0 then theme.primary else C.White, Enum.Material.Fabric)
+		deco(Vector3.new(0.2, 1.02, 1.02), at(ax, 6.4, front + 3) * CFrame.Angles(0, math.rad(90), 0), if k % 2 == 0 then theme.primary else C.White, Enum.Material.Fabric, Enum.PartType.Cylinder)
+	end
+	-- sign with light-bulb letters
+	local sign = Build.part(m, Vector3.new(9.5, 2, 0.4), at(X - 1, H + 1.3, front + 1.3), C.Dark, { collide = false })
+	Build.sign(sign, Enum.NormalId.Back, "BURGERS", C.Yellow)
+	-- inside: grill, drinks and a menu board
+	Build.part(m, Vector3.new(10, 3.2, 2), at(X - 1, 1.8, Z - D / 2 + 1.7), METAL, { material = Enum.Material.Metal })
+	for k = 0, 2 do
+		deco(Vector3.new(0.3, 0.9, 0.9), at(X - 4.5 + k * 1.2, 3.6, Z - D / 2 + 1.7) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(110, 60, 40), nil, Enum.PartType.Cylinder)
+	end
+	for k = 0, 3 do
+		deco(Vector3.new(1.1, 0.6, 0.6), at(X + k * 0.8, 3.95, Z - D / 2 + 1.7) * CFrame.Angles(0, 0, math.rad(90)), if k % 2 == 0 then C.Red else C.White, nil, Enum.PartType.Cylinder)
+	end
+	local menu = deco(Vector3.new(6, 2.4, 0.2), at(X - 1, 6.4, Z - D / 2 + 0.75), C.Dark)
+	Build.sign(menu, Enum.NormalId.Back, "BURGER · FRIES · COLA", C.Yellow)
+	local lamp = deco(Vector3.new(3, 0.2, 1), at(X - 1, H - 0.2, Z), Color3.fromRGB(255, 236, 200), Enum.Material.Neon)
+	Build.light(lamp, Color3.fromRGB(255, 225, 170), 16, 1.3)
+	-- stools
+	for k = 0, 2 do
+		local sx = X - 4.4 + k * 2.9
+		Build.part(m, Vector3.new(1.9, 0.35, 0.35), at(sx, 1.3, front + 2.6) * CFrame.Angles(0, 0, math.rad(90)), METAL, { shape = Enum.PartType.Cylinder, material = Enum.Material.Metal, collide = false })
+		Build.part(m, Vector3.new(0.4, 1.5, 1.5), at(sx, 2.4, front + 2.6) * CFrame.Angles(0, 0, math.rad(90)), theme.primary, { shape = Enum.PartType.Cylinder, material = Enum.Material.Fabric, collide = false })
+	end
+	-- the giant burger
+	local by = H + rise + 0.6
+	local bun = Color3.fromRGB(226, 160, 76)
+	local function slice(y: number, tall: number, wide: number, color: Color3)
+		deco(Vector3.new(tall, wide, wide), at(X, y, Z) * CFrame.Angles(0, 0, math.rad(90)), color, nil, Enum.PartType.Cylinder)
+	end
+	slice(by + 0.6, 1.2, 5.4, bun)
+	slice(by + 1.6, 0.9, 5.7, Color3.fromRGB(107, 58, 32))
+	deco(Vector3.new(4.6, 0.2, 4.6), at(X, by + 2.15, Z) * CFrame.Angles(0, math.rad(20), 0), C.Yellow)
+	slice(by + 2.45, 0.4, 5.3, Color3.fromRGB(224, 57, 43))
+	slice(by + 2.8, 0.35, 6, C.Grass)
+	deco(Vector3.new(5.6, 5.6, 5.6), at(X, by + 2.7, Z), bun, nil, Enum.PartType.Ball)
+	for k = 0, 8 do
+		local a, t = k * 2.4, 0.35 + 0.08 * k
+		deco(Vector3.new(0.3, 0.3, 0.3), at(X + math.cos(a) * math.sin(t) * 2.8, by + 2.7 + math.cos(t) * 2.8, Z + math.sin(a) * math.sin(t) * 2.8), C.White, nil, Enum.PartType.Ball)
+	end
+	npcSpot(m, at(X - 1.5, 3.4, front - 2) * CFrame.Angles(0, 0, 0), "Snacks", "Chef Patty")
 end
 
 Builders.Gym = function(m, at, theme)
@@ -891,28 +1022,98 @@ Builders.ClubStatue = function(m, at, theme)
 	Build.sign(plate, Enum.NormalId.Back, string.upper(theme.name or "LEGEND"), gold)
 end
 
+-- A football match on a TV: grass stripes, lines, two teams of dots and a score bar.
+local function tvMatch(tv: BasePart, theme: Theme)
+	local sg = Instance.new("SurfaceGui")
+	sg.Face = Enum.NormalId.Back
+	sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	sg.PixelsPerStud = 40
+	sg.LightInfluence = 0
+	local function box(x: number, y: number, w: number, h: number, color: Color3, round: boolean?): Frame
+		local f = Instance.new("Frame")
+		f.AnchorPoint = Vector2.new(0.5, 0.5)
+		f.Position = UDim2.fromScale(x, y)
+		f.Size = UDim2.fromScale(w, h)
+		f.BackgroundColor3 = color
+		f.BorderSizePixel = 0
+		if round then
+			local c = Instance.new("UICorner")
+			c.CornerRadius = UDim.new(1, 0)
+			c.Parent = f
+		end
+		f.Parent = sg
+		return f
+	end
+	for k = 0, 7 do
+		box((k + 0.5) / 8, 0.5, 1 / 8, 1, if k % 2 == 0 then C.Grass else C.GrassDark)
+	end
+	box(0.5, 0.55, 0.006, 0.84, C.White)
+	for _, x in { 0.03, 0.97, 0.14, 0.86 } do
+		box(x, 0.55, 0.006, if x == 0.03 or x == 0.97 then 0.84 else 0.4, C.White)
+	end
+	local spots = { { 0.2, 0.4 }, { 0.32, 0.72 }, { 0.44, 0.35 }, { 0.62, 0.6 }, { 0.72, 0.3 }, { 0.82, 0.66 } }
+	for k, p in spots do
+		box(p[1], p[2], 0.028, 0.05, if k % 2 == 0 then theme.primary else C.White, true)
+	end
+	box(0.47, 0.42, 0.014, 0.025, C.Yellow, true)
+	box(0.24, 0.07, 0.44, 0.11, C.Dark)
+	local tl = Instance.new("TextLabel")
+	tl.BackgroundTransparency = 1
+	tl.Position = UDim2.fromScale(0.03, 0.02)
+	tl.Size = UDim2.fromScale(0.42, 0.1)
+	tl.Font = Enum.Font.FredokaOne
+	tl.TextScaled = true
+	tl.Text = string.upper(string.sub(theme.name or "HOME", 1, 12)) .. "  2 - 1"
+	tl.TextColor3 = C.White
+	tl.Parent = sg
+	sg.Parent = tv
+end
+
 Builders.YouthDorms = function(m, at, theme)
 	-- walk-in chill area: sofa, TV, bean bags, games table (sofa and drinks machine come from Props)
-	room(m, at, 75, -88, Vector3.new(16, 11, 20), theme.secondary, theme.primary, C.Path, "DORMS", nil, { wall = Enum.Material.Brick, floor = Enum.Material.WoodPlanks }, theme)
+	room(m, at, 75, -95, Vector3.new(18, 14, 34), theme.secondary, theme.primary, C.Path, "DORMS", nil, { wall = Enum.Material.Brick, floor = Enum.Material.WoodPlanks }, theme)
 	-- front (z = -78): a second floor with lit bedroom windows and flower boxes
 	local deco = decorator(m)
-	deco(Vector3.new(15, 7, 17), at(75, 15.5, -89), theme.secondary, Enum.Material.Brick)
-	deco(Vector3.new(16.4, 0.8, 18.4), at(75, 19.4, -89), theme.primary, Enum.Material.Metal)
+	deco(Vector3.new(16, 7, 30), at(75, 18.5, -96), theme.secondary, Enum.Material.Brick)
+	deco(Vector3.new(17.4, 0.8, 31.4), at(75, 22.4, -96), theme.primary, Enum.Material.Metal)
 	for _, dx in { -5, 0, 5 } do
-		deco(Vector3.new(3, 3.4, 0.3), at(75 + dx, 16.4, -80.4), C.White)
-		deco(Vector3.new(2.4, 2.8, 0.4), at(75 + dx, 16.4, -80.4), Color3.fromRGB(255, 225, 150), Enum.Material.Neon).Transparency = 0.25
-		deco(Vector3.new(0.2, 2.8, 0.5), at(75 + dx, 16.4, -80.4), C.White)
-		deco(Vector3.new(3.2, 0.7, 0.9), at(75 + dx, 14.4, -80), C.Wood, Enum.Material.Wood)
+		deco(Vector3.new(3, 3.4, 0.3), at(75 + dx, 19.4, -80.9), C.White)
+		deco(Vector3.new(2.4, 2.8, 0.4), at(75 + dx, 19.4, -80.9), Color3.fromRGB(255, 225, 150), Enum.Material.Neon).Transparency = 0.25
+		deco(Vector3.new(0.2, 2.8, 0.5), at(75 + dx, 19.4, -80.9), C.White)
+		deco(Vector3.new(3.2, 0.7, 0.9), at(75 + dx, 17.4, -80.5), C.Wood, Enum.Material.Wood)
 		for i = -1, 1 do
-			deco(Vector3.new(0.8, 0.8, 0.8), at(75 + dx + i, 15, -80), if i == 0 then theme.primary else C.GrassDark, nil, Enum.PartType.Ball)
+			deco(Vector3.new(0.8, 0.8, 0.8), at(75 + dx + i, 18, -80.5), if i == 0 then theme.primary else C.GrassDark, nil, Enum.PartType.Ball)
 		end
 	end
-	local rug = Build.part(m, Vector3.new(8, 0.1, 6), at(75, 0.45, -90), theme.primary, { collide = false })
+	local rug = Build.part(m, Vector3.new(11, 0.1, 9), at(75, 0.45, -103), theme.primary, { collide = false })
 	rug.Material = Enum.Material.Fabric
-	local tv = Build.part(m, Vector3.new(7, 4, 0.3), at(75, 5.5, -97.3), C.Dark)
-	Build.sign(tv, Enum.NormalId.Front, "⚽ MATCH OF THE DAY", Color3.fromRGB(120, 255, 140))
-	for i, x in { 71, 79 } do -- bean bags
-		local bag = Build.part(m, Vector3.new(2.6, 2, 2.6), at(x, 1.4, -86), if i == 1 then theme.primary else theme.secondary, { shape = Enum.PartType.Ball })
+	-- the big TV: a cabinet, a wide screen on the back wall and a live match on it
+	Build.part(m, Vector3.new(12, 1.8, 2), at(75, 1.3, -109.8), C.Wood, { material = Enum.Material.WoodPlanks })
+	Build.part(m, Vector3.new(12.4, 7.2, 0.4), at(75, 6.4, -110.6), C.Dark)
+	local tv = Build.part(m, Vector3.new(11.8, 6.6, 0.2), at(75, 6.4, -110.3), Color3.fromRGB(46, 160, 80), { material = Enum.Material.Neon, collide = false })
+	tv.Transparency = 0.15
+	tvMatch(tv, theme)
+	Build.light(tv, Color3.fromRGB(150, 255, 170), 14, 0.9)
+	-- bunk beds along the walls, with club-colour blankets and white pillows
+	for _, side in { -1, 1 } do
+		for n = 0, 1 do
+			local bz = -88 - n * 7.4
+			local bx = 75 + side * 6.3
+			for _, by in { 1.6, 5.8 } do
+				Build.part(m, Vector3.new(3.4, 0.5, 6.6), at(bx, by, bz), C.Wood, { material = Enum.Material.WoodPlanks })
+				deco(Vector3.new(3.2, 0.5, 6.3), at(bx, by + 0.5, bz), C.White, Enum.Material.Fabric)
+				deco(Vector3.new(3.3, 0.55, 4.2), at(bx, by + 0.55, bz + 1.05), if n == 0 then theme.primary else theme.secondary, Enum.Material.Fabric)
+				deco(Vector3.new(2.4, 0.5, 1.2), at(bx, by + 0.95, bz - 2.3), C.White, Enum.Material.Fabric)
+			end
+			for _, px in { -1.6, 1.6 } do
+				for _, pz in { -3.2, 3.2 } do
+					Build.part(m, Vector3.new(0.3, 7.6, 0.3), at(bx + px, 4.2, bz + pz), C.Wood, { material = Enum.Material.Wood })
+				end
+			end
+		end
+	end
+	for i, x in { 69.4, 80.6 } do -- bean bags
+		local bag = Build.part(m, Vector3.new(2.6, 2, 2.6), at(x, 1.4, -105.5), if i == 1 then theme.primary else theme.secondary, { shape = Enum.PartType.Ball })
 		bag.Material = Enum.Material.Fabric
 	end
 	-- table football

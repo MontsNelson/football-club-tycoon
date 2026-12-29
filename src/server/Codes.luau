@@ -1,6 +1,7 @@
 --!strict
 -- Free gift codes (Config.Codes). Everything is checked here; the client only sends the text.
 
+local AnalyticsService = game:GetService("AnalyticsService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -47,6 +48,10 @@ local function onCode(player: Player, raw: any)
 	Data.addCash(player, cash) -- also sends the new numbers to the player
 	NotifyR:FireClient(player, { text = `🎁 {code}: +{Format.cash(cash)} and +{gift.tokens} 🎟️ Scout Tokens!`, kind = "buy" })
 	FxR:FireClient(player, { kind = "Confetti" })
+	-- shows in Creator Hub > Analytics > Custom events: one code per video channel tells which one works
+	pcall(function()
+		AnalyticsService:LogCustomEvent(player, "Code_" .. code)
+	end)
 end
 
 function Codes.init()

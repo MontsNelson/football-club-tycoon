@@ -144,7 +144,7 @@ local function refreshProps(player: Player)
 	end
 	local at = atFn(o.slot)
 	local count = ownedCount(d)
-	Props.build(o.slot.facilities, at, d.Owned, count)
+	Props.build(o.slot.facilities, at, d.Owned, count, d.Bosses)
 	local folder = o.slot.facilities:FindFirstChild("Props")
 	if folder then
 		local vault = if Props.tier(count) >= 3
@@ -157,6 +157,7 @@ local function refreshProps(player: Player)
 	end
 	player:SetAttribute("ClubTier", Props.tier(count))
 end
+Plots.refreshProps = refreshProps
 
 -- Income from facilities only (used for market prices, so footballers don't feed back into them).
 function Plots.facilityIncome(player: Player): number
