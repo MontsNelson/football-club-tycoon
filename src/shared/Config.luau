@@ -617,8 +617,8 @@ Config.Audio = {
 -- Scout Tokens are never sold, and nothing here makes you stronger in a match.
 Config.Robux = {
 	Passes = {
-		{ id = "Cash2x", name = "2x Cash", icon = "💰", robux = 299, passId = 0, desc = "Earn 2x Cash from your club, matches and ticket sales. Forever." },
-		{ id = "AutoCollect", name = "Auto-Collect", icon = "🧲", robux = 149, passId = 0, desc = "Your Club Safe is collected automatically every 15 seconds." },
+		{ id = "Cash2x", name = "2x Cash", icon = "💰", robux = 299, passId = 2134780700, desc = "Earn 2x Cash from your club, matches and ticket sales. Forever." },
+		{ id = "AutoCollect", name = "Auto-Collect", icon = "🧲", robux = 149, passId = 2134784835, desc = "Your Club Safe is collected automatically every 15 seconds." },
 		{ id = "ExtraPowerSlot", name = "Extra Power Slot", icon = "✨", robux = 249, passId = 0, wip = true, desc = "Coming soon: equip 2 powers at the same time." },
 		{ id = "VipLounge", name = "VIP Lounge", icon = "👑", robux = 199, passId = 0, wip = true, desc = "Coming soon: private VIP room and chat tag." },
 		{ id = "ClubCustomizer", name = "Club Customizer+", icon = "🎨", robux = 99, passId = 0, wip = true, desc = "Coming soon: extra crest icons and patterns." },
@@ -628,12 +628,12 @@ Config.Robux = {
 		{ id = "CashMedium", name = "Bag of Cash", icon = "💰", robux = 99, productId = 0, kind = "cash", seconds = 1800, minCash = 1000, desc = "Club Cash: 30 minutes of your income." },
 		{ id = "CashLarge", name = "Safe Full of Cash", icon = "🏦", robux = 299, productId = 0, kind = "cash", seconds = 5400, minCash = 4000, desc = "Club Cash: 90 minutes of your income." },
 		{ id = "Boost15", name = "2x Cash Boost (15 min)", icon = "⏫", robux = 39, productId = 0, kind = "boost", minutes = 15, desc = "Earn 2x Cash from your club for 15 minutes. Stacks with the 2x Cash pass." },
-		{ id = "SeasonPass", name = "Season Pass", icon = "⭐", robux = 199, productId = 0, kind = "season", seconds = 1800, desc = "This season only (28 days): the paid reward track and +25% club coins. No extra power in matches." },
+		{ id = "SeasonPass", name = "Season Pass", icon = "⭐", robux = 199, productId = 3754779923, kind = "season", seconds = 1800, desc = "This season only (28 days): the paid reward track and +25% club coins. No extra power in matches." },
 		-- Pranks: a sound and a small effect for everyone on the server. They never touch a match.
-		{ id = "PrankFart", name = "Giant Fart", icon = "💨", robux = 10, productId = 0, kind = "prank", desc = "Everyone on the server hears it... and sees it was you." },
-		{ id = "PrankFlash", name = "Thunder Flash", icon = "⚡", robux = 15, productId = 0, kind = "prank", desc = "A flash and a thunderclap for the whole server." },
-		{ id = "PrankHorn", name = "Mega Horn", icon = "📯", robux = 10, productId = 0, kind = "prank", desc = "Blast a giant horn at the whole server." },
-		{ id = "StarterPack", name = "Starter Pack", icon = "🎁", robux = 99, productId = 0, kind = "starter", seconds = 3600, minCash = 1500, minutes = 30, desc = "One-time pack: 1 hour of your income in Cash + a 30-minute 2x Cash boost." },
+		{ id = "PrankFart", name = "Giant Fart", icon = "💨", robux = 10, productId = 3754780541, kind = "prank", desc = "Everyone on the server hears it... and sees it was you." },
+		{ id = "PrankFlash", name = "Thunder Flash", icon = "⚡", robux = 15, productId = 3754780758, kind = "prank", desc = "A flash and a thunderclap for the whole server." },
+		{ id = "PrankHorn", name = "Mega Horn", icon = "📯", robux = 10, productId = 3754780945, kind = "prank", desc = "Blast a giant horn at the whole server." },
+		{ id = "StarterPack", name = "Starter Pack", icon = "🎁", robux = 99, productId = 3754780290, kind = "starter", seconds = 3600, minCash = 1500, minutes = 30, desc = "One-time pack: 1 hour of your income in Cash + a 30-minute 2x Cash boost." },
 	},
 	AutoCollectSeconds = 15,
 	PrankGap = 5, -- seconds between two pranks on a server (the rest wait their turn)

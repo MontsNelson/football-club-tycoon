@@ -114,7 +114,8 @@ Play-tested in Studio on 22 December 2026 (Rounds 6 to 8): no script errors. Tri
 - **Club reset** (`RebirthUI`, `Plots.rebirth`, `Config.Rebirth`): needs Stadium Finish. Buildings, coins and the safe start again; +20% income for good each time, up to 10 times.
 - **Corner staircases** (`Builders.luau`): round stairs in three corners up to every tier, from stadium level 2.
 - **Computer players run, walk and tackle** (`NpcAnim`): each client plays Roblox's default animations; the server only marks moves with the "Pose" attribute.
-- **Pranks** (`Config.Robux.Products`, kind `prank`): Giant Fart (10), Thunder Flash (15), Mega Horn (10) for the whole server, one every 5 seconds. No flash during a match; anyone can switch pranks off in the Robux window. IDs are 0 until the products exist.
+- **Pranks** (`Config.Robux.Products`, kind `prank`): Giant Fart (10), Thunder Flash (15), Mega Horn (10) for the whole server, one every 5 seconds. No flash during a match; anyone can switch pranks off in the Robux window. 
+- **Shop items created in Roblox (29 December)**: Season Pass, Starter Pack, the three pranks, 2x Cash and Auto-Collect. The two passes are still off sale: once this version is published, set 2x Cash to 299 and Auto-Collect to 149, with managed pricing off. Cash packs and the 15-minute boost are not created yet.
 - Not tried in Roblox yet. Check: a real phone, a match with NPCs, the stairs, and a reset with a throwaway save.
 
 Check first in Studio: players' bodies and hair, players' height off the ground, the knee slide, pads not hidden by buildings, building signs not covered, and speed on a phone with several clubs built.
