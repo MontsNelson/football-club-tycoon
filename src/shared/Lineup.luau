@@ -1,6 +1,6 @@
 --!strict
 -- Starting XI and formations. The players you mark as starters come first; empty places are
--- filled with your best other footballers. Used by the squad screen, the plot and matches.
+-- filled with your best other footballers, each in the position they play. Used by the squad screen, the plot and matches.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -44,43 +44,55 @@ end
 
 export type Entry = { id: string, uid: number }
 
--- Returns (starters in spot order, bench, spot index of each starter). `marked` holds the uids (as strings) you picked.
-function Lineup.split(squad: { Entry }, marked: { [string]: boolean }?, formation: number?): ({ Entry }, { Entry }, { number })
+-- Returns (starters in spot order, bench, spot index of each starter). `marked` holds the uids (as strings) you
+-- picked: true = somewhere in the team, a number = on that spot.
+function Lineup.split(squad: { Entry }, marked: { [string]: boolean | number }?, formation: number?): ({ Entry }, { Entry }, { number })
 	local list = table.clone(squad)
 	table.sort(list, function(a, b)
-		local ma = marked and marked[tostring(a.uid)] or false
-		local mb = marked and marked[tostring(b.uid)] or false
-		if ma ~= mb then
-			return ma
-		end
 		return score(a.id) > score(b.id)
 	end)
-	local starters, bench = {}, {}
-	for i, e in list do
-		table.insert(if i <= Lineup.Size then starters else bench, e)
-	end
-	-- put each starter on a spot that suits their position
 	local f = Lineup.Formations[formation or 1] or Lineup.Formations[1]
-	local placed: { Entry? } = {}
-	local left = table.clone(starters)
-	for pass = 1, 2 do
-		for si, spot in f.spots do
-			if not placed[si] then
-				for li, e in left do
+	local placed: { [number]: Entry } = {}
+	local used: { [Entry]: boolean } = {}
+	local function mark(e: Entry): (boolean | number)?
+		return if marked then marked[tostring(e.uid)] else nil
+	end
+	-- 1. the ones you put on a spot yourself
+	for _, e in list do
+		local spot = mark(e)
+		if type(spot) == "number" and f.spots[spot] and not placed[spot] then
+			placed[spot] = e
+			used[e] = true
+		end
+	end
+	-- 2. the rest of the ones you picked, 3. everybody else: first where they play best, then wherever is left
+	for _, picked in { true, false } do
+		for _, own in { true, false } do
+			for si, spot in f.spots do
+				if placed[si] then
+					continue
+				end
+				for _, e in list do
 					local def = Config.FootballerById[e.id]
-					if pass == 2 or (def and def.pos == spot[3]) then
+					if not used[e] and (mark(e) ~= nil) == picked and (not own or (def and def.pos == spot[3])) then
 						placed[si] = e
-						table.remove(left, li)
+						used[e] = true
 						break
 					end
 				end
 			end
 		end
 	end
+	local bench = {}
+	for _, e in list do
+		if not used[e] then
+			table.insert(bench, e)
+		end
+	end
 	local ordered, spotIdx = {}, {}
 	for si = 1, #f.spots do
 		if placed[si] then
-			table.insert(ordered, placed[si] :: Entry)
+			table.insert(ordered, placed[si])
 			table.insert(spotIdx, si)
 		end
 	end

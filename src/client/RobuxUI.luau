@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Format = require(ReplicatedStorage.Shared.Format)
 local Net = require(ReplicatedStorage.Shared.Net)
 local W = require(script.Parent.Widgets)
+local Audio = require(script.Parent.Audio)
 local Effects = require(script.Parent.Effects)
 
 local player = Players.LocalPlayer
@@ -19,6 +20,7 @@ local list: ScrollingFrame
 local state: any = nil
 
 local function row(parent: Instance, order: number, it: any, buttonText: string, buttonColor: Color3, enabled: boolean?, onClick: (() -> ())?, extra: string?)
+	local side = if it.kind == "prank" then 394 else 300
 	local f = Instance.new("Frame")
 	f.Size = UDim2.new(1, -12, 0, 88)
 	f.BackgroundColor3 = W.PANEL
@@ -26,12 +28,12 @@ local function row(parent: Instance, order: number, it: any, buttonText: string,
 	f.Parent = parent
 	W.corner(f, 12)
 	W.text(f, it.icon, UDim2.fromOffset(52, 52), UDim2.fromOffset(8, 16))
-	W.text(f, it.name, UDim2.new(1, -300, 0, 26), UDim2.fromOffset(68, 8), Color3.new(1, 1, 1), Enum.TextXAlignment.Left)
+	W.text(f, it.name, UDim2.new(1, -side, 0, 26), UDim2.fromOffset(68, 8), Color3.new(1, 1, 1), Enum.TextXAlignment.Left)
 	local desc = it.desc
 	if extra and extra ~= "" then
 		desc ..= "\n" .. extra
 	end
-	W.text(f, desc, UDim2.new(1, -300, 0, 46), UDim2.fromOffset(68, 36), Color3.fromRGB(200, 205, 225), Enum.TextXAlignment.Left)
+	W.text(f, desc, UDim2.new(1, -side, 0, 46), UDim2.fromOffset(68, 36), Color3.fromRGB(200, 205, 225), Enum.TextXAlignment.Left)
 	local b = W.button(f, buttonText, UDim2.fromOffset(180, 38), UDim2.new(1, -192, 0.5, -19), buttonColor)
 	if not enabled then
 		b.AutoButtonColor = false
@@ -94,17 +96,24 @@ render = function()
 	head.Size = UDim2.new(1, -12, 0, 34)
 	head.LayoutOrder = i
 	head.Parent = list
-	W.text(head, "😂 PRANKS · for everyone on the server", UDim2.new(1, -210, 0, 26), UDim2.fromOffset(4, 4), Color3.fromRGB(255, 220, 80), Enum.TextXAlignment.Left)
-	local mute = W.button(head, if Effects.pranks then "🔊 Pranks: ON" else "🔇 Pranks: OFF", UDim2.fromOffset(180, 32), UDim2.new(1, -192, 0, 1), if Effects.pranks then W.GREEN else W.GREY)
+	W.text(head, "😂 SOUNDS & PRANKS · the whole server hears them", UDim2.new(1, -210, 0, 26), UDim2.fromOffset(4, 4), Color3.fromRGB(255, 220, 80), Enum.TextXAlignment.Left)
+	local mute = W.button(head, if Effects.pranks then "🔊 Sounds: ON" else "🔇 Sounds: OFF", UDim2.fromOffset(180, 32), UDim2.new(1, -192, 0, 1), if Effects.pranks then W.GREEN else W.GREY)
 	mute.Activated:Connect(function()
 		Effects.pranks = not Effects.pranks
 		render()
 	end)
 	for _, it in pranks do
 		i += 1
-		row(list, i, it, if it.ready then `Buy  R$ {it.robux}` else "Coming soon", if it.ready then W.GREEN else W.GREY, it.ready, function()
+		local r = row(list, i, it, if it.ready then `Buy  R$ {it.robux}` else "Coming soon", if it.ready then W.GREEN else W.GREY, it.ready, function()
 			RobuxR:FireServer({ action = "buyProduct", id = it.id })
 		end)
+		if Audio.has(it.id) then
+			-- hear it first, only on your own screen
+			local try = W.button(r, "▶ Listen", UDim2.fromOffset(86, 30), UDim2.new(1, -286, 0.5, -15), W.BLUE)
+			try.Activated:Connect(function()
+				Audio.sfx(it.id, 0.6)
+			end)
+		end
 	end
 	local layout = list:FindFirstChildOfClass("UIListLayout")
 	if layout then

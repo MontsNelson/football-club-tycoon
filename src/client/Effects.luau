@@ -11,7 +11,6 @@ local UI = require(script.Parent.UI)
 local Audio = require(script.Parent.Audio)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Pose = require(ReplicatedStorage.Shared.Pose)
-local Replay = require(script.Parent.Replay)
 
 local player = Players.LocalPlayer
 local Effects = {}
@@ -171,6 +170,12 @@ local PRANKS: { [string]: { text: string, color: Color3 } } = {
 	PrankFart = { text = "💨 {name} FARTED!", color = Color3.fromRGB(170, 220, 90) },
 	PrankFlash = { text = "⚡ {name}!", color = Color3.fromRGB(255, 240, 130) },
 	PrankHorn = { text = "📯 {name}!", color = Color3.fromRGB(255, 180, 70) },
+	SoundVuvuzela = { text = "📯 {name}!", color = Color3.fromRGB(255, 215, 80) },
+	SoundTrombone = { text = "😂 {name}!", color = Color3.fromRGB(190, 170, 255) },
+	SoundDrumRoll = { text = "🎲 {name}!", color = Color3.fromRGB(255, 160, 120) },
+	SoundSamba = { text = "🎉 {name}!", color = Color3.fromRGB(120, 235, 130) },
+	SoundSiren = { text = "⚽ {name}!", color = Color3.fromRGB(255, 110, 110) },
+	SoundBoing = { text = "😂 {name}!", color = Color3.fromRGB(130, 215, 255) },
 }
 local function prank(msg: any)
 	local def = PRANKS[msg.id]
@@ -223,7 +228,7 @@ local function prank(msg: any)
 			e:Emit(35)
 			Debris:AddItem(at, 3)
 		end
-	else
+	elseif msg.id == "PrankHorn" or msg.id == "SoundSiren" then
 		Effects.shake(0.4)
 	end
 end
@@ -252,7 +257,6 @@ local function onFxImpl(msg: any)
 		end
 		Audio.sfx("Cheer", 0.75)
 		Effects.crowdCheer(msg.team)
-		Replay.goal(if type(msg.scorer) == "string" then msg.scorer else nil, if typeof(msg.pos) == "Vector3" then msg.pos else nil)
 	elseif kind == "Celebrate" then
 		local char = player.Character
 		local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
@@ -405,7 +409,6 @@ local function onFxImpl(msg: any)
 		Effects.shake(0.4)
 	elseif kind == "Countdown" then
 		local n = tonumber(msg.seconds) or 3
-		Replay.stop()
 		faceGoal()
 		task.spawn(function()
 			for i = n, 1, -1 do

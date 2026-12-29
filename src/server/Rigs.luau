@@ -5,6 +5,9 @@
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Look = require(ReplicatedStorage.Shared.Look)
 
 local Rigs = {}
 
@@ -95,11 +98,6 @@ function Rigs.prefetch()
 end
 
 ---------------------------------------------------------------- hair
-local HAIR_COLORS = {
-	Color3.fromRGB(35, 25, 20), Color3.fromRGB(70, 42, 25), Color3.fromRGB(120, 75, 35),
-	Color3.fromRGB(225, 180, 90), Color3.fromRGB(165, 65, 30), Color3.fromRGB(20, 20, 25),
-}
-
 -- Each style is a list of round pieces: { offset x, y, z, size x, y, z } in head units (1 = head size). -Z is the face.
 local HAIR: { { { number } } } = {
 	{ { 0, 0.3, 0.06, 1.08, 0.62, 1.06 } }, -- short
@@ -111,25 +109,15 @@ local HAIR: { { { number } } } = {
 	{}, -- bald
 }
 
--- The same name always gets the same hair, so every footballer is easy to recognise.
-local function hash(text: string): number
-	local h = 7
-	for i = 1, #text do
-		h = (h * 31 + string.byte(text, i)) % 1000003
-	end
-	return h
-end
-
 local function addHair(rig: Model, name: string)
 	local head = rig:FindFirstChild("Head") :: BasePart?
 	if not head then
 		return
 	end
-	local h = hash(name)
-	local color = HAIR_COLORS[h // 7 % #HAIR_COLORS + 1]
+	local style, color = Look.hair(name)
 	-- the block head is wider than it looks, so size the hair from its height
 	local unit = head.Size.Y
-	for _, piece in HAIR[h % #HAIR + 1] do
+	for _, piece in HAIR[style] do
 		local p = Instance.new("Part")
 		p.Name = "Hair"
 		p.Size = Vector3.new(piece[4], piece[5], piece[6]) * unit

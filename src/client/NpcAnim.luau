@@ -1,48 +1,50 @@
 --!strict
 -- Makes every computer player really run, walk and stand, on your own screen (nothing to replicate).
--- Uses Roblox's default character animations. One-off moves the server asks for (tackle, kick,
--- celebration...) arrive as the "Pose" attribute and are layered on top by the Pose module.
+-- The legs and arms are moved by code from how far the player actually travelled, so they can't glide:
+-- no animation has to load, and the velocity Roblox reports for server-owned bodies is not needed.
+-- One-off moves the server asks for (tackle, kick, celebration...) arrive as the "Pose" attribute; while
+-- one plays, the Pose module has the body to itself.
 
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local Gait = require(ReplicatedStorage.Shared.Gait)
 local Pose = require(ReplicatedStorage.Shared.Pose)
 
 local NpcAnim = {}
 
-local IDS = {
-	R15 = { Idle = 507766666, Walk = 507777826, Run = 507767714 },
-	R6 = { Idle = 180435571, Walk = 180426354, Run = 180426354 },
-}
-local RUN_FROM = 9 -- studs per second: slower than this is a walk
 local FAR = 260 -- further from the camera than this: not animated
+local TELEPORT = 90 -- studs per second: faster than this was a jump to another place, not a run
 
-type Npc = { root: BasePart, tracks: { [string]: AnimationTrack }, now: string }
+type Npc = { root: BasePart, joints: { [string]: any }, last: Vector3, speed: number, phase: number, clock: number }
 local npcs: { [Model]: Npc } = {}
+
+local function findJoints(model: Model): { [string]: any }
+	local out = {}
+	for _, d in model:GetDescendants() do
+		if d:IsA("AnimationConstraint") or d:IsA("Motor6D") then
+			local logical = Pose.logicalName(d.Name)
+			if logical then
+				out[logical] = d
+			end
+		end
+	end
+	return out
+end
 
 local function load(model: Model)
 	if npcs[model] then
 		return
 	end
-	local hum = model:WaitForChild("Humanoid", 10) :: Humanoid?
 	local root = model:WaitForChild("HumanoidRootPart", 10) :: BasePart?
-	local animator = hum and hum:WaitForChild("Animator", 10) :: Animator?
-	if not hum or not root or not animator or not model.Parent then
+	if not root or not model.Parent then
 		return
 	end
-	local tracks: { [string]: AnimationTrack } = {}
-	for name, id in IDS[if hum.RigType == Enum.HumanoidRigType.R6 then "R6" else "R15"] do
-		local a = Instance.new("Animation")
-		a.AnimationId = "rbxassetid://" .. id
-		local ok, track = pcall(animator.LoadAnimation, animator, a)
-		if ok and track then
-			track.Looped = true
-			track.Priority = if name == "Idle" then Enum.AnimationPriority.Idle else Enum.AnimationPriority.Movement
-			tracks[name] = track
-		end
-	end
-	npcs[model] = { root = root, tracks = tracks, now = "" }
+	npcs[model] = {
+		root = root, joints = findJoints(model), last = root.Position, speed = 0,
+		phase = math.random() * math.pi * 2, clock = math.random() * 10,
+	}
 	local seen = model:GetAttribute("Pose")
 	model:GetAttributeChangedSignal("Pose"):Connect(function()
 		local v = model:GetAttribute("Pose")
@@ -53,18 +55,37 @@ local function load(model: Model)
 	end)
 end
 
-local function set(npc: Npc, name: string)
-	if npc.now == name then
+local function step(dt: number)
+	if dt <= 0 then
 		return
 	end
-	local old, new = npc.tracks[npc.now], npc.tracks[name]
-	if old then
-		old:Stop(0.15)
+	local eye = workspace.CurrentCamera.CFrame.Position
+	for model, npc in npcs do
+		local pos = npc.root.Position
+		local move = Vector3.new(pos.X - npc.last.X, 0, pos.Z - npc.last.Z)
+		npc.last = pos
+		local now = move.Magnitude / dt
+		if now > TELEPORT then
+			now, move = 0, Vector3.zero
+		end
+		-- positions from the server arrive in small steps: smooth them
+		npc.speed += (now - npc.speed) * math.min(1, dt * 9)
+		npc.clock += dt
+		local back = move:Dot(npc.root.CFrame.LookVector) < -0.3 * move.Magnitude
+		npc.phase = (npc.phase + Gait.advance(npc.speed, dt) * (if back then -1 else 1)) % (math.pi * 2)
+		if (pos - eye).Magnitude > FAR or Pose.isPlaying(model) then
+			continue
+		end
+		if next(npc.joints) == nil then
+			npc.joints = findJoints(model) -- the body arrived after its root
+		end
+		for name, offset in Gait.offsets(npc.speed, npc.phase, npc.clock) do
+			local j = npc.joints[name]
+			if j then
+				j.Transform = offset
+			end
+		end
 	end
-	if new then
-		new:Play(0.15)
-	end
-	npc.now = name
 end
 
 function NpcAnim.init()
@@ -77,34 +98,7 @@ function NpcAnim.init()
 	CollectionService:GetInstanceRemovedSignal("FP_Npc"):Connect(function(m)
 		npcs[m :: Model] = nil
 	end)
-	local wait = 0
-	RunService.Heartbeat:Connect(function(dt)
-		wait -= dt
-		if wait > 0 then
-			return
-		end
-		wait = 0.08
-		local eye = workspace.CurrentCamera.CFrame.Position
-		for _, npc in npcs do
-			if (npc.root.Position - eye).Magnitude > FAR then
-				set(npc, "")
-				continue
-			end
-			local v = npc.root.AssemblyLinearVelocity
-			local speed = math.sqrt(v.X * v.X + v.Z * v.Z)
-			if speed < 0.8 then
-				set(npc, "Idle")
-			else
-				local name = if speed < RUN_FROM then "Walk" else "Run"
-				set(npc, name)
-				local track = npc.tracks[name]
-				if track then
-					-- legs keep pace with the ground: the run is made for 16 studs/s, the walk for 8
-					track:AdjustSpeed(math.clamp(speed / (if name == "Run" then 16 else 8), 0.4, 1.9))
-				end
-			end
-		end
-	end)
+	RunService.PreSimulation:Connect(step)
 end
 
 return NpcAnim

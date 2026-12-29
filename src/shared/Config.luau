@@ -172,7 +172,7 @@ Config.Match = {
 	FoulChance = 0.35,
 	FoulStun = 1.2,
 	RedCardStun = 6,
-	GoalPause = 6.5, -- celebration, then the slow-motion replay (Config.Replay must fit in here)
+	GoalPause = 3, -- celebration before the next kick-off
 	WalkSpeed = 16,
 	SprintSpeed = 24,
 	StaminaDrain = 0.28,
@@ -316,16 +316,13 @@ end
 ---------------------------------------------------------------- daily quests
 -- Every player gets 3 new quests each day (at midnight UTC): one match, one club, one of either.
 -- `needs` = a facility you must own first. Kinds are reported by the server (Track.luau).
--- Goal replay on each player's screen: the last Seconds before the goal plus After, slowed down to Speed.
--- It starts Wait seconds after the goal, so Wait + (Seconds + After) / Speed has to stay under GoalPause.
-Config.Replay = { On = true, Seconds = 2.4, After = 0.5, Wait = 1.6, Speed = 0.65, Rate = 20 }
 -- Free gift codes for videos and updates. Each player can use each code once.
 -- "seconds" gives that many seconds of the club's income (never less than cash). lastDay (optional) = the
 -- last day it works, in UTC. Never sell codes, and never put anything here that makes a match easier.
 Config.Codes = {
 	KICKOFF = { cash = 250, seconds = 60, tokens = 2 },
 	GOLAZO = { cash = 500, seconds = 120, tokens = 1 },
-	REPLAY = { cash = 500, seconds = 120, tokens = 1 },
+	POWERS = { cash = 500, seconds = 120, tokens = 1 },
 } :: { [string]: { cash: number, seconds: number, tokens: number, lastDay: string? } }
 Config.Quests = {
 	{ id = "goals3", kind = "goals", goal = 3, icon = "⚽", text = "Score 3 goals yourself", group = "match" },
@@ -604,6 +601,11 @@ for _, f in Config.Footballers do
 	table.insert(Config.FootballersByRarity[f.rarity], f)
 end
 
+---------------------------------------------------------------- icons
+-- The game's own icons (assets/upload/icons.png, 1024 x 1024). Upload it as an image and paste
+-- "rbxassetid://<id>" here. While it is "" the game shows emoji instead.
+Config.Icons = { Sheet = "" }
+
 ---------------------------------------------------------------- music and sounds
 -- Free Creator Store audio (0 Robux), played with Roblox's AudioPlayer objects.
 -- All IDs can be swapped for any other free audio asset from the Creator Store.
@@ -630,6 +632,14 @@ Config.Audio = {
 		PrankFart = "9114372701",
 		PrankFlash = "9126082854",
 		PrankHorn = "9114075901",
+		-- our own sounds (assets/upload/sounds). Upload them in the Creator Dashboard and paste the ids here;
+		-- while an id is "" the sound can't be bought.
+		SoundVuvuzela = "",
+		SoundTrombone = "",
+		SoundDrumRoll = "",
+		SoundSamba = "",
+		SoundSiren = "",
+		SoundBoing = "",
 	},
 }
 
@@ -656,6 +666,13 @@ Config.Robux = {
 		{ id = "PrankFart", name = "Giant Fart", icon = "💨", robux = 10, productId = 3754780541, kind = "prank", desc = "Everyone on the server hears it... and sees it was you." },
 		{ id = "PrankFlash", name = "Thunder Flash", icon = "⚡", robux = 15, productId = 3754780758, kind = "prank", desc = "A flash and a thunderclap for the whole server." },
 		{ id = "PrankHorn", name = "Mega Horn", icon = "📯", robux = 10, productId = 3754780945, kind = "prank", desc = "Blast a giant horn at the whole server." },
+		-- Sounds: like pranks, everyone on the server hears them and sees who played them.
+		{ id = "SoundVuvuzela", name = "Vuvuzela", icon = "📯", robux = 5, productId = 0, kind = "prank", desc = "The loudest horn in football, for the whole server." },
+		{ id = "SoundSamba", name = "Samba Drums", icon = "🎉", robux = 10, productId = 0, kind = "prank", desc = "A drum band starts playing for everyone." },
+		{ id = "SoundTrombone", name = "Sad Trombone", icon = "😂", robux = 5, productId = 0, kind = "prank", desc = "Womp womp womp... for when somebody misses." },
+		{ id = "SoundDrumRoll", name = "Drum Roll", icon = "🎲", robux = 5, productId = 0, kind = "prank", desc = "Something big is about to happen. Crash!" },
+		{ id = "SoundSiren", name = "Goal Siren", icon = "⚽", robux = 10, productId = 0, kind = "prank", desc = "The stadium goal horn, for the whole server." },
+		{ id = "SoundBoing", name = "Boing", icon = "😂", robux = 5, productId = 0, kind = "prank", desc = "A giant spring. Nobody knows why." },
 		{ id = "StarterPack", name = "Starter Pack", icon = "🎁", robux = 99, productId = 3754780290, kind = "starter", seconds = 3600, minCash = 1500, minutes = 30, desc = "One-time pack: 1 hour of your income in Cash + a 30-minute 2x Cash boost." },
 	},
 	AutoCollectSeconds = 15,

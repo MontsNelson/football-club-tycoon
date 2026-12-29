@@ -118,17 +118,25 @@ The `trophy-bosses` work (28 December) is now merged in the branch `look-and-lau
 - **Shop items created in Roblox (29 December)**: Season Pass, Starter Pack, the three pranks, 2x Cash and Auto-Collect. The two passes are still off sale: once this version is published, set 2x Cash to 299 and Auto-Collect to 149, with managed pricing off. Cash packs and the 15-minute boost are not created yet.
 - Not tried in Roblox yet. Check: a real phone, a match with NPCs, the stairs, and a reset with a throwaway save.
 
-### Round 10: TV look, goal replay and gift codes (branch `look-and-launch`, starts from `phone-stairs-reset`)
+### Round 10: TV look and gift codes (branch `look-and-launch`, starts from `phone-stairs-reset`)
 Includes the trophy bosses, bigger dorm, burger house, seats and shirts from 28 December. Every building was built outside Roblox after the merge and none run into each other.
-- **Goal replay** (`Replay.luau`, `Config.Replay`): after each goal the last 2.4 seconds again in slow motion from a low camera beside the goal, with the scorer's name and a Skip button. It runs on each player's screen; the pause after a goal went from 3 to 6.5 seconds to fit it.
 - **Pitch** (`World.luau`): goal areas, penalty spots and arcs, round corner arcs, a real centre circle, mowing in both directions, worn grass in the goal mouths.
 - **Big screens** behind both goals with score, clock and club names; players in the lobby can follow the match on them.
 - **Crowd**: home fans on the left and away fans on the right wear the clubs' colours; only the side that scored jumps.
 - **Light** (`Sky.luau`): softer air and richer colours; glow and sun rays only on computers.
-- **Gift codes** (`Codes.luau`, `Config.Codes`): third tab of the Quests window. KICKOFF, GOLAZO and REPLAY. Coins and Scout Tokens only, one use per player.
-- Checked outside Roblox: syntax, types, the arena drawn in 3D, and the code rules. **Not tried in Studio yet.** Check: a boss match with a replay, a goal in 1v1 and 4v4, Skip, a goal in the last second, your own character coming back after the replay, the frame rate on a phone when a replay starts, and typing a code on a phone.
+- **Gift codes** (`Codes.luau`, `Config.Codes`): third tab of the Quests window. KICKOFF, GOLAZO and POWERS. Coins and Scout Tokens only, one use per player.
+- Checked outside Roblox: syntax, types, the arena drawn in 3D, and the code rules. **Not tried in Studio yet.** Check: a boss match, a goal in the last second, and typing a code on a phone.
 - Each code logs a custom event ("Code_KICKOFF"...), so one code per video channel shows which channel brings players.
 
 Check first in Studio: players' bodies and hair, players' height off the ground, the knee slide, pads not hidden by buildings, building signs not covered, and speed on a phone with several clubs built.
 
 Still to build from the owner's list: league table, cups with penalty shootouts and a trophy lift, and choosing the stadium's name.
+
+### Round 11: running players, team screen, own icons and sounds (same branch)
+
+- **Running players** (`Gait.luau`, `NpcAnim.luau`): legs and arms of the computer players are moved by code from the distance they really travel. No animation has to load.
+- **Team screen** (`SquadUI.luau`, `Lineup.luau`): small cards on the formation, bench beside it. Drag a card, or tap it and Move, to swap; Best team puts everyone where they play best. `Starters` now holds the spot number of each pick (old saves with `true` still work).
+- **Icons** (`Icons.luau`, `Config.Icons.Sheet`): upload `assets/upload/icons.png` and paste its id. Until then the game shows emoji. The picture is drawn by `assets/upload/icons.js`.
+- **Sounds for everyone** (`Config.Robux.Products`, `Config.Audio.Sfx`): six new ones made by `assets/upload/snd.py`. Each needs its uploaded audio id and a developer product id; until both are set it shows "Coming soon". Listen plays it only for you, and the ON/OFF button mutes them.
+- **Goal replay removed**; the pause after a goal is 3 seconds again.
+- Checked outside Roblox: syntax, line-up rules, icon texts, the real windows drawn with the icons, and the running cycle. **Not tried in Studio.**

@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Format = require(ReplicatedStorage.Shared.Format)
 local Net = require(ReplicatedStorage.Shared.Net)
+local Icons = require(script.Parent.Icons)
 local W = require(script.Parent.Widgets)
 
 local player = Players.LocalPlayer
@@ -43,7 +44,10 @@ local function render()
 			W.stroke(row, 3, Color3.fromRGB(255, 200, 60))
 		end
 		-- boot preview: coloured shoe with a stripe
+		local photo = Icons.image(row, "boot_base", UDim2.fromOffset(68, 68), UDim2.fromOffset(4, 6), def.color)
+		Icons.image(row, "boot_accent", UDim2.fromOffset(68, 68), UDim2.fromOffset(4, 6), def.accent)
 		local shoe = Instance.new("Frame")
+		shoe.Visible = photo == nil
 		shoe.Size = UDim2.fromOffset(54, 26)
 		shoe.Position = UDim2.fromOffset(10, 30)
 		shoe.BackgroundColor3 = def.color
@@ -55,10 +59,10 @@ local function render()
 		stripe.BackgroundColor3 = def.accent
 		stripe.BorderSizePixel = 0
 		stripe.Parent = shoe
-		W.text(row, def.icon, UDim2.fromOffset(30, 24), UDim2.fromOffset(22, 4))
+		W.text(row, def.icon, UDim2.fromOffset(24, 22), UDim2.fromOffset(4, 4))
 		local speed, shot = Config.bootStats(def.id, level or 1)
 		W.text(row, def.name .. (if level then `  · Lv {level}/{Config.BootMaxLevel}` else ""), UDim2.new(1, -260, 0, 26), UDim2.fromOffset(76, 6), Color3.new(1, 1, 1), Enum.TextXAlignment.Left)
-		W.text(row, `{def.desc}\n💨 +{speed}% speed   🦶 +{shot}% shot power`, UDim2.new(1, -260, 0, 44), UDim2.fromOffset(76, 32), Color3.fromRGB(200, 205, 225), Enum.TextXAlignment.Left)
+		W.text(row, `{def.desc}\n+{speed}% speed   +{shot}% shot power`, UDim2.new(1, -260, 0, 44), UDim2.fromOffset(76, 32), Color3.fromRGB(200, 205, 225), Enum.TextXAlignment.Left)
 		local bx = UDim2.new(1, -172, 0, 8)
 		local bsize = UDim2.fromOffset(160, 28)
 		if not level then

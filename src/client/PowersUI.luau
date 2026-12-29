@@ -10,6 +10,7 @@ local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Format = require(ReplicatedStorage.Shared.Format)
 local Net = require(ReplicatedStorage.Shared.Net)
+local Icons = require(script.Parent.Icons)
 local W = require(script.Parent.Widgets)
 
 local player = Players.LocalPlayer
@@ -59,7 +60,9 @@ local function render()
 		if equipped == def.id then
 			W.stroke(row, 3, Color3.fromRGB(255, 200, 60))
 		end
-		W.text(row, def.icon, UDim2.fromOffset(56, 56), UDim2.fromOffset(8, 11))
+		if not Icons.image(row, "p_" .. def.id, UDim2.fromOffset(66, 66), UDim2.fromOffset(2, 6)) then
+			W.text(row, def.icon, UDim2.fromOffset(56, 56), UDim2.fromOffset(8, 11))
+		end
 		W.text(row, def.name .. (if level then `  · Lv {level}/{def.maxLevel}` else ""), UDim2.new(1, -250, 0, 26), UDim2.fromOffset(70, 8), Color3.new(1, 1, 1), Enum.TextXAlignment.Left)
 		local cd = Config.powerCooldown(def.id, level or 1)
 		W.text(row, `{def.desc}  ({cd}s cooldown)`, UDim2.new(1, -250, 0, 36), UDim2.fromOffset(70, 36), Color3.fromRGB(200, 205, 225), Enum.TextXAlignment.Left)

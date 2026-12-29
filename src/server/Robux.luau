@@ -191,6 +191,11 @@ local function onProcessReceipt(receiptInfo: { PlayerId: number, ProductId: numb
 	return Enum.ProductPurchaseDecision.PurchaseGranted
 end
 
+-- On sale: the product exists, and a sound also needs its audio.
+local function ready(p: ProductDef): boolean
+	return p.productId ~= 0 and (p.kind ~= "prank" or (Config.Audio.Sfx :: any)[p.id] ~= "")
+end
+
 ---------------------------------------------------------------- shop window
 local function sendState(player: Player)
 	local d = Data.get(player)
@@ -214,7 +219,7 @@ local function sendState(player: Player)
 		end
 		table.insert(products, {
 			id = p.id, name = p.name, icon = p.icon, desc = p.desc, robux = p.robux, kind = p.kind,
-			ready = p.productId ~= 0, amount = amount,
+			ready = ready(p), amount = amount,
 			claimed = (p.kind == "starter" and d.StarterPack) or (p.kind == "season" and d.Season.Paid) or false,
 		})
 	end
@@ -238,7 +243,7 @@ local function onRequest(player: Player, msg: any)
 		if def and def.kind == "season" and (not d or d.Season.Paid) then
 			return -- one per season
 		end
-		if def and def.productId ~= 0 then
+		if def and ready(def) then
 			MarketplaceService:PromptProductPurchase(player, def.productId)
 		end
 	end

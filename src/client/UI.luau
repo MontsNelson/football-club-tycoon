@@ -178,7 +178,7 @@ function UI.init()
 
 	local function refresh()
 		cashLabel.Text = Format.cash(player:GetAttribute("Cash") or 0)
-		incomeLabel.Text = "+" .. Format.cash(player:GetAttribute("IncomePerSecond") or 0) .. (if (player:GetAttribute("FriendsHere") or 0) > 0 then `/s 👫x{Config.friendMult(player:GetAttribute("FriendsHere"))}` else "/s")
+		incomeLabel.Text = "+" .. Format.cash(player:GetAttribute("IncomePerSecond") or 0) .. (if (player:GetAttribute("FriendsHere") or 0) > 0 then `/s x{Config.friendMult(player:GetAttribute("FriendsHere"))}` else "/s") .. (if (player:GetAttribute("FriendsHere") or 0) > 0 then " 👫" else "")
 		safeLabel.Text = "Safe " .. Format.cash(player:GetAttribute("Safe") or 0)
 		trophyLabel.Text = "🏆 " .. tostring(player:GetAttribute("Trophies") or 0)
 	end
@@ -221,7 +221,6 @@ function UI.toast(text: string, kind: string?)
 	f.TextScaled = true
 	f.TextColor3 = Color3.new(1, 1, 1)
 	f.Text = text
-	f.Parent = toastHolder
 	corner(f, 10)
 	local pad = Instance.new("UIPadding")
 	pad.PaddingLeft = UDim.new(0, 10)
@@ -229,6 +228,7 @@ function UI.toast(text: string, kind: string?)
 	pad.PaddingTop = UDim.new(0, 4)
 	pad.PaddingBottom = UDim.new(0, 4)
 	pad.Parent = f
+	f.Parent = toastHolder
 	task.delay(3, function()
 		local tw = TweenService:Create(f, TweenInfo.new(0.4), { BackgroundTransparency = 1, TextTransparency = 1 })
 		tw:Play()

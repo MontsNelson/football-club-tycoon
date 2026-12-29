@@ -81,7 +81,17 @@ local function selectSlot(i: number)
 	-- tabs
 	W.clear(tabsHolder)
 	for t, k in kits do
-		local b = W.button(tabsHolder, k.Name, UDim2.fromOffset(110, 34), UDim2.fromOffset((t - 1) * 118, 0), if t == slot then W.BLUE else W.GREY)
+		local b = W.button(tabsHolder, "", UDim2.fromOffset(110, 34), UDim2.fromOffset((t - 1) * 118, 0), if t == slot then W.BLUE else W.GREY)
+		-- a small picture of the kit next to its name
+		local mini = Instance.new("Frame")
+		mini.BackgroundTransparency = 1
+		mini.Size = UDim2.fromOffset(24, 28)
+		mini.Position = UDim2.fromOffset(6, 3)
+		mini.Parent = b
+		local plain = table.clone(k)
+		plain.Crest, plain.Number = false, 0
+		Kit.draw(mini, plain, "front", nil)
+		W.text(b, k.Name, UDim2.new(1, -42, 1, -8), UDim2.fromOffset(36, 4))
 		b.Activated:Connect(function()
 			selectSlot(t)
 		end)

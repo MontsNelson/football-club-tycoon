@@ -19,6 +19,7 @@ local Match = require(script.Parent.Match)
 local Training = require(script.Parent.Training)
 local Pose = require(ReplicatedStorage.Shared.Pose)
 local Lineup = require(ReplicatedStorage.Shared.Lineup)
+local Look = require(ReplicatedStorage.Shared.Look)
 
 local SquadR = Net.event("Squad")
 local SquadStateR = Net.event("SquadState")
@@ -26,14 +27,6 @@ local Notify = Net.event("Notify")
 local FxR = Net.event("Fx")
 
 local Squad = {}
-
-local SKINS = {
-	Color3.fromRGB(255, 220, 180),
-	Color3.fromRGB(230, 180, 140),
-	Color3.fromRGB(190, 130, 90),
-	Color3.fromRGB(140, 90, 60),
-	Color3.fromRGB(95, 60, 40),
-}
 
 ---------------------------------------------------------------- helpers
 local function weightedPick(rng: Random, weights: { [string]: number }, order: { string }): string
@@ -127,14 +120,13 @@ local function sendState(player: Player, reveal: { id: string, uid: number, guar
 		local def = Config.FootballerById[f.id]
 		squad[i] = { uid = f.uid, id = f.id, sell = if def then sellValue(player, def) else 0 }
 	end
-	local starters = Lineup.split(d.Squad, d.Starters, d.Formation)
-	local isStarter = {}
-	for _, e in starters do
-		isStarter[e.uid] = true
+	local starters, _, spotIdx = Lineup.split(d.Squad, d.Starters, d.Formation)
+	local spotOf = {}
+	for i, e in starters do
+		spotOf[e.uid] = spotIdx[i]
 	end
 	for _, row in squad do
-		row.starter = isStarter[row.uid] == true
-		row.picked = d.Starters[tostring(row.uid)] == true
+		row.spot = spotOf[row.uid] -- nil = on the bench
 	end
 	SquadStateR:FireClient(player, {
 		formation = d.Formation,
@@ -206,7 +198,7 @@ local function rebuildWalkers(player: Player)
 			end
 			local def = Config.FootballerById[f.id]
 			if def then
-				local rig = Rigs.make(def.name, theme.primary, theme.secondary, SKINS[(f.uid % #SKINS) + 1])
+				local rig = Rigs.make(def.name, theme.primary, theme.secondary, Look.skin(def.name))
 				if not rig or w.gen ~= gen or not folder.Parent then
 					if rig then
 						rig:Destroy()
@@ -429,38 +421,53 @@ local function onRequest(player: Player, msg: any)
 		doBuy(player, d, msg.id)
 	elseif action == "sell" then
 		doSell(player, d, msg.uid)
-	elseif action == "starter" then
-		-- pick / unpick a starter (max 11 picked)
-		local uid = tonumber(msg.uid)
-		local owned = false
-		for _, f in d.Squad do
-			if f.uid == uid then
-				owned = true
-			end
-		end
-		if not owned or not uid then
+	elseif action == "place" then
+		-- put a footballer on a spot of the formation; whoever was there takes the old place (or the bench)
+		local uid, spot = tonumber(msg.uid), tonumber(msg.spot)
+		local form = Lineup.Formations[d.Formation] or Lineup.Formations[1]
+		if not uid or not spot or not form.spots[spot] then
 			return
 		end
-		local key = tostring(uid)
-		if d.Starters[key] then
-			d.Starters[key] = nil
-		else
-			local n = 0
-			for _ in d.Starters do
-				n += 1
-			end
-			if n >= Lineup.Size then
-				Notify:FireClient(player, { text = "Your starting XI is full. Unpick someone first.", kind = "error" })
-				return
-			end
-			d.Starters[key] = true
+		local owned = false
+		for _, f in d.Squad do
+			owned = owned or f.uid == uid
 		end
+		if not owned then
+			return
+		end
+		-- from now on everybody keeps the spot they have on the screen
+		local starters, _, spotIdx = Lineup.split(d.Squad, d.Starters, d.Formation)
+		local at: { [number]: number } = {}
+		local from: number? = nil
+		for i, e in starters do
+			at[spotIdx[i]] = e.uid
+			if e.uid == uid then
+				from = spotIdx[i]
+			end
+		end
+		if from then
+			at[from] = at[spot] -- nil when the new spot was empty
+		end
+		at[spot] = uid
+		local marks: { [string]: boolean | number } = {}
+		for si, u in at do
+			marks[tostring(u)] = si
+		end
+		d.Starters = marks
+		sendState(player)
+		rebuildWalkers(player)
+	elseif action == "auto" then
+		-- best team, everyone where they play best
+		d.Starters = {}
 		sendState(player)
 		rebuildWalkers(player)
 	elseif action == "formation" then
 		local i = tonumber(msg.index)
 		if i and Lineup.Formations[i] then
 			d.Formation = i
+			for u in d.Starters do
+				d.Starters[u] = true -- same players, each on a spot that suits them in the new shape
+			end
 			sendState(player)
 			rebuildWalkers(player)
 		end

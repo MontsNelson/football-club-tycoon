@@ -74,6 +74,10 @@ function Audio.sfx(kind: string, volume: number?)
 	ap:Play()
 end
 
+function Audio.has(kind: string): boolean
+	return sfxPlayers[kind] ~= nil
+end
+
 local function applyMode(match: boolean)
 	if match == inMatch then
 		return
@@ -122,6 +126,9 @@ function Audio.init()
 	crowd = play2d(folder, "Crowd", A.CrowdLoopId, true, 0)
 
 	for kind, id in A.Sfx do
+		if id == "" then
+			continue -- not uploaded yet
+		end
 		sfxPlayers[kind] = play2d(folder, "Sfx" .. kind, id, false, A.SfxVolume)
 	end
 

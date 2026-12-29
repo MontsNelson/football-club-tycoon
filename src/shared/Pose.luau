@@ -184,6 +184,20 @@ local function step()
 	end
 end
 
+-- "LeftHip" for a joint called "LeftHip" or "Left Hip"; nil for joints that are never posed.
+function Pose.logicalName(jointName: string): string?
+	for logical, names in JOINT_NAMES do
+		if table.find(names, jointName) then
+			return logical
+		end
+	end
+	return nil
+end
+
+function Pose.isPlaying(model: Model): boolean
+	return active[model] ~= nil
+end
+
 -- Play a pose (see DURATION for the names) on a character model.
 function Pose.play(model: Model?, kind: string)
 	if not model then

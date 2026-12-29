@@ -38,7 +38,7 @@ local TEMPLATE = {
 	Tokens = Config.StartTokens,
 	Squad = {} :: { { id: string, uid: number } },
 	NextUid = 1,
-	Starters = {} :: { [string]: boolean }, -- uids (as text) you picked for the starting XI
+	Starters = {} :: { [string]: boolean | number }, -- uids (as text) you picked for the starting XI (number = the spot)
 	Formation = 1,
 	-- New-player hooks
 	WelcomePack = false, -- free footballer on the first visit
