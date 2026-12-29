@@ -22,6 +22,8 @@ export type PlotSlot = {
 
 World.plots = {} :: { PlotSlot }
 World.arena = nil :: Model?
+-- the two big screens behind the goals
+local screens: { { top: TextLabel, main: TextLabel, low: TextLabel } } = {}
 
 local function buildGround(root: Instance)
 	local g = Build.part(root, Vector3.new(1200, 2, 1200), CFrame.new(0, -1, 0), C.GrassDark, { name = "Ground" })
@@ -118,23 +120,76 @@ local function buildArena(root: Instance): Model
 		local p = Build.part(m, Vector3.new(sw, 0.2, 2 * W + 6), CFrame.new(x, y - 0.09, 0), if i % 2 == 0 then C.Grass else C.GrassDark, { material = Enum.Material.Grass })
 		p.CastShadow = false
 	end
+	-- mown both ways: every second band across the pitch is a little lighter, like on TV
+	local bands = 6
+	local bw = (2 * W + 6) / bands
+	for i = 0, stripes - 1 do
+		for j = 0, bands - 1, 2 do
+			local tone = (if i % 2 == 0 then C.Grass else C.GrassDark):Lerp(Color3.fromRGB(150, 215, 110), 0.22)
+			local p = Build.part(m, Vector3.new(sw, 0.03, bw), CFrame.new(-L - 6 + sw * (i + 0.5), y + 0.02, -W - 3 + bw * (j + 0.5)), tone, { material = Enum.Material.Grass, collide = false, name = "Mow" })
+			p.CanQuery = false
+			p.CastShadow = false
+		end
+	end
+	-- the grass is worn where the keepers stand and at the kick-off spot
+	for _, spot in { Vector3.new(L - 3, 5, 13), Vector3.new(-L + 3, 5, 13), Vector3.new(0, 4, 4) } do
+		local worn = Build.part(m, Vector3.new(0.03, spot.Y, spot.Z), CFrame.new(spot.X, y + 0.035, 0) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(128, 150, 78), { material = Enum.Material.Grass, collide = false, shape = Enum.PartType.Cylinder, name = "Worn" })
+		local mesh = Instance.new("SpecialMesh") -- a cylinder part is always round; the mesh lets it be oval
+		mesh.MeshType = Enum.MeshType.Cylinder
+		mesh.Parent = worn
+		worn.CanQuery = false
+		worn.CastShadow = false
+	end
 	-- lines
+	local LINE = 0.55
 	local function line(size: Vector3, pos: Vector3)
-		Build.part(m, size, CFrame.new(pos + Vector3.new(0, y + 0.03, 0)), C.White, { collide = false })
+		local p = Build.part(m, size, CFrame.new(pos + Vector3.new(0, y + 0.06, 0)), C.White, { collide = false, name = "Line" })
+		p.CanQuery = false
+		p.CastShadow = false
 	end
-	line(Vector3.new(2 * L, 0.04, 0.5), Vector3.new(0, 0, W))
-	line(Vector3.new(2 * L, 0.04, 0.5), Vector3.new(0, 0, -W))
-	line(Vector3.new(0.5, 0.04, 2 * W), Vector3.new(L, 0, 0))
-	line(Vector3.new(0.5, 0.04, 2 * W), Vector3.new(-L, 0, 0))
-	line(Vector3.new(0.5, 0.04, 2 * W), Vector3.new(0, 0, 0))
+	-- part of a circle, made of short straight pieces (angles in degrees, 0 = +X)
+	local function arc(cx: number, cz: number, radius: number, from: number, to: number)
+		local pieces = math.max(4, math.ceil(math.rad(to - from) * radius / 1.6))
+		local stepA = math.rad(to - from) / pieces
+		for i = 0, pieces - 1 do
+			local a = math.rad(from) + stepA * (i + 0.5)
+			local cf = CFrame.new(cx + math.cos(a) * radius, y + 0.06, cz + math.sin(a) * radius) * CFrame.Angles(0, -a, 0)
+			local p = Build.part(m, Vector3.new(LINE, 0.04, 2 * (radius + LINE / 2) * math.tan(stepA / 2)), cf, C.White, { collide = false, name = "Line" })
+			p.CanQuery = false
+			p.CastShadow = false
+		end
+	end
+	local function spot(cx: number)
+		local p = Build.part(m, Vector3.new(0.04, 1.3, 1.3), CFrame.new(cx, y + 0.06, 0) * CFrame.Angles(0, 0, math.rad(90)), C.White, { shape = Enum.PartType.Cylinder, collide = false, name = "Line" })
+		p.CanQuery = false
+		p.CastShadow = false
+	end
+	line(Vector3.new(2 * L + LINE, 0.04, LINE), Vector3.new(0, 0, W))
+	line(Vector3.new(2 * L + LINE, 0.04, LINE), Vector3.new(0, 0, -W))
+	line(Vector3.new(LINE, 0.04, 2 * W), Vector3.new(L, 0, 0))
+	line(Vector3.new(LINE, 0.04, 2 * W), Vector3.new(-L, 0, 0))
+	line(Vector3.new(LINE, 0.04, 2 * W), Vector3.new(0, 0, 0))
+	arc(0, 0, 10, 0, 360)
+	spot(0)
 	for _, s in { -1, 1 } do
-		line(Vector3.new(0.5, 0.04, 36), Vector3.new(s * (L - 16), 0, 0))
-		line(Vector3.new(16, 0.04, 0.5), Vector3.new(s * (L - 8), 0, 18))
-		line(Vector3.new(16, 0.04, 0.5), Vector3.new(s * (L - 8), 0, -18))
+		-- penalty area and goal area
+		for _, box in { { 16, 18 }, { 6, 13 } } do
+			local depth, half = box[1], box[2]
+			line(Vector3.new(LINE, 0.04, 2 * half + LINE), Vector3.new(s * (L - depth), 0, 0))
+			line(Vector3.new(depth, 0.04, LINE), Vector3.new(s * (L - depth / 2), 0, half))
+			line(Vector3.new(depth, 0.04, LINE), Vector3.new(s * (L - depth / 2), 0, -half))
+		end
+		-- penalty spot, and the arc: the part of its circle outside the area
+		spot(s * (L - 11))
+		local open = math.deg(math.acos(5 / 9))
+		local mid = if s > 0 then 180 else 0
+		arc(s * (L - 11), 0, 9, mid - open, mid + open)
+		-- corners
+		for _, sz in { -1, 1 } do
+			local toField = math.deg(math.atan2(-sz, -s)) -- the way into the pitch from this corner
+			arc(s * L, sz * W, 2.5, toField - 45, toField + 45)
+		end
 	end
-	local circle = Build.part(m, Vector3.new(0.05, 20, 20), CFrame.new(0, y + 0.02, 0) * CFrame.Angles(0, 0, math.rad(90)), C.White, { shape = Enum.PartType.Cylinder, collide = false })
-	circle.Transparency = 0.15
-	Build.part(m, Vector3.new(0.06, 18.6, 18.6), CFrame.new(0, y + 0.03, 0) * CFrame.Angles(0, 0, math.rad(90)), C.Grass, { shape = Enum.PartType.Cylinder, collide = false })
 
 	-- walls: short glass + tall invisible barrier
 	local function wall(size: Vector3, pos: Vector3)
@@ -262,9 +317,6 @@ local function buildArena(root: Instance): Model
 			flag.CastShadow = false
 			local stripe = Build.part(m, Vector3.new(0.14, 0.5, 2.2), CFrame.new(base + Vector3.new(0, 4.7, -sz * 1.2)), C.Red, { collide = false, material = Enum.Material.Fabric, name = "CornerFlag" })
 			stripe.CastShadow = false
-			local quarter = Build.part(m, Vector3.new(0.05, 4, 4), CFrame.new(base + Vector3.new(0, 0.01, 0)) * CFrame.Angles(0, 0, math.rad(90)), C.White, { shape = Enum.PartType.Cylinder, collide = false })
-			quarter.Transparency = 0.3
-			quarter.CastShadow = false
 		end
 	end
 	-- roofs over the long stands, on steel pillars
@@ -331,6 +383,29 @@ local function buildArena(root: Instance): Model
 		end
 	end
 
+	-- big screens behind both goals: score and clock, also for players who are only watching
+	for _, sx in { -1, 1 } do
+		local scr = Build.model(m, "Screen")
+		local pos = Vector3.new(sx * (L + 35), y + 25, 0)
+		local cf = CFrame.lookAt(pos, Vector3.new(0, y + 8, 0))
+		Build.part(scr, Vector3.new(38, 17, 1.6), cf * CFrame.new(0, 0, 0.9), C.Dark, { material = Enum.Material.Metal, collide = false })
+		local face = Build.part(scr, Vector3.new(36, 15, 0.3), cf * CFrame.new(0, 0, -0.1), Color3.fromRGB(12, 16, 34), { collide = false })
+		for _, z in { -14, 14 } do
+			Build.part(scr, Vector3.new(1.6, 25, 1.6), CFrame.new(sx * (L + 37.5), y + 12.5, z), C.Dark, { material = Enum.Material.Metal })
+		end
+		local main = Build.sign(face, Enum.NormalId.Front, "", Color3.new(1, 1, 1))
+		main.Size, main.Position = UDim2.fromScale(0.94, 0.5), UDim2.fromScale(0.03, 0.27)
+		local function extra(text: string, yy: number, h: number, color: Color3): TextLabel
+			local t = main:Clone()
+			t.Text, t.TextColor3 = text, color
+			t.Size, t.Position = UDim2.fromScale(0.94, h), UDim2.fromScale(0.03, yy)
+			t.Parent = main.Parent
+			return t
+		end
+		table.insert(screens, { top = extra("", 0.05, 0.19, C.Yellow), main = main, low = extra("", 0.79, 0.16, Color3.fromRGB(170, 200, 255)) })
+	end
+	World.setScreen("", "", { 0, 0 }, 0, "idle")
+
 	-- arena sign
 	local board = Build.part(m, Vector3.new(40, 8, 1), CFrame.new(0, y + 20, -(W + 30)), C.Dark)
 	Build.sign(board, Enum.NormalId.Front, Config.GameName:upper() .. " ARENA", C.Yellow)
@@ -341,6 +416,36 @@ local function buildArena(root: Instance): Model
 	ballSpawn.Parent = workspace.Terrain
 	ballSpawn.WorldPosition = Vector3.new(0, y + A.BallRadius + 0.2, 0)
 	return m
+end
+
+-- What the big screens show. Match calls this whenever the score or the clock changes.
+local screenGame = 0
+function World.setScreen(home: string, away: string, score: { number }, timeLeft: number, phase: string)
+	screenGame += 1
+	local now = screenGame
+	local top, main, low = Config.GameName:upper(), "PLAY NOW", "Press ⚽ PLAY to use the pitch"
+	if phase ~= "idle" then
+		main = `{score[1]} - {score[2]}`
+		low = `{home}  vs  {away}`
+		if phase == "goal" then
+			top = "⚽ GOOOAL! ⚽"
+		elseif phase == "ended" then
+			top = "FULL TIME"
+		else
+			local t = math.max(0, math.floor(timeLeft))
+			top = `{t // 60}:{string.format("%02d", t % 60)}`
+		end
+	end
+	for _, s in screens do
+		s.top.Text, s.main.Text, s.low.Text = top, main, low
+	end
+	if phase == "ended" then
+		task.delay(12, function()
+			if screenGame == now then -- nobody started another match
+				World.setScreen("", "", { 0, 0 }, 0, "idle")
+			end
+		end)
+	end
 end
 
 local function buildPlot(root: Instance, index: number): PlotSlot

@@ -58,6 +58,7 @@ local TEMPLATE = {
 	PurchaseIds = {} :: { [string]: boolean }, -- ProcessReceipt idempotency (M5)
 	Passes = {} :: { [string]: boolean }, -- owned Robux passes (checked with Roblox on every join)
 	CashBoostUntil = 0, -- os.time() when the 2x Cash boost from the Robux shop ends
+	Codes = {} :: { [string]: boolean }, -- gift codes already used
 	StarterPack = false, -- one-time Starter Pack already claimed
 }
 

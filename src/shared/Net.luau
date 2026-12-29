@@ -28,6 +28,7 @@ local EVENTS = {
 	"KitsState", -- server -> client: { kits, active, crest }
 	"Quests", -- client -> server: { action = "state" | "quest" | "tier" | "paidTier", n? }
 	"QuestsState", -- server -> client: { quests, resetIn, bonus, season }
+	"Code", -- client -> server: (text) use a gift code
 	"Rebirth", -- client -> server: () start the club again for more income
 	"RobuxShop", -- client -> server: { action = "state" | "buyPass" | "buyProduct", id? }
 	"RobuxState", -- server -> client: { passes, products }

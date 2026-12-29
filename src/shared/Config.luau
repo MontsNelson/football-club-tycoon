@@ -172,7 +172,7 @@ Config.Match = {
 	FoulChance = 0.35,
 	FoulStun = 1.2,
 	RedCardStun = 6,
-	GoalPause = 3,
+	GoalPause = 6.5, -- celebration, then the slow-motion replay (Config.Replay must fit in here)
 	WalkSpeed = 16,
 	SprintSpeed = 24,
 	StaminaDrain = 0.28,
@@ -304,6 +304,17 @@ end
 ---------------------------------------------------------------- daily quests
 -- Every player gets 3 new quests each day (at midnight UTC): one match, one club, one of either.
 -- `needs` = a facility you must own first. Kinds are reported by the server (Track.luau).
+-- Goal replay on each player's screen: the last Seconds before the goal plus After, slowed down to Speed.
+-- It starts Wait seconds after the goal, so Wait + (Seconds + After) / Speed has to stay under GoalPause.
+Config.Replay = { On = true, Seconds = 2.4, After = 0.5, Wait = 1.6, Speed = 0.65, Rate = 20 }
+-- Free gift codes for videos and updates. Each player can use each code once.
+-- "seconds" gives that many seconds of the club's income (never less than cash). lastDay (optional) = the
+-- last day it works, in UTC. Never sell codes, and never put anything here that makes a match easier.
+Config.Codes = {
+	KICKOFF = { cash = 250, seconds = 60, tokens = 2 },
+	GOLAZO = { cash = 500, seconds = 120, tokens = 1 },
+	REPLAY = { cash = 500, seconds = 120, tokens = 1 },
+} :: { [string]: { cash: number, seconds: number, tokens: number, lastDay: string? } }
 Config.Quests = {
 	{ id = "goals3", kind = "goals", goal = 3, icon = "⚽", text = "Score 3 goals yourself", group = "match" },
 	{ id = "goals5", kind = "goals", goal = 5, icon = "⚽", text = "Score 5 goals yourself", group = "match" },

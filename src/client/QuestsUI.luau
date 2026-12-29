@@ -10,6 +10,7 @@ local W = require(script.Parent.Widgets)
 
 local QuestsR = Net.event("Quests")
 local RobuxR = Net.event("RobuxShop")
+local CodeR = Net.event("Code")
 local S = Config.Season
 local GOLD = Color3.fromRGB(255, 220, 80)
 local SOFT = Color3.fromRGB(200, 205, 225)
@@ -38,9 +39,10 @@ local function bar(parent: Instance, size: UDim2, pos: UDim2, share: number, col
 end
 
 function QuestsUI.init()
-	local _, win = W.window("Quests", "📋 QUESTS & SEASON", 600, 460, 390)
-	local questTab = W.button(win, "Today's quests", UDim2.fromOffset(200, 34), UDim2.new(0.5, -206, 0, 56), W.BLUE)
-	local seasonTab = W.button(win, "Season pass", UDim2.fromOffset(200, 34), UDim2.new(0.5, 6, 0, 56), W.GREY)
+	local _, win = W.window("Quests", "📋 QUESTS, SEASON & CODES", 600, 460, 390)
+	local questTab = W.button(win, "Today's quests", UDim2.fromOffset(180, 34), UDim2.new(0.5, -278, 0, 56), W.BLUE)
+	local seasonTab = W.button(win, "Season pass", UDim2.fromOffset(180, 34), UDim2.new(0.5, -90, 0, 56), W.GREY)
+	local codeTab = W.button(win, "🎁 Codes", UDim2.fromOffset(180, 34), UDim2.new(0.5, 98, 0, 56), W.GREY)
 
 	local header = W.text(win, "", UDim2.new(1, -40, 0, 22), UDim2.fromOffset(20, 98), SOFT)
 	local barHolder = Instance.new("Frame")
@@ -104,7 +106,9 @@ function QuestsUI.init()
 			return
 		end
 		local passed = os.clock() - stateAt
-		if tab == "quests" then
+		if tab == "codes" then
+			header.Text = "New codes come out in our videos and with every update"
+		elseif tab == "quests" then
 			local left = math.max(0, state.resetIn - passed)
 			header.Text = `New quests in {left // 3600}h {left % 3600 // 60}m  ·  do all 3 for a {Format.cash(state.bonusCash)} bonus`
 		else
@@ -119,10 +123,39 @@ function QuestsUI.init()
 		end
 		questTab.BackgroundColor3 = if tab == "quests" then W.BLUE else W.GREY
 		seasonTab.BackgroundColor3 = if tab == "season" then W.BLUE else W.GREY
+		codeTab.BackgroundColor3 = if tab == "codes" then W.BLUE else W.GREY
 		updateHeader()
 		W.clear(list)
 		W.clear(barHolder)
-		if tab == "quests" then
+		if tab == "codes" then
+			local f = row(1, 120)
+			W.text(f, "Type a code to get free coins and Scout Tokens", UDim2.new(1, -24, 0, 24), UDim2.fromOffset(12, 10), Color3.new(1, 1, 1))
+			local box = Instance.new("TextBox")
+			box.Size = UDim2.new(1, -190, 0, 48)
+			box.Position = UDim2.fromOffset(14, 52)
+			box.BackgroundColor3 = Color3.fromRGB(25, 28, 42)
+			box.TextColor3 = Color3.new(1, 1, 1)
+			box.PlaceholderText = "CODE"
+			box.Text = ""
+			box.Font = W.FONT
+			box.TextSize = 26
+			box.ClearTextOnFocus = false
+			box.Parent = f
+			W.corner(box, 10)
+			local use = W.button(f, "Use code", UDim2.fromOffset(150, 48), UDim2.new(1, -164, 0, 52), W.GREEN)
+			local function send()
+				if box.Text ~= "" then
+					CodeR:FireServer(string.sub(box.Text, 1, 30))
+					box.Text = ""
+				end
+			end
+			use.Activated:Connect(send)
+			box.FocusLost:Connect(function(enter)
+				if enter then
+					send()
+				end
+			end)
+		elseif tab == "quests" then
 			local done = 0
 			for i, q in state.quests do
 				if q.claimed then
@@ -184,6 +217,9 @@ function QuestsUI.init()
 	seasonTab.Activated:Connect(function()
 		setTab("season")
 	end)
+	codeTab.Activated:Connect(function()
+		setTab("codes")
+	end)
 	open.Activated:Connect(function()
 		win.Visible = not win.Visible
 		if win.Visible then
@@ -215,7 +251,7 @@ function QuestsUI.init()
 		end
 		dot.Visible = waiting > 0
 		dot.Text = tostring(waiting)
-		if win.Visible then
+		if win.Visible and tab ~= "codes" then -- drawing it again would wipe what you are typing
 			render()
 		end
 	end)

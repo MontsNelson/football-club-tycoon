@@ -11,6 +11,7 @@ local UI = require(script.Parent.UI)
 local Audio = require(script.Parent.Audio)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Pose = require(ReplicatedStorage.Shared.Pose)
+local Replay = require(script.Parent.Replay)
 
 local player = Players.LocalPlayer
 local Effects = {}
@@ -250,7 +251,8 @@ local function onFxImpl(msg: any)
 			Effects.shake(0.6)
 		end
 		Audio.sfx("Cheer", 0.75)
-		Effects.crowdCheer()
+		Effects.crowdCheer(msg.team)
+		Replay.goal(if type(msg.scorer) == "string" then msg.scorer else nil, if typeof(msg.pos) == "Vector3" then msg.pos else nil)
 	elseif kind == "Celebrate" then
 		local char = player.Character
 		local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
@@ -268,6 +270,7 @@ local function onFxImpl(msg: any)
 		end
 		Audio.sfx("Whistle")
 	elseif kind == "WalkOut" then
+		Effects.crowdColors(msg.homeColor, msg.awayColor)
 		UI.bigText(`{msg.home} vs {msg.away}`, Color3.fromRGB(255, 230, 90), 2.2)
 		faceGoal()
 	elseif kind == "Save" then
@@ -402,6 +405,7 @@ local function onFxImpl(msg: any)
 		Effects.shake(0.4)
 	elseif kind == "Countdown" then
 		local n = tonumber(msg.seconds) or 3
+		Replay.stop()
 		faceGoal()
 		task.spawn(function()
 			for i = n, 1, -1 do
@@ -444,8 +448,42 @@ local function hop(fan: Model, height: number, time: number)
 	end)
 end
 
-function Effects.crowdCheer()
-	local fans = crowdFans()
+-- Home fans sit on the left half (x < 0), away fans on the right.
+local function side(fan: Model): number
+	return if fan:GetPivot().Position.X < 0 then 1 else 2
+end
+
+-- Most fans wear their team's shirt; a few come in their own clothes. Only on this screen.
+function Effects.crowdColors(home: any, away: any)
+	if typeof(home) ~= "Color3" or typeof(away) ~= "Color3" then
+		return
+	end
+	for i, f in crowdFans() do
+		local body = f.PrimaryPart
+		if not body or i % 6 == 0 then
+			continue
+		end
+		local old = body.Color
+		local new = if side(f) == 1 then home else away
+		for _, p in f:GetChildren() do
+			if p:IsA("BasePart") and p.Color == old then -- shirt and raised arms
+				p.Color = new
+			end
+		end
+		if i % 200 == 0 then
+			task.wait() -- spread the work over a few frames
+		end
+	end
+end
+
+-- After a goal only the fans of the team that scored jump.
+function Effects.crowdCheer(team: any)
+	local fans = {}
+	for _, f in crowdFans() do
+		if team ~= 1 and team ~= 2 or side(f) == team then
+			table.insert(fans, f)
+		end
+	end
 	for round = 0, 3 do
 		task.delay(round * 0.45, function()
 			for _, f in fans do

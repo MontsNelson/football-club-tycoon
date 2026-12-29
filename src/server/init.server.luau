@@ -21,6 +21,7 @@ local Kits = require(script.Kits)
 local Robux = require(script.Robux)
 local Quests = require(script.Quests)
 local Friends = require(script.Friends)
+local Codes = require(script.Codes)
 local PowerStands = require(script.PowerStands)
 
 local _ = Net -- creates the remotes
@@ -52,6 +53,7 @@ end
 Plots.cashMult = Robux.cashMult
 Robux.init()
 Friends.init()
+Codes.init()
 Data.init()
 
 ---------------------------------------------------------------- creator title

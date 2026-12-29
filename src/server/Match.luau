@@ -26,6 +26,7 @@ local Boots = require(script.Parent.Boots)
 local Kits = require(script.Parent.Kits)
 local Kit = require(ReplicatedStorage.Shared.Kit)
 local Crest = require(ReplicatedStorage.Shared.Crest)
+local World = require(script.Parent.World)
 
 local A = Config.Arena
 local M = Config.Match
@@ -454,6 +455,7 @@ end
 
 ---------------------------------------------------------------- state sync
 local function sendState(s: State)
+	World.setScreen(s.teams[1].name, s.teams[2].name, s.score, s.timeLeft, s.phase)
 	for _, a in humans(s) do
 		MatchStateR:FireClient(a.player :: Player, {
 			active = s.phase ~= "ended",
@@ -888,6 +890,7 @@ local function finish(s: State, reason: string?)
 	resetBall(s)
 	ball.Parent = nil
 	state = nil
+	World.setScreen(s.teams[1].name, s.teams[2].name, s.score, 0, "ended")
 	task.delay(2.5, tryStart)
 end
 
@@ -1170,7 +1173,7 @@ local function startSpec(spec: Spec): boolean
 	for _, a in humans(s) do
 		local opp = teams[3 - a.team].name
 		NotifyR:FireClient(a.player :: Player, { text = `{label} vs {opp}{if pvp then "" else ` ({difficulty})`}!`, kind = "info" })
-		FxR:FireClient(a.player :: Player, { kind = "WalkOut", home = teams[1].name, away = teams[2].name })
+		FxR:FireClient(a.player :: Player, { kind = "WalkOut", home = teams[1].name, away = teams[2].name, homeColor = teams[1].primary, awayColor = teams[2].primary })
 	end
 
 	-- a real player who dies or leaves is replaced by a substitute

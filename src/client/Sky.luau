@@ -7,6 +7,8 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
+local Device = require(script.Parent.Device)
+
 local player = Players.LocalPlayer
 
 local Sky = {}
@@ -79,10 +81,58 @@ local function startWeather(kind: string)
 	end)
 end
 
+-- Softer air, richer colours and a little glow. Phones get the cheap parts only.
+local LOOK = {
+	Day = { tint = Color3.fromRGB(255, 252, 244), contrast = 0.07, saturation = 0.12, air = Color3.fromRGB(199, 214, 235), density = 0.26 },
+	Night = { tint = Color3.fromRGB(226, 234, 255), contrast = 0.12, saturation = 0.08, air = Color3.fromRGB(70, 82, 125), density = 0.2 },
+}
+local grade: ColorCorrectionEffect? = nil
+local air: Atmosphere? = nil
+
+local function buildLook()
+	local g = Instance.new("ColorCorrectionEffect")
+	g.Name = "FP_Grade"
+	g.Parent = Lighting
+	grade = g
+	local a = Instance.new("Atmosphere")
+	a.Name = "FP_Air"
+	a.Offset = 0.1
+	a.Haze = 1.1
+	a.Glare = 0.15
+	a.Decay = Color3.fromRGB(120, 135, 165)
+	a.Parent = Lighting
+	air = a
+	if not Device.isTouch() then
+		local bloom = Instance.new("BloomEffect")
+		bloom.Name = "FP_Bloom"
+		bloom.Intensity = 0.3
+		bloom.Size = 18
+		bloom.Threshold = 1.5 -- only lamps and neon glow, white kits don't
+		bloom.Parent = Lighting
+		local rays = Instance.new("SunRaysEffect")
+		rays.Name = "FP_Rays"
+		rays.Intensity = 0.03
+		rays.Spread = 0.6
+		rays.Parent = Lighting
+	end
+end
+
+local function setLook(night: boolean)
+	local l = if night then LOOK.Night else LOOK.Day
+	local info = TweenInfo.new(1.2)
+	if grade then
+		TweenService:Create(grade, info, { TintColor = l.tint, Contrast = l.contrast, Saturation = l.saturation }):Play()
+	end
+	if air then
+		TweenService:Create(air, info, { Color = l.air, Density = l.density }):Play()
+	end
+end
+
 local function apply()
 	local inMatch = player:GetAttribute("InMatch") == true
 	local night = inMatch and Sky.time == "Night"
 	TweenService:Create(Lighting, TweenInfo.new(1.2), if night then NIGHT else DAY):Play()
+	setLook(night)
 	local world = workspace:FindFirstChild("World")
 	for _, l in if world then world:GetDescendants() else {} do
 		if l:IsA("SpotLight") and l.Name == "PitchLight" then
@@ -93,6 +143,8 @@ local function apply()
 end
 
 function Sky.init()
+	buildLook()
+	setLook(false)
 	player:GetAttributeChangedSignal("InMatch"):Connect(apply)
 	if player:GetAttribute("InMatch") == true then
 		apply()
